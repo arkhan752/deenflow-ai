@@ -1,4 +1,4 @@
-# Phase 3 — Cloudflare setup (3.1–3.3)
+# Phase 3 — Cloudflare setup (3.1–3.5)
 Current: code and offline tests prepared; actual Cloudflare access requires owner setup. No secrets in repository, no production publishing.
 
 ## 3.1 — Workers AI
@@ -14,7 +14,7 @@ Run GitHub Actions → Phase 3 - Cloudflare foundation → Run workflow (main), 
 
 ## 3.3 — D1
 Use mode d1 to look up or create exactly deenflow-db and run SELECT 1. If it already exists it is reused. Alternatively create it in Cloudflare dashboard → Storage & Databases → D1. Current free limits: 5 million rows read/day, 100,000 rows written/day, 5 GB aggregate, 500 MB per database. No paid upgrade.
-Optional mode d1_initialize creates/reuses empty deenflow-db and applies db/migrations/0001_initial.sql, then checks all eight tables. Do not use this mode with an existing populated database. If interrupted, review actual schema before resuming; no destructive reset or blind retry. This is initial Phase 3.4 groundwork, not a final production migration/state machine. Offline SQLite tests are separate from D1 live tests; production Worker atomic batch, rights/state validation, recovery and binding are still required in 3.5.
+Optional mode d1_initialize creates/reuses empty deenflow-db and applies db/migrations/0001_initial.sql, then checks all eight tables. If the database already contains exactly the expected tables and matching schema definitions, this mode verifies them without changing data. Unexpected or incomplete schemas stop for manual review; no destructive reset or blind retry. This is initial Phase 3.4 groundwork, not a final production migration/state machine. Offline SQLite tests are separate from D1 live tests; production Worker atomic batch, rights/state validation, recovery and binding are still required in 3.5.
 
 ## Official references
 - https://developers.cloudflare.com/workers-ai/get-started/rest-api/
@@ -30,3 +30,15 @@ All rights gates remain closed; Instagram remains disabled. The Phase 2 Pages ar
 
 ## Failure recovery (3 December 2026)
 Run #2 stopped at the free-plan confirmation gate; run #3 stopped at the Account ID format gate. Both offline jobs succeeded; neither reached a Cloudflare API call. Update only the incorrect secret, run preflight, then run ai and d1_initialize (only for an empty database), each with the Free plan checkbox selected. A preflight pass confirms format/presence, not token validity or account ownership. Never paste secrets into chat or public logs.
+
+## Latest setup (after successful preflight #6)
+- Preflight confirmed Account ID format and both token secrets present; live AI and D1 calls are not yet verified.
+- Run Phase 3 - Cloudflare foundation on main, select ai_d1 and tick the Free plan checkbox. This combines all three inference tests and D1 creation/verification in one manual run; separate ai and d1_initialize modes remain available if one fails.
+- D1 migration verifies all required table, index and trigger SQL definitions. Example duplicate/cooldown tests: python3 tests/test_phase3_schema.py. They use an isolated SQLite in-memory database, not production rows. Read-only remote inspection: SELECT name,type FROM sqlite_master WHERE type IN ('table','index','trigger'); SELECT ayah_id,COUNT(*) FROM used_ayahs GROUP BY ayah_id HAVING COUNT(*)>1; SELECT canonical_id,COUNT(*) FROM used_hadiths GROUP BY canonical_id HAVING COUNT(*)>1.
+
+## 3.5 — Worker foundation and deployment
+- worker/index.mjs implements public GET /health; bearer-authenticated GET /internal/history (bounded pagination), GET /internal/status (schema or post status), and POST /internal/reserve (locked with HTTP 423 until verified-source integration). The internal reserveVerifiedBatch helper uses parameterized D1 batch statements for atomic date, topic, reference and idempotency constraints, but is not exposed over HTTP. Source-specific integrity and grade verification and idempotent publish reconciliation remain later phase requirements.
+- A scheduled handler exists but is a harmless DRY_RUN no-op. No actual cron schedule or Meta calls are installed in Phase 3.
+- Once ai_d1 succeeds, create a new account-scoped Cloudflare API token with Workers Scripts Edit, save as CLOUDFLARE_WORKER_API_TOKEN in GitHub Actions secrets. Also save a private random ASCII INTERNAL_APP_SECRET (32–512 characters without spaces) there, reusing the Phase 0 secret if strong and private. Never send token or secret values in chat.
+- Ensure your account workers.dev subdomain is configured in Cloudflare dashboard. Run Phase 3 - Worker deployment on main with Free plan confirmation checked. The script checks initialized D1 schema, refuses to overwrite an existing deenflow-phase3 Worker, uploads only the safe Worker module with D1 and encrypted secret bindings, enables its workers.dev route, then probes public health, denied unauthenticated access, authenticated status and history, and reservation lock. If partial deployment occurs, inspect dashboard before retrying; no overwrite or deletion by this workflow.
+- Official D1 transactional batch: https://developers.cloudflare.com/d1/worker-api/d1-database/ ; Worker upload metadata: https://developers.cloudflare.com/workers/configuration/multipart-upload-metadata/ ; Worker upload API: https://developers.cloudflare.com/api/resources/workers/subresources/scripts/methods/update/ .
