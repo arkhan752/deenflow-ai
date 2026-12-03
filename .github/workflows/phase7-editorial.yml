@@ -69,3 +69,5 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python3 scripts/phase7_d1.py
 # No production content, real scripture AI processing, Instagram or paid fallback.
+
+# Bounded corrected synthetic fixture retest; original rejected draft retained.
