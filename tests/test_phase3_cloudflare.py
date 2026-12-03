@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import phase3_cloudflare as cf
+import phase3_deploy_worker as deploy
 
 class CloudTests(unittest.TestCase):
     def test_id_valid(self):
@@ -35,5 +36,22 @@ class CloudTests(unittest.TestCase):
             self.assertEqual(api.call_count,3)
             self.assertIn("messages",api.call_args_list[0].args[3])
             self.assertIn("steps",api.call_args_list[2].args[3])
+class WorkerDeploymentTests(unittest.TestCase):
+    def test_subdomain_404_specific_diagnostic(self):
+        with patch.object(deploy,"api",side_effect=cf.SmokeError("Cloudflare HTTP 404; inspect permissions")):
+            with self.assertRaisesRegex(cf.SmokeError,"subdomain lookup returned HTTP 404"):
+                deploy.worker_api("account subdomain lookup","/workers/subdomain","fixture")
+    def test_list_404_is_distinct(self):
+        with patch.object(deploy,"api",side_effect=cf.SmokeError("Cloudflare HTTP 404; inspect permissions")):
+            with self.assertRaisesRegex(cf.SmokeError,"list existing Worker scripts failed"):
+                deploy.worker_api("list existing Worker scripts","/workers/scripts","fixture")
+    def test_public_health_propagation_retry(self):
+        expected={"service":deploy.NAME,"mode":"DRY_RUN","publishing":False}
+        with patch.object(deploy,"probe",side_effect=[cf.SmokeError("404"),expected]) as probe, patch.object(deploy.time,"sleep"):
+            deploy.verify_health("https://example.invalid")
+            self.assertEqual(probe.call_count,2)
+            for call in probe.call_args_list:
+                self.assertEqual(call.args,("https://example.invalid","/health",200))
+
 if __name__ == "__main__":
     unittest.main()
