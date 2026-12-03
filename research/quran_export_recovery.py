@@ -70,23 +70,41 @@ def inspect(raw,version,expected):
     if not matched:raise SourceError("Export notice found but sample text match not established")
     return {"export_sha256":sha(raw),"notice_sha256":sha(notice.encode()),"record_exact_match":True}
 
-def run():
+def inspect_csv_notice(raw,version,record,sura="1",aya="1"):
+    # Provider CSV has a standalone multiline transcript cell before the header.
+    try:rows=list(csv.reader(io.StringIO(raw.decode("utf-8-sig"),newline=""),strict=True))
+    except (UnicodeError,csv.Error):raise SourceError("Invalid publisher CSV") from None
+    if not rows or len(rows)>6300:raise SourceError("Unexpected CSV row count")
+    header=[i for i,row in enumerate(rows[:8]) if {"sura","aya","translation","footnotes"}<=set(row)]
+    if len(header)!=1:raise SourceError("CSV header not uniquely identified")
+    i=header[0];fields=rows[i]
+    if len(set(fields))!=len(fields):raise SourceError("Duplicate CSV columns")
+    notices=[x for row in rows[:i] for x in row if x.strip()]
+    candidates=[n for n in notices if "quranenc.com" in n.lower() and version in n and re.search(r"https://(?:[a-z]+\.)?quranenc\.com/[^\s]*check/[^\s]*urdu_junagarhi/[^\s]*"+re.escape(version),n,re.I)]
+    if len(candidates)!=1:raise SourceError("Exact provider transcript cell not uniquely identified")
+    notice=candidates[0]
+    if not 100<=len(notice)<=16000:raise SourceError("Unexpected transcript size")
+    matches=[]
+    for row in rows[i+1:]:
+        if len(row)!=len(fields):continue
+        obj=dict(zip(fields,row))
+        if obj["sura"]==sura and obj["aya"]==aya:matches.append(obj)
+    if len(matches)!=1 or matches[0]["translation"]!=record["translation"] or matches[0]["footnotes"]!=(record["footnotes"] or ""):
+        raise SourceError("CSV/API verse or footnotes mismatch")
+    return {"export_sha256":sha(raw),"notice_sha256":sha(notice.encode()),"record_exact_match":True,"footnotes_exact_match":True,"source_notice":notice}
+def verified_csv_notice(s=1,a=1):
     entry=settings()["sources"]["quranenc"]
     cat,_=translation_catalog();row=cat[entry["translation_key"]]
-    if str(row["version"])!=entry["version"]:raise SourceError("Quran edition changed")
-    rec=_translation_record(entry["translation_key"],1,1)
-    print("QURAN_CATALOG_VERSION_PASS "+entry["version"],flush=True)
-    for url in candidate_urls(row):
-        try:
-            raw=official_export(url,"quranenc.com")
-            result=inspect(raw,entry["version"],rec["translation"])
-            print("QURAN_NOTICE_VERIFIED "+json.dumps(result),flush=True)
-            return result
-        except (SourceError,ValueError,sqlite3.Error,zipfile.BadZipFile,csv.Error) as e:
-            reason=str(e) if isinstance(e,SourceError) else type(e).__name__
-            print("QURAN_EXPORT_ATTEMPT "+urlsplit(url).hostname+" "+reason,flush=True)
-    print("QURAN_NOTICE_HOLD: no publisher export notice and record match verified",flush=True)
-    return None
+    if str(row["version"])!=entry["version"] or str(row["last_update"])!=entry["last_update"]:raise SourceError("Quran edition changed")
+    url=row.get("csv_url")
+    if not isinstance(url,str) or url not in candidate_urls(row):raise SourceError("Official CSV URL missing")
+    record=_translation_record(entry["translation_key"],s,a)
+    result=inspect_csv_notice(official_export(url,"quranenc.com"),entry["version"],record,str(s),str(a))
+    return result
+def run():
+    result=verified_csv_notice()
+    print("QURAN_NOTICE_VERIFIED "+json.dumps({k:v for k,v in result.items() if k!="source_notice"}),flush=True)
+    return result
 if __name__=="__main__":
     try:run()
     except SourceError as e:
