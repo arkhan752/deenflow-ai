@@ -66,6 +66,33 @@ class SafetyTests(unittest.TestCase):
             profile.assert_not_called();q.assert_not_called();h.assert_not_called()
     def test_profile_not_approved(self):
         with self.assertRaises(e.ReviewRequired):e.load_approved_profile()
+    def test_private_profile_pin_and_tampering(self):
+        today=datetime.datetime.now(datetime.timezone.utc).date()
+        profile={"schema_version":1,"id":"synthetic-profile","version":"test","reviewer_id":"fixture","evidence_id":"fixture","reviewed_on":today.isoformat(),"review_due_on":(today+datetime.timedelta(days=1)).isoformat(),"entries":[{"urdu":A,"roman":"aaa","status":"REVIEWED","evidence_id":"fixture"}]}
+        raw=json.dumps(profile).encode()
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);(root/"config").mkdir()
+            (root/"config/master_rules.json").write_text(json.dumps({"transliteration":{"mode":"DETERMINISTIC_RULE_BASED_ONLY","ai_generation_allowed":False,"profile_approval_status":"APPROVED","approved_mapping_profile_id":profile["id"]}}))
+            pin={k:profile[k] for k in ("id","version","reviewer_id","evidence_id","reviewed_on","review_due_on")}
+            pin.update(status="APPROVED",sha256=e.sha(raw))
+            (root/"config/roman_urdu_config.json").write_text(json.dumps({"profile":pin}))
+            file=root/"private.json";file.write_bytes(raw)
+            with patch.object(e,"ROOT",root),patch.dict(os.environ,{"DEENFLOW_ROMAN_PROFILE_PATH":str(file)}):
+                mapping,_=e.load_approved_profile()
+                self.assertEqual(mapping,{A:"aaa"})
+                file.write_bytes(raw+b" ")
+                with self.assertRaisesRegex(e.ReviewRequired,"hash mismatch"):e.load_approved_profile()
+    def test_candidate_preserves_audit_and_never_publishes(self):
+        entry={"source_id":"fixture","edition":"fixture","version":"1","translator":"fixture","publisher":"fixture","attribution":"fixture","source_url":"https://example.invalid","evidence_id":"fixture"}
+        pin={"id":"fixture","version":"1","sha256":"a"*64}
+        record={"translation":A+" "+B,"id":"1:1","source":entry,"payload_sha256":"b"*64}
+        with patch.object(e,"current_rights",return_value=entry),patch.object(e,"load_approved_profile",return_value=(M,pin)),patch.object(e.quran_source,"translation",return_value=record):
+            result=e.build_candidate("quranenc","1:1")
+            self.assertEqual(result["roman"],"aaa bbb")
+            self.assertEqual(result["audit"]["urdu_sha256"],e.sha(record["translation"].encode()))
+            self.assertEqual(result["audit"]["word_count"],2)
+            self.assertFalse(result["publishable"])
+            self.assertEqual(result["status"],"REVIEW_REQUIRED")
     def test_source_record_mismatch(self):
         with patch.object(e,"current_rights",return_value={}),patch.object(e,"load_approved_profile",return_value=(M,{})),patch.object(e.quran_source,"translation",return_value={"translation":A,"id":"1:2","source":{}}):
             with self.assertRaises(e.ReviewRequired):e.build_candidate("quranenc","1:1")
