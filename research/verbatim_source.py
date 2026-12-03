@@ -49,18 +49,36 @@ def quran(s,a):
     ur=original(rec["translation"])
     ar=q.ayah(s,a)
     return {"provider":"QuranEnc","id":f"{s}:{a}","urdu":ur,"arabic":ar["arabic"],"urdu_sha256":sha(ur.encode()),"arabic_sha256":ar["sha256"],"footnotes":rec["footnotes"],"source_payload_sha256":rec["payload_sha256"],"version":entry["version"],"source_url":QURL,"attribution":entry["attribution"],"status":"PRIVATE_EVIDENCE_ONLY","publishable":False}
-def inspect_hadith_export(raw):
+def inspect_hadith_export(raw, expected_id=None, expected_text=None):
     # The official downloadable spreadsheet carries version metadata.
     # Inspect in memory, never print scripture or persist export.
     if not zipfile.is_zipfile(io.BytesIO(raw)):raise SourceError("Official Urdu export is not XLSX")
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         if sum(i.file_size for i in z.infolist())>80*1024*1024:raise SourceError("Export expanded size exceeds limit")
         texts=[]
+        shared=[]
+        if "xl/sharedStrings.xml" in z.namelist():
+            root=ET.fromstring(z.read("xl/sharedStrings.xml"))
+            shared=["".join(t.text or "" for t in item.iter() if t.tag.rsplit("}",1)[-1]=="t") for item in root if item.tag.rsplit("}",1)[-1]=="si"]
+        matched=False
         for name in z.namelist():
             if name=="xl/sharedStrings.xml" or name.startswith("xl/worksheets/sheet") and name.endswith(".xml"):
                 root=ET.fromstring(z.read(name))
                 for node in root.iter():
                     if node.tag.rsplit("}",1)[-1]=="t" and node.text:texts.append(node.text)
+                if name.startswith("xl/worksheets/sheet") and expected_id is not None:
+                    for row in root.iter():
+                        if row.tag.rsplit("}",1)[-1]!="row":continue
+                        values=[]
+                        for cell in row:
+                            if cell.tag.rsplit("}",1)[-1]!="c":continue
+                            value=next((n.text for n in cell if n.tag.rsplit("}",1)[-1]=="v"),None)
+                            if cell.get("t")=="s" and value is not None:
+                                value=shared[int(value)]
+                            elif cell.get("t")=="inlineStr":
+                                value="".join(n.text or "" for n in cell.iter() if n.tag.rsplit("}",1)[-1]=="t")
+                            values.append(value)
+                        if str(expected_id) in values and expected_text in values:matched=True
         # Look only for provider-supplied update URL and explicit version notice.
         combined="\n".join(texts)
         versions=set(re.findall(r"https://hadeethenc\.com/(?:en|ur)/check/ur/(v\d+\.\d+\.\d+)",combined))
@@ -69,7 +87,7 @@ def inspect_hadith_export(raw):
         version=next(iter(versions))
         notice=[t for t in texts if "hadeethenc.com/ur" in t and version in t and "Last update" in t]
         if len(notice)!=1:raise SourceError("Full publisher version notice missing")
-        return {"version":version,"version_notice":notice[0],"sha256":sha(raw)}
+        return {"version":version,"version_notice":notice[0],"sha256":sha(raw),"record_exact_match":matched}
 def official_export(url,domain):
     # Official download URLs may redirect to another publisher subdomain.
     # Never follow to an unrelated host, HTTP, credential-bearing URL or port.
@@ -90,10 +108,13 @@ def official_export(url,domain):
         except (urllib.error.URLError,TimeoutError):
             raise SourceError("Official export network failure") from None
     raise SourceError("Official download redirect limit exceeded")
-def hadith_export():
-    return inspect_hadith_export(official_export(HURL,"hadeethenc.com"))
+def hadith_export(expected_id=None,expected_text=None):
+    return inspect_hadith_export(official_export(HURL,"hadeethenc.com"),expected_id,expected_text)
 def quran_export_notice():
-    raw=official_export("https://quranenc.com/en/home/download/csv/urdu_junagarhi","quranenc.com")
+    try:
+        raw=official_export("https://quranenc.com/en/home/download/csv/urdu_junagarhi","quranenc.com")
+    except SourceError:
+        raw=official_export("https://quranenc.com/en/home/download/xml/urdu_junagarhi","quranenc.com")
     # Export may contain CSV and separate publisher information. Only inspect notices.
     files=[]
     if zipfile.is_zipfile(io.BytesIO(raw)):
@@ -126,8 +147,8 @@ def smoke():
     except SourceError as e:
         print("QURAN NOTICE HOLD: "+str(e))
     try:
-        export=hadith_export()
-        print("HADITH EXPORT VERSION PASS: "+export["version"]+"; SHA256 "+export["sha256"]+"; record matching still required")
+        export=hadith_export(rec["id"],rec["urdu"])
+        print("HADITH EXPORT VERSION PASS: "+export["version"]+"; SHA256 "+export["sha256"]+"; record_exact_match="+str(export["record_exact_match"]))
     except SourceError as e:
         print("HADITH VERSION HOLD: "+str(e))
     print("No publication; no text logged or committed.")
