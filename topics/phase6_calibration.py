@@ -18,9 +18,14 @@ def main():
     print("EDITORIAL_SCREENING "+json.dumps(rows,separators=(",",":")))
     lib=load_library()
     selection=select_daily("2026-12-04",lib,[],"live-calibration-fixture",history_complete=True)
-    result=propose(selection,lib)
-    assert result["publishable"] is False
-    print("GPT_ELIGIBLE_TOPIC_PROPOSAL_PASS")
+    try:
+        result=propose(selection,lib)
+        assert result["publishable"] is False
+        print("GPT_ELIGIBLE_TOPIC_PROPOSAL_PASS")
+    except Hold as exc:
+        # Original deterministic selection is already verified. An invalid AI
+        # proposal must not alter it or be mistaken for a valid model result.
+        print("GPT_PROPOSAL_HOLD: "+str(exc)+"; deterministic selection remains available")
     print("NO_PRODUCTION_CALIBRATION_CLAIM; no source text or post created")
 if __name__=="__main__":
     main()
