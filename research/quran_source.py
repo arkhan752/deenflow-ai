@@ -76,8 +76,11 @@ def ayah(s,a):
     return {"id":f"{k[0]}:{k[1]}","arabic":rows[k],"sha256":meta["per_ayah_sha256"][f"{k[0]}:{k[1]}"],"version":meta["version"],"attribution":meta["attribution"],"source_url":meta["source_url"]}
 def translation_catalog():
     data,digest=read_json("https://quranenc.com/api/v1/translations/list/ur")
+    # Current official API returns {"translations":[...]}; older docs list a bare array.
+    if isinstance(data,dict) and isinstance(data.get("translations"),list):
+        data=data["translations"]
     if not isinstance(data,list) or not data:
-        raise SourceError("QuranEnc Urdu catalog missing")
+        raise SourceError("QuranEnc Urdu catalog missing or unrecognized envelope")
     records={}
     for item in data:
         k=required_text(item,"key")
