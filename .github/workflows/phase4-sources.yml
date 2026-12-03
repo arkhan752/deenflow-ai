@@ -1,0 +1,57 @@
+name: Phase 4 - Islamic source verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase4-sources.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase4-source-import
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run Phase 4 offline tests
+        run: |
+          python3 -m py_compile research/*.py
+          python3 -m unittest discover -s tests -p 'test_phase4_*.py' -v
+  tanzil:
+    needs: offline
+    if: ${{ github.event.repository.private == false && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import official verbatim Tanzil file and verify integrity
+        run: python3 research/phase4_check.py tanzil
+      - name: Commit only licensed Tanzil original and manifest
+        run: |
+          git add -- data/tanzil/quran-uthmani.txt data/tanzil/manifest.json
+          if git diff --cached --quiet; then
+            echo "Tanzil dataset already persisted"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: pin verified Tanzil 1.1 original and integrity manifest"
+          git push origin HEAD:main
+  research:
+    needs: offline
+    if: ${{ github.event.repository.private == false && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Live research-only API smoke tests (no scripture text logged)
+        run: python3 research/phase4_check.py research
