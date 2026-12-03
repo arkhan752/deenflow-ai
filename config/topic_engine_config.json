@@ -14,9 +14,19 @@
     "calibrated": false,
     "model_live_verified": true,
     "embedding_dimensions": 1024,
-    "screening_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47186702100",
+    "screening_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47190209009",
     "screening_result": "HOLD_THRESHOLD_CALIBRATION: all three deliberately similar Roman Urdu pairs scored below 0.75; no production pass",
-    "uncalibrated_action": "HOLD"
+    "uncalibrated_action": "HOLD",
+    "screening_status": "PASS_SMALL_HELDOUT_GLOSS_SET",
+    "provisional_review_min": 0.675509,
+    "provisional_hard_reject": 0.82,
+    "screening_pairs": 12,
+    "heldout_similar_misses": 0,
+    "heldout_similar_count": 3,
+    "heldout_distinct_false_rejects": 0,
+    "heldout_distinct_count": 2,
+    "production_status": "HOLD_FULL_POST_CALIBRATION",
+    "input_representation": "Reviewed internal English planning glosses; not public content"
   },
   "selection": {
     "method": "weighted_random",
