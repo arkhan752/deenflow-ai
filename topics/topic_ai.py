@@ -1,5 +1,5 @@
 """Optional planning-only AI and embedding adapters; no scripture input."""
-import json,os,sys
+import json,os,sys,re
 from pathlib import Path
 from topic_engine import Hold,cosine,validate_ai_choice
 ROOT=Path(__file__).resolve().parents[1]
@@ -21,14 +21,25 @@ def embeddings(labels):
     if not dims:raise Hold("Empty embedding")
     for v in data:cosine(v,data[0])
     return data
+def parse_proposal(result,selection):
+    # Some endpoints supply JSON as a structured response or a single fenced JSON
+    # object. Do not extract JSON from surrounding prose/reasoning.
+    raw=cf.text_response(result)
+    if raw is None and isinstance(result,dict) and isinstance(result.get("response"),dict):
+        raw=json.dumps(result["response"])
+    if not isinstance(raw,str):raise Hold("Missing model final answer")
+    raw=raw.strip()
+    fence=re.fullmatch(r"```(?:json)?\s*(\{[\s\S]*\})\s*```",raw,re.I)
+    if fence:raw=fence.group(1)
+    return validate_ai_choice(raw,selection)
 def propose(selection,library):
     quota_gate()
     if selection.get("status")!="SELECTED":raise Hold("No eligible pool")
     eligible={p["topic_id"] for p in selection["candidate_pool"]}
     labels=[{"topic_id":t["topic_id"],"title":t["title"],"category":t["category"]} for t in library if t["topic_id"] in eligible]
     prompt=(ROOT/"topics/topic_agent_prompt.md").read_text()
-    r=cf.api("/ai/run/"+WRITER,cf.secret("CLOUDFLARE_API_TOKEN"),"POST",{"messages":[{"role":"system","content":prompt},{"role":"user","content":json.dumps(labels)}],"max_tokens":512,"stream":False})
-    return validate_ai_choice(cf.text_response(r),selection)
+    r=cf.api("/ai/run/"+WRITER,cf.secret("CLOUDFLARE_API_TOKEN"),"POST",{"messages":[{"role":"system","content":prompt},{"role":"user","content":json.dumps(labels)}],"max_tokens":1024,"stream":False,"reasoning_effort":"low"})
+    return parse_proposal(r,selection)
 def smoke():
     from topic_engine import select_daily,load_library
     labels=["Kindness to neighbors","Helping nearby families","Time management"]
