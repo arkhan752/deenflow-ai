@@ -50,7 +50,68 @@
       "provider": "QUL",
       "resource_id": 281,
       "status": "CANDIDATE_NOT_APPROVED",
-      "terms_url": "https://qul.tarteel.ai/resources/translation/281/licence"
+      "terms_url": "https://qul.tarteel.ai/faq",
+      "resource_url": "https://qul.tarteel.ai/resources/translation/281",
+      "candidate_translator": "Abul Ala Maududi",
+      "format": [
+        "JSON",
+        "SQLite"
+      ],
+      "script": "Roman Urdu",
+      "review_note": "Resource-specific license and downstream Instagram redistribution rights not verified. Rasikh reports its own noncommercial permission; that is not a grant to DeenFlow. No import or publication until cleared."
+    },
+    {
+      "provider": "Digital Library of India / Wikimedia Commons",
+      "source_id": "pd-quran-shah-abdul-qadir-dli-14239",
+      "scope": "Historical Roman Urdu Quran translation",
+      "candidate_translator": "Shah Abdul Qadir",
+      "roman_edition_credit": "T. P. Hughes (catalog attribution; verify title page)",
+      "resource_url": "https://commons.wikimedia.org/wiki/File:The_holy_Quran_in_roman_Urdu_(IA_dli.ministry.14239).pdf",
+      "archive_id": "dli.ministry.14239",
+      "format": "PDF scan",
+      "rights_evidence": "Public Domain Mark on archival record",
+      "status": "PUBLIC_DOMAIN_CANDIDATE_EDITORIAL_VERIFICATION_PENDING",
+      "production_eligible": false,
+      "requirements": [
+        "verify title page, publication date and attribution",
+        "compare against original Urdu edition; exclude editorial additions and commentary",
+        "verify jurisdiction and edition rights",
+        "create verse-indexed verified records; retain scan page and checksum",
+        "qualified Urdu reviewer approval"
+      ]
+    },
+    {
+      "provider": "Digital Library of India / Wikimedia Commons",
+      "source_id": "pd-hadith-waheed-uz-zaman-al-muallim-v1",
+      "scope": "Historical Urdu Sahih Muslim translation",
+      "candidate_translator": "Waheed-uz-Zaman",
+      "resource_url": "https://commons.wikimedia.org/wiki/File:Al-muallim_Tarjuma_Sahih_Muslim_Vol.-i_(IA_dli.ernet.539897).pdf",
+      "archive_id": "dli.ernet.539897",
+      "format": "PDF scan",
+      "rights_evidence": "Public Domain Mark on archival record",
+      "status": "PUBLIC_DOMAIN_CANDIDATE_EDITORIAL_VERIFICATION_PENDING",
+      "production_eligible": false,
+      "requirements": [
+        "verify exact edition, authorship and date",
+        "verify local and downstream rights",
+        "match each narration to Arabic collection number and explicit source grade; no assumed grade",
+        "double-check transcription and Roman Urdu with qualified reviewer",
+        "retain page and checksum"
+      ]
+    },
+    {
+      "provider": "Sahih-al-Bukhari.com",
+      "source_id": "arabic-hadith-reference-api",
+      "scope": "Arabic hadith and reference metadata only",
+      "resource_url": "https://sahih-al-bukhari.com/api/",
+      "example_endpoint": "https://sahih-al-bukhari.com/api/v1/hadith/bukhari/1",
+      "status": "CANDIDATE_REFERENCE_ONLY",
+      "production_eligible": false,
+      "requirements": [
+        "verify endpoint schema, edition and grade provenance in Phase 4",
+        "cross-check against authoritative collection and source grading",
+        "not a source of Urdu translation"
+      ]
     }
   ]
 }
