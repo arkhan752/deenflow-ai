@@ -1,0 +1,28 @@
+"""Synthetic exact-copy tests; no religious source text."""
+import sys,unittest
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"research"))
+import verbatim_source as v
+class VerbatimTests(unittest.TestCase):
+    def test_original_codepoints(self):
+        s="\u067e\u064e\u0686\u060c  \u06cc\n"
+        self.assertEqual(v.original(s),s)
+        self.assertTrue(v.compare(s,s))
+        for changed in (s.strip(),s.replace("  "," "),s.replace("\u064e",""),s+" "):
+            with self.assertRaises(v.SourceError):v.compare(s,changed)
+    def test_empty_invalid(self):
+        for s in ("",None,"latin"):
+            with self.assertRaises(v.SourceError):v.original(s)
+    def test_mode_and_no_monetization(self):
+        self.assertEqual(v.guard("quranenc")["translation_key"],"urdu_junagarhi")
+        self.assertEqual(v.guard("hadeethenc")["terms_status"],"CONDITIONAL_VERBATIM_REPUBLICATION")
+    def test_version_drift(self):
+        with patch.object(v.q,"translation_catalog",return_value=({"urdu_junagarhi":{"version":"changed","last_update":"changed"}},"hash")):
+            with self.assertRaises(v.SourceError):v.quran(1,1)
+    def test_non_sahih_rejected(self):
+        with patch.object(v.h,"fetch_pair",return_value={"grade":"\u062d\u0633\u0646"}):
+            with self.assertRaises(v.SourceError):v.hadith("2962")
+    def test_export_invalid(self):
+        with self.assertRaises(v.SourceError):v.inspect_hadith_export(b"not an export")
+if __name__=="__main__":unittest.main(verbosity=2)
