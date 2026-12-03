@@ -27,10 +27,33 @@ def secret(name):
         raise SmokeError("Missing GitHub secret: " + name)
     return value
 
-def api(path, token, method="GET", data=None):
+def account_id():
     account = secret("CLOUDFLARE_ACCOUNT_ID")
     if not re.fullmatch(r"[0-9a-fA-F]{32}", account):
-        raise SmokeError("Account ID has invalid format")
+        raise SmokeError("CLOUDFLARE_ACCOUNT_ID must be exactly 32 hexadecimal characters; copy Account ID from Cloudflare dashboard, not a token, URL, Zone ID or D1 UUID. Secret value not logged.")
+    return account
+
+def preflight():
+    account_id()
+    secret("CLOUDFLARE_API_TOKEN")
+    secret("CLOUDFLARE_D1_API_TOKEN")
+    print("Preflight PASS: Account ID format valid and both token secrets present; no API call made.")
+
+def text_response(result):
+    if not isinstance(result, dict):
+        return None
+    value = result.get("response")
+    if isinstance(value, str) and value.strip():
+        return value
+    for item in result.get("choices", []):
+        if isinstance(item, dict):
+            message = item.get("message") or {}
+            if isinstance(message, dict) and isinstance(message.get("content"), str) and message["content"].strip():
+                return message["content"]
+    return None
+
+def api(path, token, method="GET", data=None):
+    account = account_id()
     request = urllib.request.Request(
         BASE + account + path,
         data=None if data is None else json.dumps(data).encode("utf-8"),
@@ -55,8 +78,8 @@ def ai_test():
     token = secret("CLOUDFLARE_API_TOKEN")
     for role in ("writer", "critic"):
         result = api("/ai/run/" + MODELS[role], token, "POST",
-                     {"prompt":"Reply with a short neutral sentence about a blue square. This is a software connectivity test.", "max_tokens":128, "stream":False})
-        response = result.get("response") if isinstance(result, dict) else None
+                     {"messages":[{"role":"user","content":"Reply with a short neutral sentence about a blue square. This is a software connectivity test."}], "max_tokens":256, "stream":False})
+        response = text_response(result)
         if not isinstance(response, str) or not response.strip():
             raise SmokeError(role + " response missing or empty")
         print(role + " API PASS (nonempty text)")
@@ -99,7 +122,7 @@ def d1_test(initialize=False):
     print("D1 deenflow-db exists and SELECT 1 PASS (ID not logged)")
     if not initialize:
         return
-    existing = {r["name"] for r in query(db_id, token, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'")}
+    existing = {r["name"] for r in query(db_id, token, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*'")}
     if existing:
         raise SmokeError("Database already contains tables; do not modify. Review existing schema and migration history first.")
     schema = Path(__file__).resolve().parents[1] / "db/migrations/0001_initial.sql"
@@ -121,9 +144,12 @@ def d1_test(initialize=False):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["ai","d1","d1_initialize"])
+    parser.add_argument("mode", choices=["preflight","ai","d1","d1_initialize"])
     args = parser.parse_args()
-    if os.environ.get("FREE_PLAN_CONFIRMED") != "FREE_CONFIRMED":
+    if args.mode == "preflight":
+        preflight()
+        return
+    if os.environ.get("FREE_PLAN_CONFIRMED", "").strip().lower() not in ("true", "free_confirmed"):
         raise SmokeError("Confirm Workers Free plan and remaining quotas before any cloud call")
     if args.mode == "ai":
         ai_test()
