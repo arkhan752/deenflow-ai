@@ -1,0 +1,56 @@
+{
+  "review_date": "2026-12-03",
+  "phase_1_4": "APPROVAL_PENDING",
+  "production_publish_allowed": false,
+  "sources": [
+    {
+      "provider": "Tanzil",
+      "scope": "Arabic Quran",
+      "status": "CONDITIONAL_VERBATIM_ONLY",
+      "terms_url": "https://tanzil.net/docs/Text_License",
+      "version": null,
+      "sha256": null,
+      "required": [
+        "exact text",
+        "attribution",
+        "source link",
+        "copyright notice"
+      ]
+    },
+    {
+      "provider": "QuranEnc",
+      "scope": "Urdu Quran translation",
+      "candidate_translator": "Muhammad Junagarhi",
+      "status": "BLOCKED_PENDING_WRITTEN_PERMISSION",
+      "terms_url": "https://quranenc.com/en/home/api/",
+      "edition_key": null,
+      "version": null,
+      "publisher": null,
+      "roman_script_permission": null,
+      "social_media_permission": null,
+      "evidence_id": null,
+      "contact_status": "REQUEST_SENT_AWAITING_REPLY",
+      "request_date": "2026-12-03"
+    },
+    {
+      "provider": "HadeethEnc",
+      "scope": "Urdu Sahih Hadith translation",
+      "status": "BLOCKED_PENDING_WRITTEN_PERMISSION",
+      "terms_url": "https://hadeethenc.com/en",
+      "contact_url": "https://hadeethenc.com/en/home/contact",
+      "translator": null,
+      "version": null,
+      "publisher": null,
+      "roman_script_permission": null,
+      "social_media_permission": null,
+      "evidence_id": null,
+      "contact_status": "MESSAGE_PREPARED_NOT_SUBMITTED"
+    },
+    {
+      "provider": "QUL",
+      "resource_id": 281,
+      "status": "CANDIDATE_NOT_APPROVED",
+      "terms_url": "https://qul.tarteel.ai/resources/translation/281/licence"
+    }
+  ]
+}
