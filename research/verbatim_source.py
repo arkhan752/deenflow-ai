@@ -48,7 +48,12 @@ def quran(s,a):
     rec=q._translation_record(key,s,a)
     ur=original(rec["translation"])
     ar=q.ayah(s,a)
-    return {"provider":"QuranEnc","id":f"{s}:{a}","urdu":ur,"arabic":ar["arabic"],"urdu_sha256":sha(ur.encode()),"arabic_sha256":ar["sha256"],"footnotes":rec["footnotes"],"source_payload_sha256":rec["payload_sha256"],"version":entry["version"],"source_url":QURL,"attribution":entry["attribution"],"status":"PRIVATE_EVIDENCE_ONLY","publishable":False}
+    from quran_export_recovery import inspect_csv_notice, candidate_urls
+    url=row.get("csv_url")
+    if not isinstance(url,str) or url not in candidate_urls(row):raise SourceError("Official CSV URL missing")
+    export=inspect_csv_notice(official_export(url,"quranenc.com"),entry["version"],rec,str(s),str(a))
+    if export["export_sha256"]!=entry.get("export_sha256") or export["notice_sha256"]!=entry.get("notice_sha256"):raise SourceError("Reviewed Quran export or transcript changed")
+    return {"provider":"QuranEnc","id":f"{s}:{a}","urdu":ur,"arabic":ar["arabic"],"urdu_sha256":sha(ur.encode()),"arabic_sha256":ar["sha256"],"footnotes":rec["footnotes"],"source_notice":export["source_notice"],"notice_sha256":export["notice_sha256"],"export_sha256":export["export_sha256"],"source_payload_sha256":rec["payload_sha256"],"version":entry["version"],"source_url":QURL,"attribution":entry["attribution"],"status":"PRIVATE_EVIDENCE_ONLY","publishable":False}
 def inspect_hadith_export(raw, expected_id=None, expected_text=None):
     # The official downloadable spreadsheet carries version metadata.
     # Inspect in memory, never print scripture or persist export.
@@ -136,11 +141,13 @@ def quran_export_notice():
                 return {"version_notice_present":True,"export_sha256":sha(raw)}
     raise SourceError("Quran export transcript/version notice not independently identified")
 def hadith(hid):
-    guard("hadeethenc")
+    entry=guard("hadeethenc")
     record=h.fetch_pair(hid)
     h.sahih_gate(record)
     ur=original(record["urdu"])
-    return {"provider":"HadeethEnc","id":record["id"],"urdu":ur,"urdu_sha256":sha(ur.encode()),"reference":record["reference"],"grade":record["grade"],"attribution":record["attribution"],"publisher_credit":"HadeethEnc.com","source_url":record["source_url"],"payload_sha256":record["urdu_payload_sha256"],"version_status":"REQUIRES_OFFICIAL_EXPORT_RECORD_MATCH","status":"PRIVATE_EVIDENCE_ONLY","publishable":False}
+    export=hadith_export(record["id"],ur)
+    if export["version"]!=entry["version"] or export["sha256"]!=entry["export_sha256"] or export["record_exact_match"] is not True:raise SourceError("Hadith export changed or original record mismatch")
+    return {"provider":"HadeethEnc","id":record["id"],"urdu":ur,"urdu_sha256":sha(ur.encode()),"reference":record["reference"],"grade":record["grade"],"attribution":record["attribution"],"publisher_credit":"HadeethEnc.com","source_url":record["source_url"],"payload_sha256":record["urdu_payload_sha256"],"version":export["version"],"source_notice":export["version_notice"],"export_sha256":export["sha256"],"version_status":"OFFICIAL_EXPORT_RECORD_MATCH_VERIFIED","status":"PRIVATE_EVIDENCE_ONLY","publishable":False}
 def smoke():
     rec=quran(1,1);compare(rec["urdu"],rec["urdu"]);compare(rec["arabic"],rec["arabic"])
     print("VERBATIM QURAN PASS: source Urdu and Arabic unchanged, edition pinned, metadata present")
