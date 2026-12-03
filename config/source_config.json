@@ -81,5 +81,8 @@
     "environment": "prelive",
     "scope": "content.quran.read",
     "production_eligible": false
-  }
+  },
+  "active_evidence_mode": "VERBATIM_URDU",
+  "active_evidence_config": "config/verbatim_evidence.json",
+  "translations_scope": "LEGACY_ROMANIZATION_DISABLED"
 }
