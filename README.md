@@ -1,6 +1,6 @@
 # DeenFlow AI
 
-> वर्तमान स्थिति: Phase 4 source research verified; translation rights pending. Phase 3 cloud foundation verified (AI, D1, Worker). **DRY_RUN** / production publishing disabled. यह repository अभी पूर्ण automation application नहीं है।
+> वर्तमान स्थिति: Phase 5 deterministic transliteration foundation tested; source rights and linguistic mapping approval pending. Phase 4 source research verified; translation rights pending. Phase 3 cloud foundation verified (AI, D1, Worker). **DRY_RUN** / production publishing disabled. यह repository अभी पूर्ण automation application नहीं है।
 
 DeenFlow AI एक cloud-based Islamic educational Instagram content system है। लक्ष्य है रोज़ाना पाँच 1080 × 1350 JPEG slides और Roman Urdu caption तैयार करना, verified Qur'an/Hadith evidence के साथ। Laptop बंद रहने पर भी cloud workflow चल सकेगा, जब बाद के phases complete होंगे।
 
@@ -64,4 +64,4 @@ Workflow: [.github/workflows/phase2-foundation.yml](.github/workflows/phase2-fou
 
 ## Project status
 
-Phase 1 policy files and source registry committed. Source permissions remain pending. Phase 2 Pages and HTTPS tests passed. Phase 3 AI, D1 and DRY_RUN Worker live verification passed. See [Phase 3 setup and closure](docs/phase3-setup.md). Phase 4 research connectors and live sample tests passed; translation-rights acceptance remains pending. See [Phase 4 verification and setup](docs/phase4-setup.md). Phase 5–11 pending. This project has no repository-wide license at present; third-party content is subject to its own verified terms.
+Phase 1 policy files and source registry committed. Source permissions remain pending. Phase 2 Pages and HTTPS tests passed. Phase 3 AI, D1 and DRY_RUN Worker live verification passed. See [Phase 3 setup and closure](docs/phase3-setup.md). Phase 4 research connectors and live sample tests passed; translation-rights acceptance remains pending. See [Phase 4 verification and setup](docs/phase4-setup.md). Phase 5 software foundation tested (23 synthetic checks); actual mapping and human review acceptance pending. See [Phase 5 setup](docs/phase5-setup.md). Phase 6–11 pending. This project has no repository-wide license at present; third-party content is subject to its own verified terms.
