@@ -1,9 +1,5 @@
 name: Verbatim evidence verification
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/verbatim-evidence.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,8 +22,4 @@ jobs:
       - name: Verify exact source evidence without publishing
         run: python3 research/verbatim_source.py
 
-# Recheck official download metadata after redirect handling fix.
-
-# Check export record match and alternate publisher XML.
-
-# Final bounded check of all documented source export formats.
+# Manual-only external source checks; no production posting.
