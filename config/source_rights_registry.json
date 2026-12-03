@@ -38,8 +38,8 @@
       "contact_status": "REQUEST_SENT_AWAITING_REPLY",
       "request_date": "2026-12-03",
       "last_update": "1755085049",
-      "candidate_metadata_status": "LIVE_EDITION_AND_AYAH_VERIFIED; OFFICIAL_EXPORT_NOTICE_HTTP_503",
-      "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47186907785",
+      "candidate_metadata_status": "OFFICIAL_CSV_NOTICE_AND_SAMPLE_AYAH_FOOTNOTES_VERIFIED",
+      "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47191206236",
       "unmodified_republication_terms": "CONDITIONAL_VERBATIM_REPUBLICATION_ONLY",
       "roman_urdu_status": "NOT_APPLICABLE_TO_ACTIVE_MODE",
       "educational_noncommercial_does_not_automatically_clear_modification": true,
@@ -51,7 +51,9 @@
         "xml",
         "excel",
         "sqlite"
-      ]
+      ],
+      "export_sha256": "027cd258d87285bdb8afbffa60fd141c450a1d029b14c16501355ab24481fec4",
+      "notice_sha256": "9b5dc494b8cd61e655b2371e16dc0101f3f4e5d68872647e51d0e88cc5a79772"
     },
     {
       "provider": "HadeethEnc",
