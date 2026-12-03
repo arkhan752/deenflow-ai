@@ -1,3 +1,7 @@
+# Active update: VERBATIM_URDU (4 December 2026)
+
+Original Arabic/Urdu evidence is unchanged; original commentary remains Roman Urdu. No mandatory Romanization, no monetization, no publishing yet. [Current acceptance report](docs/verbatim-mode-audit.md) supersedes historical status below. Verified source retrieval, Hadith edition sample, D1, AI model connectivity; Quran export notice and semantic calibration still HOLD.
+
 # DeenFlow AI
 
 > वर्तमान स्थिति: Phase 5 deterministic transliteration foundation tested; source rights and linguistic mapping approval pending. Phase 4 source research verified; translation rights pending. Phase 3 cloud foundation verified (AI, D1, Worker). **DRY_RUN** / production publishing disabled. यह repository अभी पूर्ण automation application नहीं है।
