@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "evidence_mode": "VERBATIM_URDU",
+  "writer_fields": [
+    "status",
+    "title",
+    "introduction",
+    "understanding",
+    "actions",
+    "caption",
+    "alt_text",
+    "cta",
+    "hashtags"
+  ],
+  "critic_checks": [
+    "quran_reference",
+    "arabic_integrity",
+    "urdu_translation_integrity",
+    "hadith_reference",
+    "grade_consistency",
+    "relationship_supported",
+    "no_unsupported_tafsir",
+    "no_unsupported_ruling",
+    "roman_urdu_clear",
+    "practical_actions_supported"
+  ],
+  "models": {
+    "writer": "@cf/openai/gpt-oss-20b",
+    "critic": "@cf/meta/llama-4-scout-17b-16e-instruct"
+  },
+  "production_enabled": false,
+  "real_source_ai_enabled": false,
+  "private_drafts_only": true,
+  "require_verified_relationship": true,
+  "require_fresh_source_notices": true,
+  "require_explicit_processing_scope": true,
+  "require_human_review": true,
+  "auto_apply_corrections": false,
+  "source_slides_programmatic_only": true,
+  "reviewer_independent": true
+}
