@@ -1,0 +1,18 @@
+# Phase 7 — Content writer and independent editorial agent
+Status: technical implementation and live synthetic editorial acceptance PASS; production remains DRY_RUN.
+
+## Document requirements
+The original build plan requires five slides, GPT-OSS-20B writer, persisted JSON before Llama 4 Scout review, and ten independent editorial checks. The owner-approved VERBATIM_URDU amendment replaces Romanized evidence with unchanged Arabic and original Urdu; commentary remains Roman Urdu. No AI-generated scripture, independent grading, or unsupported religious interpretation.
+
+## Actual verification
+- Initial run 47190894014: 122 Python and 9 Worker tests passed; five-slide draft saved in live D1; critic rejected fictional fixture. Rejection retained.
+- Corrected run 47191553376: original Roman Urdu field validation stopped the writer. Added field-specific diagnostics, conservative output length limits, allowed punctuation normalization only for original commentary, and explicit synthetic criteria. Source evidence remains immutable.
+- Final owner-triggered manual run https://github.com/arkhan752/deenflow-ai/actions/runs/47192477743 : 126 Python and 9 Worker offline tests passed; live editorial job succeeded. D1 migration 0003 and exact schema verified. HadeethEnc 2962 -> Sahih Muslim 1678 family sample canonical alias verified. Writer generated valid five-slide synthetic JSON, saved/read back in D1 before critique. Independent critic CRITIC_PASS persisted and read back. No production post, reservation or Meta API call made.
+- QuranEnc official CSV transcript notice and sample verse/footnotes exact match verified in https://github.com/arkhan752/deenflow-ai/actions/runs/47191206236 . Source export SHA-256 027cd258d87285bdb8afbffa60fd141c450a1d029b14c16501355ab24481fec4; notice SHA-256 9b5dc494b8cd61e655b2371e16dc0101f3f4e5d68872647e51d0e88cc5a79772. Retrieval code validates exact selected record, footnotes, pinned file and notice. HadeethEnc original record/export verification retained.
+- Phase 6 small held-out gloss screening https://github.com/arkhan752/deenflow-ai/actions/runs/47190209009 : 12 pairs, provisional review threshold 0.675509, hard reject 0.82; zero missed similar pairs out of three held-out positives, zero hard false rejects out of two held-out distinct pairs. This is not full-post calibration; production calibration remains HOLD.
+
+## Components
+editorial/content_engine.py validates writer/critic schemas and assembles evidence slides programmatically, checks exact hashes, preserves source metadata and rejects changed draft. editorial/editorial_ai.py uses separate models and blocks real source cloud processing. editorial/draft_store.py persists immutable synthetic drafts before review and preserves verdicts. db/migrations/0003_editorial.sql adds editorial_drafts and editorial_relationships; the latter is not populated with approved relationships. Prompts, configuration, empty relationship registry template and tests included.
+
+## Remaining production gates
+Real religious evidence processing is intentionally disabled; actual source relationships must be reviewed and bound to exact source hashes and references, cloud processing scope confirmed, conditional source terms complied with, semantic calibration expanded to real complete posts, and atomic reservation integration completed. A single verified Hadith alias is not a complete alias registry. Human editorial review and publication controls remain mandatory; CRITIC_PASS is not authenticity certification or publishing approval. Phase 8 visual renderer may proceed using synthetic fixtures. No new credential or paid upgrade required for current technical scope. Future live workflows manual with current quota confirmation; pushes offline only.
