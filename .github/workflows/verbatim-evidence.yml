@@ -1,0 +1,27 @@
+name: Verbatim evidence verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verbatim-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check all Python regressions
+        run: |
+          python3 -m py_compile research/verbatim_source.py
+          python3 -m unittest discover -s tests -p 'test_verbatim_source.py' -v
+          python3 -m unittest discover -s tests -p 'test_phase4_*.py' -v
+          python3 -m unittest discover -s tests -p 'test_phase5_*.py' -v
+          python3 -m unittest discover -s tests -p 'test_phase6_*.py' -v
+      - name: Verify exact source evidence without publishing
+        run: python3 research/verbatim_source.py
