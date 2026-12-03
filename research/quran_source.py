@@ -50,6 +50,8 @@ def import_tanzil():
         raise SourceError("Incomplete Tanzil cache; review manually")
     raw=http(cfg["download_url"],headers={"Accept":"text/plain"})
     rows=parse_tanzil(raw,cfg["version"])
+    if cfg.get("verified_download_sha256") and sha(raw)!=cfg["verified_download_sha256"]:
+        raise SourceError("Publisher file differs from reviewed pinned hash; hold for review")
     # A second independent retrieval must match; no claim of publisher-signed checksum.
     if raw!=http(cfg["download_url"],headers={"Accept":"text/plain"}):
         raise SourceError("Publisher downloads differ; hold for review")
@@ -67,6 +69,8 @@ def load_tanzil():
         raise SourceError("Tanzil dataset or manifest missing") from None
     if meta.get("provider")!="Tanzil Project" or meta.get("version")!=cfg["version"] or meta.get("source_url")!=cfg["download_url"] or meta.get("sha256")!=sha(raw) or meta.get("count")!=6236:
         raise SourceError("Tanzil dataset manifest mismatch")
+    if cfg.get("verified_download_sha256") and sha(raw)!=cfg["verified_download_sha256"]:
+        raise SourceError("Tanzil file differs from reviewed pinned hash")
     rows=parse_tanzil(raw,cfg["version"])
     if meta.get("per_ayah_sha256")!={f"{s}:{a}":sha(t.encode("utf-8")) for (s,a),t in rows.items()}:
         raise SourceError("Tanzil per-ayah hash mismatch")
