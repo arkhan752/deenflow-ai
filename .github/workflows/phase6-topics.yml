@@ -4,6 +4,13 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/phase6-topics.yml'
+      - 'topics/**'
+      - 'tests/test_phase6_*.py'
+      - 'scripts/phase6_*.py'
+      - 'db/migrations/0002_topic_intelligence.sql'
+      - 'data/topics/**'
+      - 'config/topic_engine_config.json'
+      - 'config/source_registry_seed.json'
   workflow_dispatch:
     inputs:
       free_plan_confirmation:
@@ -30,6 +37,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_phase6_*.py' -v
   d1:
     needs: offline
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -58,5 +66,5 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           FREE_PLAN_CONFIRMED: ${{ inputs.free_plan_confirmation }}
         run: python3 topics/topic_ai.py
-# Initial push applies only the owner-requested bounded database migration.
-# No production content, AI calls on push, or publishing.
+# Initial D1 migration and registry checks succeeded. Future pushes are offline only.
+# Manual runs verify/seed existing database; optional AI needs current quota confirmation.
