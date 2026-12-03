@@ -1,9 +1,5 @@
 name: Phase 6 - Bounded model screening
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/phase6-model-screening.yml'
   workflow_dispatch:
     inputs:
       free_plan_confirmation:
@@ -14,28 +10,17 @@ permissions:
   contents: read
 jobs:
   screen:
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.free_plan_confirmation) }}
+    if: ${{ github.ref == 'refs/heads/main' && inputs.free_plan_confirmation }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check bounded one-time confirmation
-        env:
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$EVENT" = push ]; then
-            test "$(date -u +%F)" = "2026-12-03" || { echo "Earlier same-day Free-plan confirmation expired"; exit 1; }
-          fi
       - name: One embedding batch and one topic proposal only
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           FREE_PLAN_CONFIRMED: 'true'
         run: python3 topics/phase6_calibration.py
-# Initial push is a bounded continuation of the owner's earlier same-UTC-day
-# Free-plan confirmation and request to finish testing. No paid fallback.
-# Future automatic trigger will be removed after verification.
-
-# One bounded retest of corrected final-answer handling.
+# Manual-only; current Free plan and quota confirmation required.
