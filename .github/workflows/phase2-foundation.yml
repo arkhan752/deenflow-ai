@@ -78,3 +78,15 @@ jobs:
       - name: Deploy test page
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify public HTTPS smoke marker
+        run: |
+          set -eu
+          for attempt in 1 2 3 4 5 6; do
+            if curl --silent --show-error --fail --location --proto '=https' --max-time 15 https://arkhan752.github.io/deenflow-ai/ -o /tmp/deenflow-smoke.html && grep -Fq PHASE2_HOSTING_OK /tmp/deenflow-smoke.html; then
+              echo "Public HTTPS response contains PHASE2_HOSTING_OK"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Public HTTPS marker check failed" >&2
+          exit 1
