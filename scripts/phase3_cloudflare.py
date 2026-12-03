@@ -124,7 +124,7 @@ def d1_test(initialize=False):
         return
     existing = {r["name"] for r in query(db_id, token, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*'")}
     if existing:
-        if existing == TABLES or existing == TABLES | {"topic_concepts","topic_selection_runs","post_topic_metadata","hadith_alias_registry"}:
+        if existing in (TABLES, TABLES | {"topic_concepts","topic_selection_runs","post_topic_metadata","hadith_alias_registry"}, TABLES | {"topic_concepts","topic_selection_runs","post_topic_metadata","hadith_alias_registry","editorial_drafts","editorial_relationships"}):
             verify_schema(db_id, token)
             print("D1 existing schema verified; no migration repeated.")
             return
