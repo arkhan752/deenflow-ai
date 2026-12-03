@@ -1,5 +1,5 @@
 # Phase 3 — Cloudflare setup (3.1–3.5)
-Current: live AI and D1 tests passed; Worker deployment remains pending. No secrets in repository, no production publishing.
+Current: Phase 3 foundation complete; live AI, D1 and existing Worker verification passed. DRY_RUN; no production publishing. No secrets in repository, no production publishing.
 
 ## 3.1 — Workers AI
 1. Open https://dash.cloudflare.com/ → Workers & Pages / Workers AI. Confirm Workers Free, AI dashboard, and sufficient remaining daily allocation (10,000 neurons across models; reset 00:00 UTC). Never upgrade or use paid fallback.
@@ -48,3 +48,9 @@ Run #2 stopped at the free-plan confirmation gate; run #3 stopped at the Account
 - Worker deployment run #1: https://github.com/arkhan752/deenflow-ai/actions/runs/47175558360 failed with HTTP 404 after D1 schema verification, before upload confirmation. The old log did not identify which Worker API call failed. Account workers.dev subdomain lookup is the first suspect, not a proven cause. The script now reports the exact stage and retries only public health GET during propagation.
 - In Cloudflare Workers & Pages, verify/register the free account workers.dev subdomain if absent. Do not rename an existing subdomain. Check the existing Worker deployment token has Workers Scripts Edit scoped to the same account. No need to recreate AI/D1 tokens or database. Run a NEW Phase 3 - Worker deployment workflow from main, not Re-run jobs on the old commit. Free plan confirmation required. If the Worker already exists, stop and inspect it rather than overwrite or delete.
 - Official subdomain endpoint: https://developers.cloudflare.com/api/resources/workers/subresources/subdomains/methods/get/ ; routing: https://developers.cloudflare.com/workers/configuration/routing/workers-dev/ .
+
+## Phase 3 closure — 4 December 2026 IST
+- Deployment run #3 (47177527961) uploaded the Worker, configured its bindings and enabled workers.dev but failed the public health probe. Run #4 was correctly blocked because the Worker already existed. The root cause of the earlier health failure was not conclusively captured.
+- Recovery script now verifies existing deployed code and bindings before authenticated probes, reads route state, uses an explicit health-check User-Agent and reports sanitized HTTP diagnostics. It never overwrites an existing Worker. Recovery run 47178115523 (https://github.com/arkhan752/deenflow-ai/actions/runs/47178115523) completed successfully: exact code and expected bindings, route, public health, rejected unauthorized access, authenticated D1 status, history and locked reservation all passed. 23 Python and 9 Worker offline tests passed. No AI calls or new resource creation in recovery.
+- Verified public Worker health: https://deenflow-phase3.arkhan752a.workers.dev/health . Existing Worker verification workflow is manual-only after the initial owner-requested recovery check.
+- Steps 3.1–3.5 infrastructure foundation complete. The reservation HTTP endpoint intentionally returns 423; scheduled handler is DRY_RUN, no actual cron or Instagram publishing enabled. Future phases must implement verified content and publication gates. Source-rights approval remains pending; no paid upgrade performed. Free-plan/quota monitoring remains required.
