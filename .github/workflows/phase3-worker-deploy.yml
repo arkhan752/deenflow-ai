@@ -1,0 +1,35 @@
+name: Phase 3 - Worker deployment
+on:
+  workflow_dispatch:
+    inputs:
+      free_plan_confirmation:
+        description: I confirm Workers Free and authorize creating the dedicated deenflow-phase3 Worker
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: phase3-foundation
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: ${{ inputs.free_plan_confirmation && github.event.repository.private == false && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run offline database and Worker tests
+        run: |
+          python3 -m py_compile scripts/phase3_cloudflare.py scripts/phase3_deploy_worker.py
+          python3 -m unittest discover -s tests -p 'test_phase3_*.py' -v
+          node --test tests/test_phase3_worker.mjs
+      - name: Deploy new DRY_RUN Worker and verify live endpoints
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          CLOUDFLARE_WORKER_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKER_API_TOKEN }}
+          INTERNAL_APP_SECRET: ${{ secrets.INTERNAL_APP_SECRET }}
+          FREE_PLAN_CONFIRMED: ${{ inputs.free_plan_confirmation }}
+        run: python3 scripts/phase3_deploy_worker.py
