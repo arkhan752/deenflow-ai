@@ -37,5 +37,15 @@
   "require_human_review": true,
   "auto_apply_corrections": false,
   "source_slides_programmatic_only": true,
-  "reviewer_independent": true
+  "reviewer_independent": true,
+  "verification": {
+    "status": "SYNTHETIC_LIVE_PASS",
+    "run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47192477743",
+    "python_tests_passed": 126,
+    "worker_tests_passed": 9,
+    "writer": "PASS",
+    "critic": "CRITIC_PASS",
+    "overall_run_conclusion": "failure_due_to_separate_source_network_failure",
+    "real_content_accepted": false
+  }
 }
