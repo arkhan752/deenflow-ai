@@ -36,6 +36,17 @@ class Engine(unittest.TestCase):
             with self.subTest(actions=actions):
                 w=copy.deepcopy(self.w);w["actions"]=actions
                 with self.assertRaises(c.EditorialError):c.validate_writer(w)
+    def test_editorial_typography_only(self):
+        self.w["title"]="Waqt\u2014pabandi"
+        self.w["introduction"]="Aaj\u2019s fixture."
+        validated=c.validate_writer(self.w)
+        self.assertEqual(validated["title"],"Waqt-pabandi")
+        self.assertEqual(validated["introduction"],"Aaj's fixture.")
+        self.assertEqual(self.w["title"],"Waqt\u2014pabandi")
+        self.assertEqual(c.assemble(self.e,validated,synthetic=True)["slides"][1]["record"],self.e["quran"])
+    def test_field_specific_error(self):
+        self.w["title"]="\u0928"
+        with self.assertRaisesRegex(c.EditorialError,"field: title"):c.validate_writer(self.w)
     def test_bad_language_and_ads(self):
         for title in ("\u0627\u0631\u062f\u0648","Buy now","www.example.com","A"*81):
             w=copy.deepcopy(self.w);w["title"]=title
