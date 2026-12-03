@@ -1,0 +1,46 @@
+name: Phase 4 and 6 - Recovery screening
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/recovery-4-6.yml'
+  workflow_dispatch:
+    inputs:
+      free_plan_confirmation:
+        type: boolean
+        default: false
+        description: Confirm Workers Free and enough remaining AI quota
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 research/quran_export_recovery.py
+  calibration:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.free_plan_confirmation) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check same UTC day authorization
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            test "$(date -u +%F)" = "2026-12-03" || { echo "Prior free quota confirmation expired; manual confirmation required"; exit 1; }
+          fi
+      - name: Three bounded embedding batches, no scripture
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          FREE_PLAN_CONFIRMED: 'true'
+        run: python3 topics/semantic_calibration.py
+# Initial push only, using same-day owner's earlier Free confirmation.
+# No paid fallback, no publication or automatic activation.
