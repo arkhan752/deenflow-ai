@@ -1,9 +1,9 @@
 {
   "system": {
     "name": "DeenFlow AI",
-    "config_version": "1.1.0",
-    "policy_version": "1.1",
-    "policy_date": "2026-12-03",
+    "config_version": "1.2.0",
+    "policy_version": "1.2",
+    "policy_date": "2026-12-04",
     "operating_mode": "SAFE_MODE",
     "publishing_enabled": false,
     "default_action_on_uncertainty": "REJECT_OR_HOLD",
@@ -16,14 +16,16 @@
     "content_languages": {
       "allowed": [
         "ur-Latn",
-        "ar-Quran"
+        "ar-Quran",
+        "ur-Arab-source"
       ],
       "blocked_scripts": [
         "Devanagari",
         "English prose"
       ],
       "latin_source_titles_allowed": true,
-      "technical_identifiers_allowed": true
+      "technical_identifiers_allowed": true,
+      "urdu_script_allowed_only_for_verbatim_evidence": true
     },
     "publish_mode": "DRY_RUN"
   },
@@ -38,16 +40,19 @@
       },
       {
         "position": 2,
-        "purpose": "quran_arabic_and_approved_roman_urdu_translation",
+        "purpose": "quran_arabic_and_original_urdu_translation",
         "language": [
           "ar-Quran",
-          "ur-Latn"
+          "ur-Arab-source"
         ]
       },
       {
         "position": 3,
-        "purpose": "sahih_hadith_approved_roman_urdu_translation_and_full_reference",
-        "language": "ur-Latn"
+        "purpose": "sahih_hadith_original_urdu_and_full_reference",
+        "language": [
+          "ur-Arab-source",
+          "ur-Latn"
+        ]
       },
       {
         "position": 4,
@@ -99,20 +104,22 @@
         "attribution_text"
       ],
       "source_text_script": "Urdu",
-      "output_script": "Roman Urdu",
-      "roman_script_permission_required": true,
-      "roman_script_permission_status": "UNCONFIRMED_BLOCKED",
+      "output_script": "Urdu",
+      "roman_script_permission_required": false,
+      "roman_script_permission_status": "NOT_APPLICABLE_IN_VERBATIM_MODE",
       "social_media_republication_permission_required": true,
       "commercial_use_status": "UNCONFIRMED",
       "no_modification_terms_review_required": true,
       "publish_allowed": false,
       "fallback_provider_allowed": true,
-      "fallback_provider_must_have_explicit_roman_rendering_rights": true,
+      "fallback_provider_must_have_explicit_roman_rendering_rights": false,
       "metadata_mapping": {
         "translation_key_version_last_update_from": "QuranEnc API translation list response",
         "translator_from": "translation title or description, then source-page/manual verification",
         "publisher_from": "source page or written rights record; do not assume a dedicated API field"
-      }
+      },
+      "fallback_provider_must_have_documented_verbatim_reuse_rights": true,
+      "verbatim_republication_terms": "CONDITIONAL"
     },
     "uniqueness": {
       "ayah_id_format": "surah:ayah",
@@ -150,14 +157,16 @@
     "ai_grading_allowed": false,
     "translation_locale_record_must_match_canonical_arabic_id": true,
     "grade_conflict_between_locale_records": "REJECT",
-    "urdu_to_roman_permission_required": true,
-    "urdu_to_roman_permission_status": "UNCONFIRMED_BLOCKED",
+    "urdu_to_roman_permission_required": false,
+    "urdu_to_roman_permission_status": "NOT_APPLICABLE_IN_VERBATIM_MODE",
     "social_media_republication_permission_required": true,
     "commercial_use_status": "UNCONFIRMED",
     "no_modification_terms_review_required": true,
     "full_reference_required": true,
     "publish_allowed": false,
-    "uniqueness_policy": "NEVER_REUSE_PUBLISHED_HADITH_ID"
+    "uniqueness_policy": "NEVER_REUSE_PUBLISHED_HADITH_ID",
+    "output_script": "Urdu",
+    "verbatim_republication_terms": "CONDITIONAL"
   },
   "transliteration": {
     "mode": "DETERMINISTIC_RULE_BASED_ONLY",
@@ -171,7 +180,10 @@
     "approved_mapping_profile_id": null,
     "profile_approval_status": "NOT_CONFIGURED",
     "human_linguistic_review_required_before_production": true,
-    "rights_gate_required_before_execution": true
+    "rights_gate_required_before_execution": true,
+    "active": false,
+    "applicability": "NOT_REQUIRED_IN_VERBATIM_URDU_MODE",
+    "archived_optional_module": true
   },
   "topic_engine": {
     "minimum_topic_cooldown_days": 7,
@@ -250,7 +262,9 @@
       "no_devanagari",
       "no_english_prose",
       "no_background_text_or_watermark",
-      "legibility_and_safe_margins"
+      "legibility_and_safe_margins",
+      "urdu_source_codepoint_equality",
+      "urdu_rtl_shaping_and_legibility"
     ],
     "meta_export_format": "JPEG",
     "meta_carousel_crop_must_be_tested": true,
@@ -269,7 +283,8 @@
       "Prophets",
       "Angels",
       "fabricated religious scenes"
-    ]
+    ],
+    "urdu_source_direction": "RTL"
   },
   "automation": {
     "scheduler": "GitHub Actions",
@@ -354,10 +369,10 @@
     "enable_only_when_all_rights_approved": true,
     "required_rights": [
       "tanzil_verbatim_attribution_compliance",
-      "quran_translation_roman_script_permission",
-      "hadith_translation_roman_script_permission",
-      "social_media_republication_permission",
-      "commercial_use_scope_confirmed_or_monetization_disabled"
+      "quran_translation_verbatim_republication_conditions",
+      "hadith_translation_verbatim_republication_conditions",
+      "source_publisher_version_transcript_notices",
+      "no_advertising_or_monetization"
     ],
     "must_pass_all_gates": true,
     "human_override_may_not_bypass": [
@@ -371,12 +386,13 @@
     "on_any_critical_failure": "DO_NOT_PUBLISH",
     "mode": "DRY_RUN",
     "min_successful_supervised_daily_posts": 14,
-    "initial_human_roman_urdu_review_required": true,
+    "initial_human_roman_urdu_review_required": false,
     "user_launch_approval_required": true,
     "monetization_enabled": false,
     "atomic_reservation_required": true,
     "source_policy_file": "source_policy.md",
-    "public_unapproved_material_allowed": false
+    "public_unapproved_material_allowed": false,
+    "initial_human_verbatim_and_editorial_review_required": true
   },
   "audit": {
     "store_source_payload_hashes": true,
@@ -388,5 +404,6 @@
     "store_render_manifest_and_asset_hashes": true,
     "store_meta_container_and_publish_response": true,
     "preserve_rejection_reason": true
-  }
+  },
+  "source_evidence_mode": "VERBATIM_URDU"
 }
