@@ -4,6 +4,7 @@ import os
 import re
 import secrets
 import sys
+import time
 import urllib.request
 import urllib.error
 from pathlib import Path
@@ -15,6 +16,17 @@ PATH = "/workers/scripts/" + NAME
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
+
+def worker_api(stage, path, token, method="GET", data=None):
+    print("Worker setup: " + stage, flush=True)
+    try:
+        result = api(path, token, method, data)
+    except SmokeError as exc:
+        if stage == "account subdomain lookup" and str(exc).startswith("Cloudflare HTTP 404"):
+            raise SmokeError("Account workers.dev subdomain lookup returned HTTP 404. Register or confirm the account subdomain in Cloudflare Workers & Pages, and verify that the Worker token is scoped to the same account with Workers Scripts Edit. No Worker uploaded.") from None
+        raise SmokeError(stage + " failed: " + str(exc)) from None
+    print("Worker setup PASS: " + stage, flush=True)
+    return result
 
 def upload(token, db_id, internal):
     boundary = "deenflow-" + secrets.token_hex(24)
@@ -65,6 +77,20 @@ def probe(base,path,expected,auth=None,method="GET"):
         raise SmokeError("Worker probe "+path+" unexpected HTTP "+str(status))
     return result
 
+def verify_health(base):
+    # Retry only unauthenticated read-only GET during route propagation.
+    for attempt in range(6):
+        try:
+            health=probe(base,"/health",200)
+            if health!={"service":NAME,"mode":"DRY_RUN","publishing":False}:
+                raise SmokeError("Unexpected public health response")
+            print("Worker setup PASS: public health", flush=True)
+            return
+        except (SmokeError, urllib.error.URLError, TimeoutError, ValueError):
+            if attempt==5:
+                raise SmokeError("Worker uploaded but public health is not verified. Check workers.dev route in Dashboard; do not overwrite or delete.") from None
+            time.sleep(5)
+
 def main():
     if os.environ.get("FREE_PLAN_CONFIRMED","").strip().lower()!="true":
         raise SmokeError("Confirm Workers Free and remaining quota before deployment")
@@ -72,21 +98,22 @@ def main():
     internal=secret("INTERNAL_APP_SECRET")
     if len(internal)<32 or len(internal)>512 or not internal.isascii() or any(x.isspace() for x in internal):
         raise SmokeError("INTERNAL_APP_SECRET must be a private random ASCII value of 32–512 characters without spaces")
+    print("Worker setup: verify initialized D1 schema", flush=True)
     db_id=get_db()
-    domain=api("/workers/subdomain",token).get("subdomain","")
+    domain=worker_api("account subdomain lookup","/workers/subdomain",token).get("subdomain","")
     if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?",domain):
         raise SmokeError("Set up your workers.dev subdomain in Cloudflare Dashboard first")
-    existing=api("/workers/scripts",token)
+    existing=worker_api("list existing Worker scripts","/workers/scripts",token)
     if not isinstance(existing,list):
         raise SmokeError("Cannot verify existing Worker names")
     if any(r.get("id")==NAME for r in existing):
         raise SmokeError("Worker name already exists; no overwrite. Verify existing deployment in dashboard.")
+    print("Worker setup: upload new dedicated Worker", flush=True)
     upload(token,db_id,internal)
-    api(PATH+"/subdomain",token,"POST",{"enabled":True,"previews_enabled":False})
+    worker_api("enable Worker workers.dev route",PATH+"/subdomain",token,"POST",{"enabled":True,"previews_enabled":False})
     base="https://"+NAME+"."+domain+".workers.dev"
-    health=probe(base,"/health",200)
-    if health!={"service":NAME,"mode":"DRY_RUN","publishing":False}:
-        raise SmokeError("Unexpected public health response")
+    print("Worker setup: verify public health before authenticated probes", flush=True)
+    verify_health(base)
     probe(base,"/internal/status",401)
     status=probe(base,"/internal/status",200,internal)
     if status.get("database")!="READY" or status.get("publishing") is not False:
