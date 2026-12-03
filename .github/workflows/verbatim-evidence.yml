@@ -25,3 +25,5 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_phase6_*.py' -v
       - name: Verify exact source evidence without publishing
         run: python3 research/verbatim_source.py
+
+# Recheck official download metadata after redirect handling fix.
