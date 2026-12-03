@@ -23,8 +23,13 @@
       "edition_supervision": "Rowwad Translation Center",
       "attribution": "Muhammad Ibrahim Junagarhi; developed under supervision of Rowwad Translation Center; QuranEnc.com; version 1.1.3",
       "source_url": "https://quranenc.com/en/browse/urdu_junagarhi",
-      "publisher_credit_status": "SOURCE_AND_EDITION_SUPERVISION_VERIFIED; publisher/transcript notice still required",
-      "transcript_notice_status": "EXPORT_UNAVAILABLE_HTTP_503; SOURCE_CATALOG_VERSION_VERIFIED"
+      "publisher_credit_status": "OFFICIAL_CSV_TRANSCRIPT_RETRIEVED; preserve full exact notice",
+      "transcript_notice_status": "OFFICIAL_CSV_NOTICE_AND_SAMPLE_RECORD_VERIFIED",
+      "export_sha256": "027cd258d87285bdb8afbffa60fd141c450a1d029b14c16501355ab24481fec4",
+      "notice_sha256": "9b5dc494b8cd61e655b2371e16dc0101f3f4e5d68872647e51d0e88cc5a79772",
+      "record_exact_match": true,
+      "footnotes_exact_match": true,
+      "verification_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47191206236"
     },
     "hadeethenc": {
       "terms_status": "CONDITIONAL_VERBATIM_REPUBLICATION",
