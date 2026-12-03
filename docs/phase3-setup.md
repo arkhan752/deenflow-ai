@@ -1,5 +1,5 @@
 # Phase 3 — Cloudflare setup (3.1–3.5)
-Current: code and offline tests prepared; actual Cloudflare access requires owner setup. No secrets in repository, no production publishing.
+Current: live AI and D1 tests passed; Worker deployment remains pending. No secrets in repository, no production publishing.
 
 ## 3.1 — Workers AI
 1. Open https://dash.cloudflare.com/ → Workers & Pages / Workers AI. Confirm Workers Free, AI dashboard, and sufficient remaining daily allocation (10,000 neurons across models; reset 00:00 UTC). Never upgrade or use paid fallback.
@@ -32,7 +32,7 @@ All rights gates remain closed; Instagram remains disabled. The Phase 2 Pages ar
 Run #2 stopped at the free-plan confirmation gate; run #3 stopped at the Account ID format gate. Both offline jobs succeeded; neither reached a Cloudflare API call. Update only the incorrect secret, run preflight, then run ai and d1_initialize (only for an empty database), each with the Free plan checkbox selected. A preflight pass confirms format/presence, not token validity or account ownership. Never paste secrets into chat or public logs.
 
 ## Latest setup (after successful preflight #6)
-- Preflight confirmed Account ID format and both token secrets present; live AI and D1 calls are not yet verified.
+- Preflight passed; subsequent ai_d1 run #9 verified all three live AI endpoints and the D1 schema, indexes and triggers.
 - Run Phase 3 - Cloudflare foundation on main, select ai_d1 and tick the Free plan checkbox. This combines all three inference tests and D1 creation/verification in one manual run; separate ai and d1_initialize modes remain available if one fails.
 - D1 migration verifies all required table, index and trigger SQL definitions. Example duplicate/cooldown tests: python3 tests/test_phase3_schema.py. They use an isolated SQLite in-memory database, not production rows. Read-only remote inspection: SELECT name,type FROM sqlite_master WHERE type IN ('table','index','trigger'); SELECT ayah_id,COUNT(*) FROM used_ayahs GROUP BY ayah_id HAVING COUNT(*)>1; SELECT canonical_id,COUNT(*) FROM used_hadiths GROUP BY canonical_id HAVING COUNT(*)>1.
 
@@ -42,3 +42,9 @@ Run #2 stopped at the free-plan confirmation gate; run #3 stopped at the Account
 - Once ai_d1 succeeds, create a new account-scoped Cloudflare API token with Workers Scripts Edit, save as CLOUDFLARE_WORKER_API_TOKEN in GitHub Actions secrets. Also save a private random ASCII INTERNAL_APP_SECRET (32–512 characters without spaces) there, reusing the Phase 0 secret if strong and private. Never send token or secret values in chat.
 - Ensure your account workers.dev subdomain is configured in Cloudflare dashboard. Run Phase 3 - Worker deployment on main with Free plan confirmation checked. The script checks initialized D1 schema, refuses to overwrite an existing deenflow-phase3 Worker, uploads only the safe Worker module with D1 and encrypted secret bindings, enables its workers.dev route, then probes public health, denied unauthenticated access, authenticated status and history, and reservation lock. If partial deployment occurs, inspect dashboard before retrying; no overwrite or deletion by this workflow.
 - Official D1 transactional batch: https://developers.cloudflare.com/d1/worker-api/d1-database/ ; Worker upload metadata: https://developers.cloudflare.com/workers/configuration/multipart-upload-metadata/ ; Worker upload API: https://developers.cloudflare.com/api/resources/workers/subresources/scripts/methods/update/ .
+
+## Latest live results and Worker 404 recovery
+- Combined live run #9: https://github.com/arkhan752/deenflow-ai/actions/runs/47174656750 passed writer, critic, FLUX, D1 SELECT 1 and eight-table schema readback.
+- Worker deployment run #1: https://github.com/arkhan752/deenflow-ai/actions/runs/47175558360 failed with HTTP 404 after D1 schema verification, before upload confirmation. The old log did not identify which Worker API call failed. Account workers.dev subdomain lookup is the first suspect, not a proven cause. The script now reports the exact stage and retries only public health GET during propagation.
+- In Cloudflare Workers & Pages, verify/register the free account workers.dev subdomain if absent. Do not rename an existing subdomain. Check the existing Worker deployment token has Workers Scripts Edit scoped to the same account. No need to recreate AI/D1 tokens or database. Run a NEW Phase 3 - Worker deployment workflow from main, not Re-run jobs on the old commit. Free plan confirmation required. If the Worker already exists, stop and inspect it rather than overwrite or delete.
+- Official subdomain endpoint: https://developers.cloudflare.com/api/resources/workers/subresources/subdomains/methods/get/ ; routing: https://developers.cloudflare.com/workers/configuration/routing/workers-dev/ .
