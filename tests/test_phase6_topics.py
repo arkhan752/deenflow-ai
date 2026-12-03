@@ -8,6 +8,7 @@ sys.path.insert(0,str(ROOT/"scripts"))
 import topic_engine as t
 import topic_ai as ai
 import phase6_seed_d1 as seed
+import phase6_registry_plan as registry
 
 class Selection(unittest.TestCase):
     def setUp(self):self.lib=t.load_library()
@@ -91,6 +92,19 @@ class Database(unittest.TestCase):
         self.db.execute("INSERT INTO posts(post_id,topic_id,publish_date,idempotency_key) VALUES(?,?,?,?)",(p,topic["topic_id"],date,p))
         if meta:self.db.execute("INSERT INTO post_topic_metadata VALUES(?,?,?,?,?,?,?,?)",(p,topic["concept_id"],visual,"b"*64,"fixture","[1,0]","PASS","PASS"))
     def reserve(self,p,date):self.db.execute("INSERT INTO reservations(publish_date,post_id) VALUES(?,?)",(date,p))
+    def test_registry_seed_no_translation_approval(self):
+        registry.seed_registry(self.query)
+        registry.seed_registry(self.query)
+        self.assertEqual(self.query("SELECT provider,rights_status,roman_script_allowed,commercial_allowed FROM source_registry ORDER BY provider"),[
+            {"provider":"HadeethEnc","rights_status":"PENDING","roman_script_allowed":0,"commercial_allowed":0},
+            {"provider":"QuranEnc","rights_status":"PENDING","roman_script_allowed":0,"commercial_allowed":0},
+            {"provider":"Tanzil","rights_status":"APPROVED","roman_script_allowed":0,"commercial_allowed":0}])
+    def test_live_planning_smoke_local(self):
+        registry.planning_smoke(self.query)
+        registry.planning_smoke(self.query)
+        self.assertEqual(self.query("SELECT COUNT(*) AS n FROM topic_selection_runs"),[{"n":1}])
+        self.assertEqual(self.query("SELECT COUNT(*) AS n FROM posts"),[{"n":0}])
+        self.assertEqual(self.query("SELECT COUNT(*) AS n FROM reservations"),[{"n":0}])
     def test_seed_idempotent(self):
         seed.seed_batches(self.lib,self.query)
         self.assertEqual(self.query("SELECT count(*) AS n FROM topics"),[{"n":50}])
