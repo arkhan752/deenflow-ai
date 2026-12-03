@@ -27,3 +27,5 @@ jobs:
         run: python3 research/verbatim_source.py
 
 # Recheck official download metadata after redirect handling fix.
+
+# Check export record match and alternate publisher XML.
