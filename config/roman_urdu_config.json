@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "mode": "DETERMINISTIC_RULE_BASED_ONLY",
+  "engine_version": "1.0.0",
+  "production_allowed": false,
+  "profile": {
+    "id": null,
+    "version": null,
+    "status": "NOT_CONFIGURED",
+    "sha256": null,
+    "reviewer_id": null,
+    "evidence_id": null,
+    "reviewed_on": null,
+    "review_due_on": null,
+    "storage": "PRIVATE_RUNTIME_FILE_ONLY"
+  },
+  "independent_review": {
+    "model": "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "enabled": false,
+    "may_rewrite": false,
+    "requires_explicit_cloud_processing_rights": true,
+    "requires_free_quota_confirmation": true
+  },
+  "human_review": {
+    "required": true,
+    "initial_supervised_posts": 14,
+    "approved_reviewer_ids": [],
+    "review_receipts": "PRIVATE_RUNTIME_ONLY"
+  },
+  "unknown_word_action": "REVIEW_REQUIRED",
+  "source_rights_required": true,
+  "public_output_allowed": false
+}
