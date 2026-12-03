@@ -12,13 +12,19 @@
     "review_min": 0.75,
     "history": "ALL_PUBLISHED",
     "calibrated": false,
-    "model_live_verified": false
+    "model_live_verified": true,
+    "embedding_dimensions": 1024,
+    "screening_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47186702100",
+    "screening_result": "HOLD_THRESHOLD_CALIBRATION: all three deliberately similar Roman Urdu pairs scored below 0.75; no production pass",
+    "uncalibrated_action": "HOLD"
   },
   "selection": {
     "method": "weighted_random",
     "optional_category_sequence": true,
     "ai_proposal_enabled": false,
-    "ai_model": "@cf/openai/gpt-oss-20b"
+    "ai_model": "@cf/openai/gpt-oss-20b",
+    "ai_proposal_live_verified": true,
+    "ai_proposal_evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47186702100"
   },
   "source_pairs_enabled": false,
   "require_verified_alias": true,
