@@ -1,0 +1,75 @@
+name: Phase 2 — Infrastructure check
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_pages:
+        description: Deploy only the non-religious Phase 2 test page
+        type: boolean
+        required: true
+        default: false
+
+# No automatic or scheduled runs. No cloud or Instagram credentials.
+permissions:
+  contents: read
+
+concurrency:
+  group: phase2-foundation
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    # Standard public runners are free. Do not run this workflow in a private repo.
+    if: ${{ github.event.repository.private == false && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate Phase 1 policy and safe state
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for name in ("master_rules.md", "master_rules.json", "source_policy.md", "phase1_4_audit.md", "source_rights_registry.json"):
+              assert Path("config", name).is_file(), f"Missing {name}"
+          cfg = json.loads(Path("config/master_rules.json").read_text(encoding="utf-8"))
+          rights = json.loads(Path("config/source_rights_registry.json").read_text(encoding="utf-8"))
+          assert cfg["publishing"]["enabled"] is False
+          assert cfg["publishing"]["mode"] == "DRY_RUN"
+          assert rights["production_publish_allowed"] is False
+          assert "PHASE2_HOSTING_OK" in Path("site/index.html").read_text(encoding="utf-8")
+          print("Phase 2 validation passed; production publishing disabled")
+          PY
+
+  deploy:
+    if: ${{ inputs.deploy_pages == true && github.event.repository.private == false && github.ref == 'refs/heads/main' }}
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Stage only the approved test page
+        run: |
+          mkdir -p _site
+          cp site/index.html _site/index.html
+          touch _site/.nojekyll
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy test page
+        id: deployment
+        uses: actions/deploy-pages@v4
