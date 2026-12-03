@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "relationships": [],
+  "note": "No automatically approved religious relationships. A qualified private reviewer must approve exact topic, Ayah IDs, canonical Hadith ID, versions, evidence hashes, relationship kind, evidence links and review date. Do not put private review evidence or full source text in public GitHub."
+}
