@@ -28,7 +28,7 @@
       "scope": "Urdu Quran translation",
       "candidate_translator": "Muhammad Junagarhi",
       "status": "BLOCKED_PENDING_WRITTEN_PERMISSION",
-      "terms_url": "https://quranenc.com/en/home/api/",
+      "terms_url": "https://quranenc.com/en/home/about/conditions",
       "edition_key": "urdu_junagarhi",
       "version": "1.1.3",
       "publisher": null,
@@ -39,7 +39,10 @@
       "request_date": "2026-12-03",
       "last_update": "1755085049",
       "candidate_metadata_status": "LIVE_CATALOG_AND_AYAH_VERIFIED_RESEARCH_ONLY",
-      "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47179614710"
+      "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47179614710",
+      "unmodified_republication_terms": "CONDITIONAL_VERBATIM_REPUBLICATION_ONLY",
+      "roman_urdu_status": "NOT_ESTABLISHED_BY_GENERAL_TERMS",
+      "educational_noncommercial_does_not_automatically_clear_modification": true
     },
     {
       "provider": "HadeethEnc",
@@ -60,7 +63,10 @@
       "sample_reference_present": true,
       "sample_attribution_present": true,
       "edition_metadata_status": "VERSION_NOT_PINNED",
-      "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47179614710"
+      "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47179614710",
+      "unmodified_republication_terms": "CONDITIONAL_VERBATIM_REPUBLICATION_ONLY",
+      "roman_urdu_status": "NOT_ESTABLISHED_BY_GENERAL_TERMS",
+      "educational_noncommercial_does_not_automatically_clear_modification": true
     },
     {
       "provider": "QUL",
@@ -94,6 +100,16 @@
         "verify jurisdiction and edition rights",
         "create verse-indexed verified records; retain scan page and checksum",
         "qualified Urdu reviewer approval"
+      ],
+      "additional_evidence": [
+        {
+          "url": "https://books.google.com/books?id=bmRHAAAAYAAJ",
+          "note": "1876 Mission Press bibliographic record credits Abdul Qadir and T.P. Hughes; DLI catalog date differs, exact scanned edition not established."
+        },
+        {
+          "url": "https://commons.wikimedia.org/wiki/File:The_holy_Quran_in_roman_Urdu_(IA_dli.ministry.14239).pdf",
+          "note": "Public Domain Mark; archive title page and verse text not independently read; scan requires editorial verification."
+        }
       ]
     },
     {
@@ -113,6 +129,16 @@
         "match each narration to Arabic collection number and explicit source grade; no assumed grade",
         "double-check transcription and Roman Urdu with qualified reviewer",
         "retain page and checksum"
+      ],
+      "additional_evidence": [
+        {
+          "url": "https://islamhouse.com/en/books/90713/",
+          "note": "Publisher catalog identifies Waheed AlZaman as translator; contemporary edition rights cannot be inferred from historical original."
+        },
+        {
+          "url": "https://ebooks.pk/book/sahih-muslim-urdu-al-muallim-volume-6",
+          "note": "Historical 1890 volume 6 catalog marks public domain; not evidence of exact volume 1 edition or verified individual numbering."
+        }
       ]
     },
     {
@@ -128,6 +154,34 @@
         "cross-check against authoritative collection and source grading",
         "not a source of Urdu translation"
       ]
+    },
+    {
+      "source_id": "roman-urdu-muhammadan-candidate",
+      "provider": "Muhammadan",
+      "scope": "Roman Urdu Quran",
+      "resource_url": "https://muhammadan.org/sources",
+      "status": "CANDIDATE_NOT_APPROVED",
+      "production_eligible": false,
+      "review_note": "Search index describes owner's file and public-domain label, but full page could not be fetched and upstream translator, exact data file, grant and review provenance are unverified."
+    },
+    {
+      "source_id": "quran-ws-open-license-candidate",
+      "provider": "Quran.ws",
+      "scope": "Potential licensed Quran datasets",
+      "resource_url": "https://quran.ws/docs/guidelines/licensing/",
+      "status": "CANDIDATE_NOT_APPROVED",
+      "production_eligible": false,
+      "review_note": "General CC BY 4.0 grant is limited to resources for which site holds rights. Specific Urdu edition and downstream rights not verified; page unavailable for full inspection."
     }
-  ]
+  ],
+  "use_scope": {
+    "purpose": "NON_MONETIZED_ISLAMIC_EDUCATIONAL_INSTAGRAM",
+    "monetization_enabled": false,
+    "affiliate_links_enabled": false,
+    "permission_request_strategy": "EXISTING_LICENSE_OR_PUBLIC_DOMAIN_FIRST",
+    "new_permission_requests_authorized": false,
+    "retain_original_roman_urdu_requirement": true,
+    "production_rights_gate_required": true,
+    "review_date": "2026-12-04"
+  }
 }
