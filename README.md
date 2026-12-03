@@ -1,6 +1,6 @@
 # DeenFlow AI
 
-> वर्तमान स्थिति: Phase 2 infrastructure setup. **DRY_RUN** / production publishing disabled. यह repository अभी पूर्ण automation application नहीं है।
+> वर्तमान स्थिति: Phase 3 cloud foundation verified (AI, D1, Worker). **DRY_RUN** / production publishing disabled. यह repository अभी पूर्ण automation application नहीं है।
 
 DeenFlow AI एक cloud-based Islamic educational Instagram content system है। लक्ष्य है रोज़ाना पाँच 1080 × 1350 JPEG slides और Roman Urdu caption तैयार करना, verified Qur'an/Hadith evidence के साथ। Laptop बंद रहने पर भी cloud workflow चल सकेगा, जब बाद के phases complete होंगे।
 
@@ -14,7 +14,7 @@ DeenFlow AI एक cloud-based Islamic educational Instagram content system ह�
 - Cloudflare Worker Cron: सुबह 08:00 IST (02:30 UTC) पर approved carousel को official Instagram Login API से publish करना।
 - Tanzil: verbatim Arabic Quran with required attribution. QuranEnc/HadeethEnc and alternatives are candidates subject to edition-specific rights and evidence.
 
-ये runtime components अभी implemented या deployed नहीं हैं; Phase 2 केवल foundation है। Free limits और provider terms deployment पर recheck करें; limit या failure पर stop करें, paid upgrade न करें।
+AI connectivity, D1 schema, GitHub Pages और DRY_RUN Worker की live verification सफल है। Content generation, rendering, scheduler और Instagram publishing अभी implemented/deployed नहीं हैं। Free limits और provider terms deployment पर recheck करें; limit या failure पर stop करें, paid upgrade न करें।
 
 ## Permanent content rules (Roman Urdu)
 
@@ -64,4 +64,4 @@ Workflow: [.github/workflows/phase2-foundation.yml](.github/workflows/phase2-fou
 
 ## Project status
 
-Phase 1 policy files and source registry committed. Source permissions remain pending. Phase 2 repository public and hosting workflow prepared; check Actions logs and live URL for actual deployment status. Phase 3–11 pending. This project has no repository-wide license at present; third-party content is subject to its own verified terms.
+Phase 1 policy files and source registry committed. Source permissions remain pending. Phase 2 Pages and HTTPS tests passed. Phase 3 AI, D1 and DRY_RUN Worker live verification passed. See [Phase 3 setup and closure](docs/phase3-setup.md). Phase 4–11 pending. This project has no repository-wide license at present; third-party content is subject to its own verified terms.
