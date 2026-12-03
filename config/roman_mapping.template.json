@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": null,
+  "version": null,
+  "reviewer_id": null,
+  "evidence_id": null,
+  "reviewed_on": null,
+  "review_due_on": null,
+  "entries": [],
+  "note": "Empty template only. Fill and review privately; never commit actual mapping or review evidence. Each reviewed entry: urdu, roman, status=REVIEWED, evidence_id. Ambiguous entry: urdu, roman=null, status=AMBIGUOUS."
+}
