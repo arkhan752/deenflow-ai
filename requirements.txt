@@ -1,0 +1,2 @@
+# Phase 4 connectors use Python 3 standard library only.
+# No third-party dependencies required at this stage.
