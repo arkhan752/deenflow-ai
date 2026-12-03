@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "scope": "Non-monetized educational development. Tanzil approval is strictly original Arabic verbatim under license; translations remain pending. The row seed is not a production launch authorization.",
+  "rows": [
+    {
+      "source_id": "tanzil-uthmani-1.1",
+      "provider": "Tanzil",
+      "edition": "Uthmani Arabic original v1.1 (verbatim only)",
+      "translator": null,
+      "publisher": "Tanzil Project",
+      "source_url": "https://tanzil.net",
+      "terms_url": "https://tanzil.net/docs/Text_License",
+      "license_name": "CC BY 3.0; Tanzil verbatim-only terms, notice, attribution and source link",
+      "source_version": "1.1",
+      "payload_sha256": "7f30c647331a61100ebf24a80507dc0fcdd9f2df97f1312b5b2dfcb982a7f326",
+      "rights_status": "APPROVED",
+      "roman_script_allowed": 0,
+      "social_media_allowed": 1,
+      "commercial_allowed": 0,
+      "evidence_id": "TANZIL_VERBATIM_LICENSE_AND_IMPORT_RUN_47179614710",
+      "reviewed_at": "2026-12-03T18:56:22.654332+00:00"
+    },
+    {
+      "source_id": "quranenc-urdu-junagarhi-1.1.3",
+      "provider": "QuranEnc",
+      "edition": "Urdu Junagarhi candidate",
+      "translator": "Muhammad Junagarhi",
+      "publisher": null,
+      "source_url": "https://quranenc.com/en/home/api/",
+      "terms_url": "https://quranenc.com/en/home/about/conditions",
+      "license_name": "Conditional unmodified republication; Roman-script scope unverified",
+      "source_version": "1.1.3",
+      "payload_sha256": null,
+      "rights_status": "PENDING",
+      "roman_script_allowed": 0,
+      "social_media_allowed": 0,
+      "commercial_allowed": 0,
+      "evidence_id": null,
+      "reviewed_at": null
+    },
+    {
+      "source_id": "hadeethenc-urdu-unpinned",
+      "provider": "HadeethEnc",
+      "edition": "Urdu research-only candidate, version unpinned",
+      "translator": null,
+      "publisher": null,
+      "source_url": "https://hadeethenc.com/en",
+      "terms_url": "https://hadeethenc.com/en",
+      "license_name": "Conditional unmodified republication; Roman-script scope unverified",
+      "source_version": null,
+      "payload_sha256": null,
+      "rights_status": "PENDING",
+      "roman_script_allowed": 0,
+      "social_media_allowed": 0,
+      "commercial_allowed": 0,
+      "evidence_id": null,
+      "reviewed_at": null
+    }
+  ]
+}
