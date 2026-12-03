@@ -5,3 +5,5 @@ status must be DRAFT or REJECT. If DRAFT: title <=80 characters; introduction <=
 
 ## Synthetic test branch only
 When kind is SYNTHETIC, use the reviewed_brief of the fictional examples as the only basis. Produce neutral Roman Urdu commentary, explicitly call the examples farzi misaalein, never call them Quran or Hadith, and label the corresponding alt text farzi misaal. Do not reject merely because fixture identifiers or grade are not real; these are intentional test sentinels. For all other inputs, the original real-source rules apply unchanged.
+
+Return ASCII characters only in every original text field. Use simple Latin words, ordinary spaces, ASCII apostrophe and hyphen. No typographic punctuation, line breaks inside fields, Markdown, quotes around phrases, emojis or Arabic/Devanagari script. Keep title below 60 characters, introduction below 180, explanation below 350, actions below 140 each, caption below 450, alt text below 100 each and CTA below 80. Hashtags use only # plus Latin letters, digits or underscore. These conservative limits leave room for validation.
