@@ -1,0 +1,358 @@
+{
+  "version": "1.0.0",
+  "origin": "EDITORIAL_SEED",
+  "language": "Roman Urdu",
+  "note": "Original topic labels only; no Quran/Hadith text, reference or religious ruling. AI expansion requires confirmed free quota and validation.",
+  "topics": [
+    {
+      "topic_id": "iman-01",
+      "title": "Tauheed",
+      "category": "iman",
+      "concept_id": "iman-01",
+      "research_objective": "Tauheed ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "iman-02",
+      "title": "Allah par yaqeen",
+      "category": "iman",
+      "concept_id": "iman-02",
+      "research_objective": "Allah par yaqeen ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "iman-03",
+      "title": "Tawakkul",
+      "category": "iman",
+      "concept_id": "iman-03",
+      "research_objective": "Tawakkul ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "iman-04",
+      "title": "Aakhirat",
+      "category": "iman",
+      "concept_id": "iman-04",
+      "research_objective": "Aakhirat ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "iman-05",
+      "title": "Maut ki yaad",
+      "category": "iman",
+      "concept_id": "iman-05",
+      "research_objective": "Maut ki yaad ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "iman-06",
+      "title": "Ikhlas",
+      "category": "iman",
+      "concept_id": "iman-06",
+      "research_objective": "Ikhlas ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "iman-07",
+      "title": "Tauba",
+      "category": "iman",
+      "concept_id": "iman-07",
+      "research_objective": "Tauba ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "iman-08",
+      "title": "Allah ki rahmat",
+      "category": "iman",
+      "concept_id": "iman-08",
+      "research_objective": "Allah ki rahmat ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "iman-09",
+      "title": "Niyyat ki ahmiyat",
+      "category": "iman",
+      "concept_id": "iman-09",
+      "research_objective": "Niyyat ki ahmiyat ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "iman-10",
+      "title": "Allah ka khauf aur umeed",
+      "category": "iman",
+      "concept_id": "iman-10",
+      "research_objective": "Allah ka khauf aur umeed ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "ibadat-01",
+      "title": "Salah",
+      "category": "ibadat",
+      "concept_id": "ibadat-01",
+      "research_objective": "Salah ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "ibadat-02",
+      "title": "Dua",
+      "category": "ibadat",
+      "concept_id": "ibadat-02",
+      "research_objective": "Dua ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "ibadat-03",
+      "title": "Zikr",
+      "category": "ibadat",
+      "concept_id": "ibadat-03",
+      "research_objective": "Zikr ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "ibadat-04",
+      "title": "Quran ki tilawat",
+      "category": "ibadat",
+      "concept_id": "ibadat-04",
+      "research_objective": "Quran ki tilawat ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "ibadat-05",
+      "title": "Shukr",
+      "category": "ibadat",
+      "concept_id": "ibadat-05",
+      "research_objective": "Shukr ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "ibadat-06",
+      "title": "Sabr",
+      "category": "ibadat",
+      "concept_id": "ibadat-06",
+      "research_objective": "Sabr ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "ibadat-07",
+      "title": "Roza",
+      "category": "ibadat",
+      "concept_id": "ibadat-07",
+      "research_objective": "Roza ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "ibadat-08",
+      "title": "Taharat",
+      "category": "ibadat",
+      "concept_id": "ibadat-08",
+      "research_objective": "Taharat ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "ibadat-09",
+      "title": "Masjid ke adab",
+      "category": "ibadat",
+      "concept_id": "ibadat-09",
+      "research_objective": "Masjid ke adab ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "ibadat-10",
+      "title": "Waqt ki pabandi",
+      "category": "ibadat",
+      "concept_id": "ibadat-10",
+      "research_objective": "Waqt ki pabandi ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "akhlaq-01",
+      "title": "Sachai",
+      "category": "akhlaq",
+      "concept_id": "akhlaq-01",
+      "research_objective": "Sachai ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "akhlaq-02",
+      "title": "Amanat",
+      "category": "akhlaq",
+      "concept_id": "amanat",
+      "research_objective": "Amanat ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "akhlaq-03",
+      "title": "Ghussa control karna",
+      "category": "akhlaq",
+      "concept_id": "akhlaq-03",
+      "research_objective": "Ghussa control karna ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "akhlaq-04",
+      "title": "Maafi",
+      "category": "akhlaq",
+      "concept_id": "akhlaq-04",
+      "research_objective": "Maafi ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "akhlaq-05",
+      "title": "Husn-e-akhlaq",
+      "category": "akhlaq",
+      "concept_id": "akhlaq-05",
+      "research_objective": "Husn-e-akhlaq ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "akhlaq-06",
+      "title": "Takabbur se bachna",
+      "category": "akhlaq",
+      "concept_id": "akhlaq-06",
+      "research_objective": "Takabbur se bachna ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "akhlaq-07",
+      "title": "Hasad se bachna",
+      "category": "akhlaq",
+      "concept_id": "akhlaq-07",
+      "research_objective": "Hasad se bachna ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "akhlaq-08",
+      "title": "Gheebat se bachna",
+      "category": "akhlaq",
+      "concept_id": "akhlaq-08",
+      "research_objective": "Gheebat se bachna ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "akhlaq-09",
+      "title": "Narmi",
+      "category": "akhlaq",
+      "concept_id": "akhlaq-09",
+      "research_objective": "Narmi ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "akhlaq-10",
+      "title": "Zaban ki hifazat",
+      "category": "akhlaq",
+      "concept_id": "akhlaq-10",
+      "research_objective": "Zaban ki hifazat ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "muamlaat-01",
+      "title": "Halal rizq",
+      "category": "muamlaat",
+      "concept_id": "muamlaat-01",
+      "research_objective": "Halal rizq ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "muamlaat-02",
+      "title": "Karobar mein imandari",
+      "category": "muamlaat",
+      "concept_id": "muamlaat-02",
+      "research_objective": "Karobar mein imandari ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "muamlaat-03",
+      "title": "Wada poora karna",
+      "category": "muamlaat",
+      "concept_id": "muamlaat-03",
+      "research_objective": "Wada poora karna ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "muamlaat-04",
+      "title": "Naap tol mein insaf",
+      "category": "muamlaat",
+      "concept_id": "muamlaat-04",
+      "research_objective": "Naap tol mein insaf ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "muamlaat-05",
+      "title": "Qarz ki zimmedari",
+      "category": "muamlaat",
+      "concept_id": "muamlaat-05",
+      "research_objective": "Qarz ki zimmedari ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "muamlaat-06",
+      "title": "Fuzool kharchi se bachna",
+      "category": "muamlaat",
+      "concept_id": "muamlaat-06",
+      "research_objective": "Fuzool kharchi se bachna ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "muamlaat-07",
+      "title": "Mehnat ki ahmiyat",
+      "category": "muamlaat",
+      "concept_id": "muamlaat-07",
+      "research_objective": "Mehnat ki ahmiyat ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "muamlaat-08",
+      "title": "Insaf",
+      "category": "muamlaat",
+      "concept_id": "muamlaat-08",
+      "research_objective": "Insaf ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "muamlaat-09",
+      "title": "Dusron ka maal",
+      "category": "muamlaat",
+      "concept_id": "muamlaat-09",
+      "research_objective": "Dusron ka maal ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "muamlaat-10",
+      "title": "Amanat ki hifazat",
+      "category": "muamlaat",
+      "concept_id": "amanat",
+      "research_objective": "Amanat ki hifazat ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "huqooq-01",
+      "title": "Walidain ke huqooq",
+      "category": "huqooq",
+      "concept_id": "huqooq-01",
+      "research_objective": "Walidain ke huqooq ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "huqooq-02",
+      "title": "Padosiyon ke huqooq",
+      "category": "huqooq",
+      "concept_id": "huqooq-02",
+      "research_objective": "Padosiyon ke huqooq ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "huqooq-03",
+      "title": "Ghareebon ki madad",
+      "category": "huqooq",
+      "concept_id": "huqooq-03",
+      "research_objective": "Ghareebon ki madad ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "huqooq-04",
+      "title": "Yateemon ki dekhbhal",
+      "category": "huqooq",
+      "concept_id": "huqooq-04",
+      "research_objective": "Yateemon ki dekhbhal ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "huqooq-05",
+      "title": "Rishtedari nibhana",
+      "category": "huqooq",
+      "concept_id": "huqooq-05",
+      "research_objective": "Rishtedari nibhana ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "huqooq-06",
+      "title": "Bachon ki tarbiyat",
+      "category": "huqooq",
+      "concept_id": "huqooq-06",
+      "research_objective": "Bachon ki tarbiyat ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "huqooq-07",
+      "title": "Buzurgon ka ehtiram",
+      "category": "huqooq",
+      "concept_id": "huqooq-07",
+      "research_objective": "Buzurgon ka ehtiram ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "huqooq-08",
+      "title": "Mehman ke adab",
+      "category": "huqooq",
+      "concept_id": "huqooq-08",
+      "research_objective": "Mehman ke adab ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "huqooq-09",
+      "title": "Musafiron ki madad",
+      "category": "huqooq",
+      "concept_id": "huqooq-09",
+      "research_objective": "Musafiron ki madad ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    },
+    {
+      "topic_id": "huqooq-10",
+      "title": "Bimaron ki ayadat",
+      "category": "huqooq",
+      "concept_id": "huqooq-10",
+      "research_objective": "Bimaron ki ayadat ke mutalliq mustanad daleel aur rozmarrah amal talash karna."
+    }
+  ]
+}
