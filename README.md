@@ -1,10 +1,10 @@
 # Active update: VERBATIM_URDU (4 December 2026)
 
-Original Arabic/Urdu evidence is unchanged; original commentary remains Roman Urdu. No mandatory Romanization, no monetization, no publishing yet. [Current acceptance report](docs/verbatim-mode-audit.md) supersedes historical status below. Verified source retrieval, Hadith edition sample, D1, AI model connectivity; Quran export notice and semantic calibration still HOLD.
+Original Arabic/Urdu evidence is unchanged; original commentary remains Roman Urdu. No mandatory Romanization, no monetization, no publishing yet. [Current acceptance report](docs/verbatim-mode-audit.md) supersedes historical status below. Verified source retrieval and QuranEnc CSV transcript notice, Hadith edition sample, D1 and AI connectivity. Phase 6 small held-out semantic screening passed; full-post calibration remains HOLD. Phase 7 writer and independent critic passed live synthetic editorial testing (135 offline tests passed). [Phase 7 technical report](docs/phase7-setup.md) records current scope and remaining launch gates.
 
 # DeenFlow AI
 
-> वर्तमान स्थिति: Phase 5 deterministic transliteration foundation tested; source rights and linguistic mapping approval pending. Phase 4 source research verified; translation rights pending. Phase 3 cloud foundation verified (AI, D1, Worker). **DRY_RUN** / production publishing disabled. यह repository अभी पूर्ण automation application नहीं है।
+> वर्तमान स्थिति: Phase 7 technical foundation and live synthetic writer/critic verified. **DRY_RUN** / production publishing disabled. Real religious editorial acceptance, full-post calibration, reviewed relationships and reservation integration pending. यह repository अभी पूर्ण automation application नहीं है।
 
 DeenFlow AI एक cloud-based Islamic educational Instagram content system है। लक्ष्य है रोज़ाना पाँच 1080 × 1350 JPEG slides और Roman Urdu caption तैयार करना, verified Qur'an/Hadith evidence के साथ। Laptop बंद रहने पर भी cloud workflow चल सकेगा, जब बाद के phases complete होंगे।
 
