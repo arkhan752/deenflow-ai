@@ -1,8 +1,5 @@
 name: Phase 7 - Read-only diagnostics
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/phase7-diagnostics.yml']
   workflow_dispatch:
 permissions:
   contents: read
