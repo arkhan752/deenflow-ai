@@ -133,11 +133,26 @@ def load_approved_profile():
         raise ReviewRequired("Mapping profile metadata mismatch")
     return _profile_map(profile),pin
 
+def current_rights(provider):
+    entry=rights_gate(provider)
+    registry=json.loads((ROOT/"config/source_rights_registry.json").read_text(encoding="utf-8"))
+    rows=[r for r in registry["sources"] if r.get("source_id")==entry["source_id"]]
+    today=datetime.datetime.now(datetime.timezone.utc).date()
+    if len(rows)!=1 or not entry.get("reviewer_id") or not entry.get("review_due_on") or any(rows[0].get(k)!=entry.get(k) for k in ("reviewer_id","review_due_on","commercial_permission")):
+        raise RightsBlocked("Source approval review metadata missing or inconsistent")
+    if _date(entry["review_due_on"])<today:
+        raise RightsBlocked("Source rights review expired")
+    # No automatic commercialization. Explicit commercial scope is required if later enabled.
+    master=json.loads((ROOT/"config/master_rules.json").read_text(encoding="utf-8"))
+    if master["publishing"].get("monetization_enabled") and entry.get("commercial_permission")!="APPROVED":
+        raise RightsBlocked("Commercial permission unconfirmed")
+    return entry
+
 def build_candidate(provider,reference):
     """Only accepts reference IDs, not arbitrary supplied translation text."""
     if provider not in ("quranenc","hadeethenc"):
         raise RightsBlocked("Source not supported")
-    entry=rights_gate(provider) # must happen before profile, fetch or review
+    entry=current_rights(provider) # must happen before profile, fetch or review
     mapping,pin=load_approved_profile()
     if provider=="quranenc":
         if not isinstance(reference,str) or not re.fullmatch(r"[1-9][0-9]{0,2}:[1-9][0-9]{0,2}",reference):
