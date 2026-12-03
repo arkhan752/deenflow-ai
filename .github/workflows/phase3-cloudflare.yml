@@ -6,6 +6,10 @@ on:
       - 'db/migrations/**'
       - 'tests/test_phase3_schema.py'
       - 'tests/test_phase3_cloudflare.py'
+      - 'tests/test_phase3_worker.mjs'
+      - 'worker/**'
+      - 'scripts/phase3_deploy_worker.py'
+      - '.github/workflows/phase3-worker-deploy.yml'
       - 'scripts/phase3_cloudflare.py'
       - '.github/workflows/phase3-cloudflare.yml'
   workflow_dispatch:
@@ -13,7 +17,7 @@ on:
       mode:
         description: Select a test (D1 modes may create deenflow-db)
         type: choice
-        options: [offline, preflight, ai, d1, d1_initialize]
+        options: [offline, preflight, ai, d1, d1_initialize, ai_d1]
         default: offline
       free_plan_confirmation:
         description: I confirm Workers Free plan and sufficient remaining quota (required for AI and D1 calls)
@@ -35,8 +39,9 @@ jobs:
           persist-credentials: false
       - name: Compile cloud test and run synthetic SQLite checks
         run: |
-          python3 -m py_compile scripts/phase3_cloudflare.py
+          python3 -m py_compile scripts/phase3_cloudflare.py scripts/phase3_deploy_worker.py
           python3 -m unittest discover -s tests -p 'test_phase3_*.py' -v
+          node --test tests/test_phase3_worker.mjs
   cloud:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'offline' && github.event.repository.private == false && github.ref == 'refs/heads/main' }}
     needs: offline
