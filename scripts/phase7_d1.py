@@ -50,6 +50,9 @@ def seed_alias(query):
 
 def live_smoke(query):
     e=ce.fixture()
+    # Distinct fixture revision preserves earlier rejected draft and verdict.
+    e["quran"]["version"]="fixture-2"
+    e["hadith"]["version"]="fixture-2"
     writer=ai.write(e,synthetic=True)
     draft=ce.assemble(e,writer,synthetic=True)
     draft_id,state=store.save_before_review(query,e,writer,draft,synthetic=True)
