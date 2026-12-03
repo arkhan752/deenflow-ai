@@ -111,10 +111,15 @@ def official_export(url,domain):
 def hadith_export(expected_id=None,expected_text=None):
     return inspect_hadith_export(official_export(HURL,"hadeethenc.com"),expected_id,expected_text)
 def quran_export_notice():
-    try:
-        raw=official_export("https://quranenc.com/en/home/download/csv/urdu_junagarhi","quranenc.com")
-    except SourceError:
-        raw=official_export("https://quranenc.com/en/home/download/xml/urdu_junagarhi","quranenc.com")
+    raw=None
+    failures=[]
+    for fmt in ("csv","xml","excel","sqlite"):
+        try:
+            raw=official_export("https://quranenc.com/en/home/download/"+fmt+"/urdu_junagarhi","quranenc.com")
+            break
+        except SourceError as e:
+            failures.append(fmt+": "+str(e))
+    if raw is None:raise SourceError("All official Quran export formats unavailable: "+"; ".join(failures))
     # Export may contain CSV and separate publisher information. Only inspect notices.
     files=[]
     if zipfile.is_zipfile(io.BytesIO(raw)):
@@ -135,7 +140,7 @@ def hadith(hid):
     record=h.fetch_pair(hid)
     h.sahih_gate(record)
     ur=original(record["urdu"])
-    return {"provider":"HadeethEnc","id":record["id"],"urdu":ur,"urdu_sha256":sha(ur.encode()),"reference":record["reference"],"grade":record["grade"],"attribution":record["attribution"],"source_url":record["source_url"],"payload_sha256":record["urdu_payload_sha256"],"version_status":"REQUIRES_OFFICIAL_EXPORT_RECORD_MATCH","status":"PRIVATE_EVIDENCE_ONLY","publishable":False}
+    return {"provider":"HadeethEnc","id":record["id"],"urdu":ur,"urdu_sha256":sha(ur.encode()),"reference":record["reference"],"grade":record["grade"],"attribution":record["attribution"],"publisher_credit":"HadeethEnc.com","source_url":record["source_url"],"payload_sha256":record["urdu_payload_sha256"],"version_status":"REQUIRES_OFFICIAL_EXPORT_RECORD_MATCH","status":"PRIVATE_EVIDENCE_ONLY","publishable":False}
 def smoke():
     rec=quran(1,1);compare(rec["urdu"],rec["urdu"]);compare(rec["arabic"],rec["arabic"])
     print("VERBATIM QURAN PASS: source Urdu and Arabic unchanged, edition pinned, metadata present")
@@ -148,6 +153,7 @@ def smoke():
         print("QURAN NOTICE HOLD: "+str(e))
     try:
         export=hadith_export(rec["id"],rec["urdu"])
+        if not export["record_exact_match"]:raise SourceError("Official export/API text mismatch")
         print("HADITH EXPORT VERSION PASS: "+export["version"]+"; SHA256 "+export["sha256"]+"; record_exact_match="+str(export["record_exact_match"]))
     except SourceError as e:
         print("HADITH VERSION HOLD: "+str(e))
