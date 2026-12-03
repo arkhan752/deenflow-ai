@@ -37,6 +37,12 @@ class QuranTests(unittest.TestCase):
         with patch.object(q,"translation_catalog") as catalog:
             with self.assertRaises(common.RightsBlocked): q.translation(1,1)
             catalog.assert_not_called()
+    def test_current_catalog_envelope(self):
+        row={"key":"fixture","language_iso_code":"ur","version":"1","last_update":123,"title":"fixture","description":"fixture"}
+        for value in ({"translations":[row]},[row]):
+            with patch.object(q,"read_json",return_value=(value,"hash")):
+                result,_=q.translation_catalog()
+                self.assertEqual(result["fixture"],row)
     def test_translation_id_mismatch(self):
         with patch.object(q,"read_json",return_value=({"sura":"1","aya":"2","translation":"fixture"},"hash")):
             with self.assertRaises(common.SourceError): q._translation_record("fixture",1,1)
