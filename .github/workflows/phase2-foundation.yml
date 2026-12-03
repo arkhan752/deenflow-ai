@@ -1,5 +1,10 @@
 name: Phase 2 — Infrastructure check
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase2-foundation.yml'
+      - 'site/index.html'
   workflow_dispatch:
     inputs:
       deploy_pages:
@@ -8,7 +13,7 @@ on:
         required: true
         default: false
 
-# No automatic or scheduled runs. No cloud or Instagram credentials.
+# Scoped push/manual test only; no schedule or cloud/Instagram credentials.
 permissions:
   contents: read
 
@@ -44,7 +49,7 @@ jobs:
           PY
 
   deploy:
-    if: ${{ inputs.deploy_pages == true && github.event.repository.private == false && github.ref == 'refs/heads/main' }}
+    if: ${{ (github.event_name == 'push' || inputs.deploy_pages == true) && github.event.repository.private == false && github.ref == 'refs/heads/main' }}
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 5
