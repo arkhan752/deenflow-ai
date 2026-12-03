@@ -124,7 +124,11 @@ def d1_test(initialize=False):
         return
     existing = {r["name"] for r in query(db_id, token, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*'")}
     if existing:
-        raise SmokeError("Database already contains tables; do not modify. Review existing schema and migration history first.")
+        if existing == TABLES:
+            verify_schema(db_id, token)
+            print("D1 existing schema verified; no migration repeated.")
+            return
+        raise SmokeError("Database contains unexpected or incomplete tables; review manually. No destructive reset.")
     schema = Path(__file__).resolve().parents[1] / "db/migrations/0001_initial.sql"
     # Split SQL safely using SQLite's completeness parser, including trigger bodies.
     pending = ""
@@ -137,21 +141,33 @@ def d1_test(initialize=False):
             pending = ""
     if pending.strip():
         raise SmokeError("Incomplete SQL statement")
-    tables = {r["name"] for r in query(db_id, token, "SELECT name FROM sqlite_master WHERE type='table'")}
-    if not TABLES <= tables:
-        raise SmokeError("D1 table readback failed")
+    verify_schema(db_id, token)
     print("D1 initial schema: all eight tables verified. No production rows inserted.")
+
+def verify_schema(db_id, token):
+    schema = Path(__file__).resolve().parents[1] / "db/migrations/0001_initial.sql"
+    with sqlite3.connect(":memory:") as local:
+        local.executescript(schema.read_text(encoding="utf-8"))
+        sql = "SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*'"
+        expected = {(r[0], r[1]): " ".join(r[2].split()) for r in local.execute(sql)}
+    actual = {(r["type"], r["name"]): " ".join(r["sql"].split()) for r in query(db_id, token, sql)}
+    if any(actual.get(k) != v for k,v in expected.items()):
+        raise SmokeError("Remote schema definition mismatch; review manually, no reset.")
+    print("D1 schema definitions, indexes and triggers PASS")
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["preflight","ai","d1","d1_initialize"])
+    parser.add_argument("mode", choices=["preflight","ai","d1","d1_initialize","ai_d1"])
     args = parser.parse_args()
     if args.mode == "preflight":
         preflight()
         return
     if os.environ.get("FREE_PLAN_CONFIRMED", "").strip().lower() not in ("true", "free_confirmed"):
         raise SmokeError("Confirm Workers Free plan and remaining quotas before any cloud call")
-    if args.mode == "ai":
+    if args.mode == "ai_d1":
+        ai_test()
+        d1_test(True)
+    elif args.mode == "ai":
         ai_test()
     else:
         d1_test(args.mode == "d1_initialize")
