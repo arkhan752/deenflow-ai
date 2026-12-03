@@ -9,6 +9,10 @@ on:
       - '.github/workflows/phase7-editorial.yml'
   workflow_dispatch:
     inputs:
+      verify_source_notice:
+        description: Also recheck the live QuranEnc source and pinned transcript (optional independent check)
+        type: boolean
+        default: false
       free_plan_confirmation:
         description: Confirm Workers Free and remaining quota for two synthetic editorial calls
         type: boolean
@@ -33,15 +37,16 @@ jobs:
           node --test tests/test_phase3_worker.mjs
   source_diagnostic:
     needs: offline
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_source_notice }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Inspect official export structure without logging scripture
-        run: python3 research/quran_export_inspect.py
+      - name: Verify live pinned QuranEnc record and notice (fail closed on network failure)
+        run: |
+          PYTHONPATH=research python3 -c 'from verbatim_source import quran; quran(1,1); print("QURAN_PINNED_SOURCE_PASS")'
   editorial:
     needs: offline
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.repository.private == false }}
