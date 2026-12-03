@@ -29,3 +29,5 @@ jobs:
 # Recheck official download metadata after redirect handling fix.
 
 # Check export record match and alternate publisher XML.
+
+# Final bounded check of all documented source export formats.
