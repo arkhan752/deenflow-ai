@@ -22,10 +22,12 @@ def statements(path):
             yield pending
             pending=""
     if pending.strip():raise SmokeError("Incomplete migration statement")
-def expected_objects():
+def expected_objects(include_editorial=False):
     with sqlite3.connect(":memory:") as db:
         db.executescript((ROOT/"db/migrations/0001_initial.sql").read_text())
         db.executescript((ROOT/"db/migrations/0002_topic_intelligence.sql").read_text())
+        if include_editorial:
+            db.executescript((ROOT/"db/migrations/0003_editorial.sql").read_text())
         db.row_factory=sqlite3.Row
         return objects(db.execute(SQL_OBJECTS).fetchall())
 def remote(db_id,token,sql,params=None):
@@ -65,8 +67,8 @@ def main():
     db_id=find_db(token)
     verify_schema(db_id,token)
     query=lambda sql,params=None:remote(db_id,token,sql,params)
-    current=objects(query(SQL_OBJECTS));expected=expected_objects()
-    if any(k not in expected or v!=expected[k] for k,v in current.items()):
+    current=objects(query(SQL_OBJECTS));expected=expected_objects();full=expected_objects(True)
+    if any(k not in full or v!=full[k] for k,v in current.items()):
         raise SmokeError("Existing D1 schema contains unexpected definitions; review manually")
     # Initial migration safe only if no active history; already-applied schema may
     # be verified later without modifying historical posts.
@@ -75,7 +77,7 @@ def main():
         if state!=[{"n":0}]:raise SmokeError("Active post history requires reviewed migration plan")
     for sql in statements(ROOT/"db/migrations/0002_topic_intelligence.sql"):
         query(sql)
-    if objects(query(SQL_OBJECTS))!=expected:raise SmokeError("Remote Phase 6 schema readback mismatch")
+    if objects(query(SQL_OBJECTS)) not in (expected,full):raise SmokeError("Remote Phase 6 schema readback mismatch")
     print("Phase 6 additive D1 schema PASS: tables, indexes and triggers verified")
     seed_batches(load_library(),query)
     print("Phase 6 topic seed PASS: all 50 original topic rows and concept mappings read back; no religious text or posts")
