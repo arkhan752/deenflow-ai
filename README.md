@@ -1,1 +1,67 @@
-# deenflow-ai
+# DeenFlow AI
+
+> वर्तमान स्थिति: Phase 2 infrastructure setup. **DRY_RUN** / production publishing disabled. यह repository अभी पूर्ण automation application नहीं है।
+
+DeenFlow AI एक cloud-based Islamic educational Instagram content system है। लक्ष्य है रोज़ाना पाँच 1080 × 1350 JPEG slides और Roman Urdu caption तैयार करना, verified Qur'an/Hadith evidence के साथ। Laptop बंद रहने पर भी cloud workflow चल सकेगा, जब बाद के phases complete होंगे।
+
+## Architecture (planned, zero-cost-first)
+
+- GitHub Actions: standard public Ubuntu runner; शाम 18:47 IST (13:17 UTC) पर अगले दिन का content तैयार करना।
+- Cloudflare Workers AI: GPT-OSS-20B writing, Llama 4 Scout editorial review, FLUX.1 Schnell background; shared free quota, no paid fallback.
+- Cloudflare D1: topics, source approvals, unique references, reservations, post history, audit logs.
+- Python + Pillow: text-safe five-slide rendering and layout checks.
+- GitHub Pages: approved public JPEG assets and manifests only. No private data or secrets.
+- Cloudflare Worker Cron: सुबह 08:00 IST (02:30 UTC) पर approved carousel को official Instagram Login API से publish करना।
+- Tanzil: verbatim Arabic Quran with required attribution. QuranEnc/HadeethEnc and alternatives are candidates subject to edition-specific rights and evidence.
+
+ये runtime components अभी implemented या deployed नहीं हैं; Phase 2 केवल foundation है। Free limits और provider terms deployment पर recheck करें; limit या failure पर stop करें, paid upgrade न करें।
+
+## Permanent content rules (Roman Urdu)
+
+- Quran ka Arabic matn bilkul asli rahe; koi tabdeeli ya AI rewrite nahin.
+- Sirf haqooq ki wazeh ijazat wali Urdu translation ya Roman Urdu edition istemal karein; transliteration mein alfaaz aur maani na badlein.
+- Hadith ka sahih darja aur poora hawala mustanad source se verify ho; AI khud grading na kare.
+- Paanch slides: mauzu, Quran ki daleel, Sahih Hadith, dono ka mustanad rabt, rozmarrah amal.
+- Wazahat aur caption asaan Roman Urdu mein hon; be-daleel tafsir, fatwa ya ghair-musaddaqa baat publish na ho.
+- Duplicate Ayah/Hadith aur unclear rights par post rok dein. Pehle 14 successful supervised posts aur tamam launch checks zaroori hain.
+
+Canonical policies: [master_rules.md](config/master_rules.md), [master_rules.json](config/master_rules.json), [source_policy.md](config/source_policy.md), [rights registry](config/source_rights_registry.json). No source rights are inferred from API access.
+
+## Environment variables (future phases)
+
+| Variable | Where to configure | Purpose |
+|---|---|---|
+| CLOUDFLARE_ACCOUNT_ID | GitHub Actions secrets | Cloudflare account |
+| CLOUDFLARE_API_TOKEN | GitHub Actions secrets | Least-privilege Workers AI access |
+| WORKER_URL | GitHub Actions secret or non-sensitive variable | Authenticated Worker base URL |
+| INTERNAL_APP_SECRET | GitHub Actions and Worker secrets | Authenticate internal API |
+| META_ACCESS_TOKEN | Worker secret | Instagram publishing authorization |
+| META_IG_USER_ID | Worker secret | Authorized Instagram account ID |
+| QURAN_CLIENT_ID | GitHub Actions secrets, optional | Quran Foundation OAuth only if enabled |
+| QURAN_CLIENT_SECRET | GitHub Actions secrets, optional | Quran Foundation OAuth only if enabled |
+| PUBLISH_MODE | Worker configuration | DRY_RUN initially; SUPERVISED/AUTO require explicit approval |
+| GITHUB_TOKEN | GitHub-generated per workflow | Scope to job permissions; do not create manually |
+
+D1 database binding will be configured in Phase 3; never commit keys or put them in public logs, Pages assets or prompts. Rotate exposed credentials. Keep private source approval evidence outside this public repository.
+
+## Phase 2 test
+
+1. Repository Settings → Actions → General: allow official GitHub Actions. Keep default token read-only; deployment job explicitly grants pages: write and id-token: write.
+2. Settings → Pages → Build and deployment → Source: GitHub Actions.
+3. Actions → Phase 2 — Infrastructure check → Run workflow → main. Enable deploy_pages only to publish the non-religious test page.
+4. Verify both validate and deploy jobs succeed; then open https://arkhan752.github.io/deenflow-ai/ and look for PHASE2_HOSTING_OK. A successful test does not authorize religious content or Instagram publication.
+
+Workflow: [.github/workflows/phase2-foundation.yml](.github/workflows/phase2-foundation.yml). Only site/index.html enters the current Pages artifact. The workflow also runs for a main-branch change to its own file or the smoke-test page; no schedule, no external credentials, no Instagram calls.
+
+## Stop and troubleshoot
+
+- To stop the infrastructure workflow, Actions → select workflow → Disable workflow. Pages hosting can be unpublished in Settings → Pages.
+- Future production: set PUBLISH_MODE=DRY_RUN and disable the publishing Cron if needed; reconcile uncertain publishes before retrying. Never bypass rights gates.
+- If workflow does not run, check Actions permissions, main branch, and manual Run workflow.
+- If deploy fails, inspect Actions logs and confirm Pages source and github-pages environment restrictions.
+- If HTTP 404, verify deployment completion and expected Pages path. Never claim success based on a commit alone.
+- API authentication, quota and licensing failures: stop and log, never use paid fallback or unapproved data.
+
+## Project status
+
+Phase 1 policy files and source registry committed. Source permissions remain pending. Phase 2 repository public and hosting workflow prepared; check Actions logs and live URL for actual deployment status. Phase 3–11 pending. This project has no repository-wide license at present; third-party content is subject to its own verified terms.
