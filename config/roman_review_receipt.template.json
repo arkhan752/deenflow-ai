@@ -1,0 +1,18 @@
+{
+  "reviewer_id": null,
+  "evidence_id": null,
+  "reviewed_at": null,
+  "decision": "PENDING",
+  "candidate_sha256": null,
+  "checks": {
+    "word_order": false,
+    "no_additions": false,
+    "no_omissions": false,
+    "meaning_preserved": false,
+    "terms_preserved": false,
+    "names_preserved": false,
+    "spelling": false,
+    "attribution": false
+  },
+  "note": "Empty private receipt template. No approval granted; a trusted private review workflow must authenticate reviewer and evidence."
+}
