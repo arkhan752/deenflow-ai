@@ -53,5 +53,29 @@ class WorkerDeploymentTests(unittest.TestCase):
             for call in probe.call_args_list:
                 self.assertEqual(call.args,("https://example.invalid","/health",200))
 
+class WorkerRecoveryTests(unittest.TestCase):
+    def test_raw_code_match(self):
+        self.assertTrue(deploy.match_script(b"code", "application/javascript", b"code"))
+        self.assertFalse(deploy.match_script(b"other", "application/javascript", b"code"))
+    def test_multipart_code_match(self):
+        raw=b'--test\r\nContent-Type: application/javascript+module\r\nContent-Disposition: form-data; name="index.mjs"\r\n\r\ncode\r\n--test--\r\n'
+        self.assertTrue(deploy.match_script(raw, "multipart/form-data; boundary=test", b"code"))
+        self.assertFalse(deploy.match_script(raw, "multipart/form-data; boundary=test", b"other"))
+    def test_existing_worker_never_uploads(self):
+        import os
+        from unittest.mock import patch
+        env={"FREE_PLAN_CONFIRMED":"true","VERIFY_ONLY":"true","CLOUDFLARE_WORKER_API_TOKEN":"fixture","INTERNAL_APP_SECRET":"x"*40}
+        with patch.dict(os.environ,env,clear=True), patch.object(deploy,"get_db",return_value="fixture-db"), patch.object(deploy,"worker_api",side_effect=[{"subdomain":"fixture"},[{"id":deploy.NAME}],{"enabled":True}]), patch.object(deploy,"verify_existing") as verify, patch.object(deploy,"upload") as upload, patch.object(deploy,"verify_health"), patch.object(deploy,"probe",side_effect=[{},{"database":"READY","publishing":False},{},{}]):
+            deploy.main()
+            verify.assert_called_once_with("fixture","fixture-db")
+            upload.assert_not_called()
+    def test_verify_only_missing_worker_never_creates(self):
+        import os
+        env={"FREE_PLAN_CONFIRMED":"true","VERIFY_ONLY":"true","CLOUDFLARE_WORKER_API_TOKEN":"fixture","INTERNAL_APP_SECRET":"x"*40}
+        with patch.dict(os.environ,env,clear=True), patch.object(deploy,"get_db",return_value="fixture-db"), patch.object(deploy,"worker_api",side_effect=[{"subdomain":"fixture"},[]]), patch.object(deploy,"upload") as upload:
+            with self.assertRaisesRegex(cf.SmokeError,"does not create"):
+                deploy.main()
+            upload.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
