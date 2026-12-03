@@ -1,5 +1,5 @@
 {
-  "review_date": "2026-12-03",
+  "review_date": "2026-12-04",
   "phase_1_4": "APPROVAL_PENDING",
   "production_publish_allowed": false,
   "sources": [
@@ -8,14 +8,20 @@
       "scope": "Arabic Quran",
       "status": "CONDITIONAL_VERBATIM_ONLY",
       "terms_url": "https://tanzil.net/docs/Text_License",
-      "version": null,
-      "sha256": null,
+      "version": "1.1",
+      "sha256": "7f30c647331a61100ebf24a80507dc0fcdd9f2df97f1312b5b2dfcb982a7f326",
       "required": [
         "exact text",
         "attribution",
         "source link",
         "copyright notice"
-      ]
+      ],
+      "retrieved_at": "2026-12-03T18:56:22.654332+00:00",
+      "dataset_file": "data/tanzil/quran-uthmani.txt",
+      "manifest_file": "data/tanzil/manifest.json",
+      "ayah_count": 6236,
+      "integrity_status": "PUBLISHER_DOWNLOAD_AND_CACHE_VERIFIED",
+      "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47179614710"
     },
     {
       "provider": "QuranEnc",
@@ -23,14 +29,17 @@
       "candidate_translator": "Muhammad Junagarhi",
       "status": "BLOCKED_PENDING_WRITTEN_PERMISSION",
       "terms_url": "https://quranenc.com/en/home/api/",
-      "edition_key": null,
-      "version": null,
+      "edition_key": "urdu_junagarhi",
+      "version": "1.1.3",
       "publisher": null,
       "roman_script_permission": null,
       "social_media_permission": null,
       "evidence_id": null,
       "contact_status": "REQUEST_SENT_AWAITING_REPLY",
-      "request_date": "2026-12-03"
+      "request_date": "2026-12-03",
+      "last_update": "1755085049",
+      "candidate_metadata_status": "LIVE_CATALOG_AND_AYAH_VERIFIED_RESEARCH_ONLY",
+      "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47179614710"
     },
     {
       "provider": "HadeethEnc",
@@ -44,7 +53,14 @@
       "roman_script_permission": null,
       "social_media_permission": null,
       "evidence_id": null,
-      "contact_status": "MESSAGE_PREPARED_NOT_SUBMITTED"
+      "contact_status": "MESSAGE_PREPARED_NOT_SUBMITTED",
+      "sample_hadith_id": "2962",
+      "sample_dual_language_id_match": true,
+      "sample_exact_canonical_grade_gate": "PASS",
+      "sample_reference_present": true,
+      "sample_attribution_present": true,
+      "edition_metadata_status": "VERSION_NOT_PINNED",
+      "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47179614710"
     },
     {
       "provider": "QUL",
