@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'editorial/**'
+      - 'tests/test_phase7_*.py'
+      - 'tests/test_verbatim_source.py'
       - '.github/workflows/phase7-editorial.yml'
   workflow_dispatch:
     inputs:
@@ -30,6 +33,7 @@ jobs:
           node --test tests/test_phase3_worker.mjs
   source_diagnostic:
     needs: offline
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -40,22 +44,19 @@ jobs:
         run: python3 research/quran_export_inspect.py
   editorial:
     needs: offline
-    if: ${{ github.ref == 'refs/heads/main' && github.event.repository.private == false }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.repository.private == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check bounded same-day AI authorization
+      - name: Check current manual AI authorization
         env:
           EVENT: ${{ github.event_name }}
           CONFIRMED: ${{ inputs.free_plan_confirmation }}
         run: |
-          if [ "$EVENT" = push ] && [ "$(date -u +%F)" = "2026-12-03" ]; then
-            echo "RUN_EDITORIAL_AI=true" >> "$GITHUB_ENV"
-            echo "FREE_PLAN_CONFIRMED=true" >> "$GITHUB_ENV"
-          elif [ "$EVENT" = workflow_dispatch ] && [ "$CONFIRMED" = true ]; then
+          if [ "$EVENT" = workflow_dispatch ] && [ "$CONFIRMED" = true ]; then
             echo "RUN_EDITORIAL_AI=true" >> "$GITHUB_ENV"
             echo "FREE_PLAN_CONFIRMED=true" >> "$GITHUB_ENV"
           else
@@ -70,4 +71,4 @@ jobs:
         run: python3 scripts/phase7_d1.py
 # No production content, real scripture AI processing, Instagram or paid fallback.
 
-# Bounded corrected synthetic fixture retest; original rejected draft retained.
+# Subsequent pushes run offline only. Current manual confirmation required for AI.
