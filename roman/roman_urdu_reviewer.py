@@ -3,7 +3,7 @@ import json
 import os
 import sys
 from pathlib import Path
-from roman_urdu_engine import ROOT,ReviewRequired,rights_gate,build_candidate,sha,now,load_approved_profile,verify_alignment
+from roman_urdu_engine import ROOT,ReviewRequired,current_rights,build_candidate,sha,now,load_approved_profile,verify_alignment
 sys.path.insert(0,str(ROOT/"scripts"))
 import phase3_cloudflare as cf
 
@@ -20,7 +20,7 @@ def parse_review(raw):
 
 def review_reference(provider,reference):
     # Check policy and provider permission BEFORE sending any text to a model.
-    entry=rights_gate(provider)
+    entry=current_rights(provider)
     cfg=json.loads((ROOT/"config/roman_urdu_config.json").read_text(encoding="utf-8"))
     opts=cfg["independent_review"]
     if opts.get("enabled") is not True or opts.get("model")!=MODEL or opts.get("may_rewrite") is not False:
