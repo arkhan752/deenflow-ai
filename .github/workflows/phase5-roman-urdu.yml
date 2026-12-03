@@ -1,0 +1,47 @@
+name: Phase 5 - Roman Urdu verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'roman/**'
+      - 'tests/test_phase5_*.py'
+      - 'config/roman_*.json'
+      - 'config/master_rules.json'
+      - 'config/source_config.json'
+      - 'config/source_rights_registry.json'
+      - 'research/**'
+      - '.github/workflows/phase5-roman-urdu.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: ${{ github.event.repository.private == false && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and run synthetic Phase 5 tests
+        run: |
+          python3 -m py_compile roman/*.py
+          python3 -m unittest discover -s tests -p 'test_phase5_*.py' -v
+      - name: Confirm production and mapping approval remain disabled
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          c=json.loads(Path("config/roman_urdu_config.json").read_text())
+          m=json.loads(Path("config/master_rules.json").read_text())
+          s=json.loads(Path("config/source_rights_registry.json").read_text())
+          assert c["production_allowed"] is False
+          assert c["public_output_allowed"] is False
+          assert c["profile"]["status"]=="NOT_CONFIGURED"
+          assert c["independent_review"]["enabled"] is False
+          assert m["transliteration"]["ai_generation_allowed"] is False
+          assert m["publishing"]["enabled"] is False
+          assert s["production_publish_allowed"] is False
+          print("PHASE5_FAIL_CLOSED_PASS: no approved profile, no source rights, no production")
+          PY
+# No cloud credentials, no external inference or source retrieval, no generated posts.
