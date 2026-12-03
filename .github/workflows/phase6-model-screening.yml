@@ -37,3 +37,5 @@ jobs:
 # Initial push is a bounded continuation of the owner's earlier same-UTC-day
 # Free-plan confirmation and request to finish testing. No paid fallback.
 # Future automatic trigger will be removed after verification.
+
+# One bounded retest of corrected final-answer handling.
