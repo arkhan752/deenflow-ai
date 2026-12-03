@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "mode": "DRY_RUN",
+  "production_allowed": false,
+  "monetization_enabled": false,
+  "topic_cooldown_days": 7,
+  "concept_cooldown_days": 14,
+  "similarity": {
+    "metric": "cosine",
+    "model": "@cf/baai/bge-m3",
+    "hard_reject": 0.82,
+    "review_min": 0.75,
+    "history": "ALL_PUBLISHED",
+    "calibrated": false,
+    "model_live_verified": false
+  },
+  "selection": {
+    "method": "weighted_random",
+    "optional_category_sequence": true,
+    "ai_proposal_enabled": false,
+    "ai_model": "@cf/openai/gpt-oss-20b"
+  },
+  "source_pairs_enabled": false,
+  "require_verified_alias": true,
+  "visual_exact_consecutive_reuse": false
+}
