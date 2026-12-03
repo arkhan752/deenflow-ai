@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS editorial_drafts (
   evidence_sha256 TEXT NOT NULL CHECK(length(evidence_sha256)=64 AND evidence_sha256 NOT GLOB '*[^a-f0-9]*'),
   draft_sha256 TEXT NOT NULL CHECK(length(draft_sha256)=64 AND draft_sha256 NOT GLOB '*[^a-f0-9]*'),
   writer_json TEXT NOT NULL CHECK(json_valid(writer_json)),
-  draft_json TEXT NOT NULL CHECK(json_valid(draft_json) AND json_extract(draft_json,'$.publishable')=0 AND json_extract(draft_json,'$.mode')='DRY_RUN'),
+  draft_json TEXT NOT NULL CHECK(json_valid(draft_json) AND json_extract(draft_json,'$.publishable') IS 0 AND json_extract(draft_json,'$.mode') IS 'DRY_RUN' AND json_array_length(draft_json,'$.slides') IS 5),
   writer_model TEXT NOT NULL,
   writer_prompt_sha256 TEXT NOT NULL,
   critic_model TEXT,
@@ -21,7 +21,7 @@ CREATE TRIGGER IF NOT EXISTS editorial_draft_immutable
 BEFORE UPDATE OF draft_id,kind,evidence_sha256,draft_sha256,writer_json,draft_json,writer_model,writer_prompt_sha256 ON editorial_drafts
 BEGIN SELECT RAISE(ABORT,'immutable editorial draft'); END;
 CREATE TRIGGER IF NOT EXISTS editorial_review_once
-BEFORE UPDATE OF state ON editorial_drafts
+BEFORE UPDATE OF state,critic_model,critic_prompt_sha256,critic_json,reviewed_at ON editorial_drafts
 WHEN OLD.state<>'DRAFT'
 BEGIN SELECT RAISE(ABORT,'editorial verdict already recorded'); END;
 CREATE TABLE IF NOT EXISTS editorial_relationships (
