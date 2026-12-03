@@ -1,0 +1,45 @@
+"""Optional planning-only AI and embedding adapters; no scripture input."""
+import json,os,sys
+from pathlib import Path
+from topic_engine import Hold,cosine,validate_ai_choice
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/"scripts"))
+import phase3_cloudflare as cf
+EMBEDDING_MODEL="@cf/baai/bge-m3"
+WRITER="@cf/openai/gpt-oss-20b"
+def quota_gate():
+    if os.environ.get("FREE_PLAN_CONFIRMED","").strip().lower()!="true":
+        raise Hold("Confirm Workers Free and quota before AI calls")
+def embeddings(labels):
+    quota_gate()
+    if not isinstance(labels,list) or not 1<=len(labels)<=8 or any(not isinstance(v,str) or not v.isascii() or not v or len(v)>250 for v in labels):
+        raise Hold("Only bounded original planning labels accepted")
+    r=cf.api("/ai/run/"+EMBEDDING_MODEL,cf.secret("CLOUDFLARE_API_TOKEN"),"POST",{"text":labels})
+    data=r.get("data") if isinstance(r,dict) else None
+    if not isinstance(data,list) or len(data)!=len(labels):raise Hold("Unexpected embedding response schema")
+    dims=len(data[0]) if isinstance(data[0],list) else 0
+    if not dims:raise Hold("Empty embedding")
+    for v in data:cosine(v,data[0])
+    return data
+def propose(selection,library):
+    quota_gate()
+    if selection.get("status")!="SELECTED":raise Hold("No eligible pool")
+    eligible={p["topic_id"] for p in selection["candidate_pool"]}
+    labels=[{"topic_id":t["topic_id"],"title":t["title"],"category":t["category"]} for t in library if t["topic_id"] in eligible]
+    prompt=(ROOT/"topics/topic_agent_prompt.md").read_text()
+    r=cf.api("/ai/run/"+WRITER,cf.secret("CLOUDFLARE_API_TOKEN"),"POST",{"messages":[{"role":"system","content":prompt},{"role":"user","content":json.dumps(labels)}],"max_tokens":512,"stream":False})
+    return validate_ai_choice(cf.text_response(r),selection)
+def smoke():
+    from topic_engine import select_daily,load_library
+    labels=["Kindness to neighbors","Helping nearby families","Time management"]
+    vec=embeddings(labels)
+    print("Phase 6 embedding endpoint PASS: response dimensions "+str(len(vec[0]))+"; no calibration claimed")
+    lib=load_library()
+    selected=select_daily("2026-12-04",lib,[],"synthetic-smoke",history_complete=True)
+    result=propose(selected,lib)
+    assert result["publishable"] is False
+    print("Phase 6 GPT planning proposal PASS: eligible ID and JSON shape; no production approval")
+if __name__=="__main__":
+    try:smoke()
+    except (Hold,cf.SmokeError) as e:
+        print("BLOCKED: "+str(e),file=sys.stderr);sys.exit(1)
