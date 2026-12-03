@@ -12,15 +12,18 @@ def canonical(obj):
     return json.dumps(obj,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False)
 def digest(obj):return sha(canonical(obj).encode())
 def config():return json.loads((ROOT/"config/editorial_config.json").read_text())
-def roman(value,limit):
+def roman(value,limit,field="editorial"):
+    # Normalize only typography of original AI-authored prose, never evidence.
+    if isinstance(value,str):
+        value=value.translate(str.maketrans({"\u2018":"\u0027","\u2019":"\u0027","\u201c":"\u0027","\u201d":"\u0027","\u2013":"-","\u2014":"-","\u2026":"...","\u00a0":" "}))
     # ASCII/length validation is not a linguistic or religious verdict.
     if not isinstance(value,str) or not value.strip() or len(value)>limit or not re.fullmatch(r"[A-Za-z0-9 ,.!?;:'()\-]+",value) or not re.search("[A-Za-z]",value):
-        raise EditorialError("Invalid original Roman Urdu field")
+        raise EditorialError("Invalid original Roman Urdu field: "+field+" (length, characters or empty value)")
     if re.search(r"\b(?:https?|www|buy now|discount|affiliate)\b",value,re.I):raise EditorialError("Prohibited promotion or URL")
     return value
-def list_of_strings(value,n,limit):
+def list_of_strings(value,n,limit,field="list"):
     if not isinstance(value,list) or len(value)!=n:raise EditorialError("Incorrect list length")
-    return [roman(x,limit) for x in value]
+    return [roman(x,limit,field+"["+str(i)+"]") for i,x in enumerate(value)]
 def strict_json(raw):
     if isinstance(raw,dict):return raw
     if not isinstance(raw,str) or len(raw)>50000:raise EditorialError("Missing/oversized model response")
@@ -38,13 +41,14 @@ def strict_json(raw):
     if not isinstance(obj,dict):raise EditorialError("JSON object required")
     return obj
 def validate_writer(raw):
-    d=strict_json(raw)
+    d=copy.deepcopy(strict_json(raw))
     if d=={"status":"REJECT"}:raise EditorialError("Writer rejected evidence")
     if set(d)!=WRITER_KEYS or d.get("status")!="DRAFT":raise EditorialError("Unexpected writer schema")
-    for k,n in (("title",80),("introduction",240),("understanding",450),("caption",700),("cta",120)):roman(d[k],n)
-    actions=list_of_strings(d["actions"],3,180)
+    for k,n in (("title",80),("introduction",240),("understanding",450),("caption",700),("cta",120)):d[k]=roman(d[k],n,k)
+    actions=list_of_strings(d["actions"],3,180,"actions")
+    d["actions"]=actions
     if len({x.strip().casefold() for x in actions})!=3:raise EditorialError("Duplicate actions")
-    list_of_strings(d["alt_text"],5,160)
+    d["alt_text"]=list_of_strings(d["alt_text"],5,160,"alt_text")
     tags=d["hashtags"]
     if not isinstance(tags,list) or not 3<=len(tags)<=8 or any(not isinstance(x,str) or not re.fullmatch(r"#[A-Za-z][A-Za-z0-9_]{1,39}",x) for x in tags) or len(set(x.casefold() for x in tags))!=len(tags):
         raise EditorialError("Invalid hashtags")
