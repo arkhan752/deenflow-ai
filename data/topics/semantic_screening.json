@@ -1,0 +1,162 @@
+{
+  "version": "1.0",
+  "origin": "Developer-authored planning examples; labels are not independently reviewed religious interpretations",
+  "pairs": [
+    {
+      "id": "P1",
+      "a": {
+        "roman": "Walidain ki izzat aur khidmat",
+        "gloss": "Respect and care for parents in everyday life"
+      },
+      "b": {
+        "roman": "Maa baap ka ehtiram aur khayal",
+        "gloss": "Honor and look after one's parents"
+      },
+      "label": "similar",
+      "split": "train"
+    },
+    {
+      "id": "P2",
+      "a": {
+        "roman": "Sachai se kaam lena",
+        "gloss": "Be truthful and avoid lying in daily life"
+      },
+      "b": {
+        "roman": "Sach bolne ki aadat",
+        "gloss": "Build the habit of telling the truth"
+      },
+      "label": "similar",
+      "split": "train"
+    },
+    {
+      "id": "P3",
+      "a": {
+        "roman": "Waqt ki pabandi",
+        "gloss": "Manage time and keep appointments punctually"
+      },
+      "b": {
+        "roman": "Waqt par kaam poora karna",
+        "gloss": "Finish work on time and avoid lateness"
+      },
+      "label": "similar",
+      "split": "train"
+    },
+    {
+      "id": "P4",
+      "a": {
+        "roman": "Sabr aur mushkil waqt",
+        "gloss": "Patience during hardship"
+      },
+      "b": {
+        "roman": "Shukr ki aadat",
+        "gloss": "Gratitude for blessings"
+      },
+      "label": "related",
+      "split": "train"
+    },
+    {
+      "id": "P5",
+      "a": {
+        "roman": "Qarz ki adaigi",
+        "gloss": "Responsibility for repayment of debts"
+      },
+      "b": {
+        "roman": "Masjid ke adab",
+        "gloss": "Etiquette when visiting a mosque"
+      },
+      "label": "distinct",
+      "split": "train"
+    },
+    {
+      "id": "P6",
+      "a": {
+        "roman": "Padosiyon ka khayal",
+        "gloss": "Care for neighbors and support nearby households"
+      },
+      "b": {
+        "roman": "Zaban ki hifazat",
+        "gloss": "Avoid harmful speech and insults"
+      },
+      "label": "distinct",
+      "split": "train"
+    },
+    {
+      "id": "P7",
+      "a": {
+        "roman": "Amanat ki hifazat",
+        "gloss": "Safeguard property entrusted by other people"
+      },
+      "b": {
+        "roman": "Amanat mein imandari",
+        "gloss": "Protect entrusted belongings and act honestly"
+      },
+      "label": "similar",
+      "split": "test"
+    },
+    {
+      "id": "P8",
+      "a": {
+        "roman": "Ghussa kam karna",
+        "gloss": "Manage anger and avoid reacting aggressively"
+      },
+      "b": {
+        "roman": "Gusse par qaboo",
+        "gloss": "Control angry reactions calmly"
+      },
+      "label": "similar",
+      "split": "test"
+    },
+    {
+      "id": "P9",
+      "a": {
+        "roman": "Gheebat se bachna",
+        "gloss": "Avoid backbiting people in their absence"
+      },
+      "b": {
+        "roman": "Peeth peechhe burai na karna",
+        "gloss": "Do not speak ill of someone behind their back"
+      },
+      "label": "similar",
+      "split": "test"
+    },
+    {
+      "id": "P10",
+      "a": {
+        "roman": "Buzurgon ka ehtiram",
+        "gloss": "Treat elderly people with respect"
+      },
+      "b": {
+        "roman": "Yateemon ki dekhbhal",
+        "gloss": "Care for orphaned children"
+      },
+      "label": "related",
+      "split": "test"
+    },
+    {
+      "id": "P11",
+      "a": {
+        "roman": "Halal rizq ki fikr",
+        "gloss": "Earn a lawful livelihood"
+      },
+      "b": {
+        "roman": "Taharat ka khayal",
+        "gloss": "Personal cleanliness and ritual purification"
+      },
+      "label": "distinct",
+      "split": "test"
+    },
+    {
+      "id": "P12",
+      "a": {
+        "roman": "Wada poora karna",
+        "gloss": "Keep promises and fulfill commitments"
+      },
+      "b": {
+        "roman": "Bimaron ki ayadat",
+        "gloss": "Visit and support sick people"
+      },
+      "label": "distinct",
+      "split": "test"
+    }
+  ]
+}
