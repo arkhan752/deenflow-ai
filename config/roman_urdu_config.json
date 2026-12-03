@@ -29,5 +29,8 @@
   },
   "unknown_word_action": "REVIEW_REQUIRED",
   "source_rights_required": true,
-  "public_output_allowed": false
+  "public_output_allowed": false,
+  "active": false,
+  "applicability": "NOT_REQUIRED_FOR_VERBATIM_URDU",
+  "active_evidence_module": "research/verbatim_source.py"
 }
