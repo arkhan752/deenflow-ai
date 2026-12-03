@@ -1,0 +1,37 @@
+name: Phase 3 - Existing Worker verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase3-worker-verify.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase3-foundation
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: ${{ github.event.repository.private == false && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify recovery logic offline
+        run: |
+          python3 -m py_compile scripts/phase3_cloudflare.py scripts/phase3_deploy_worker.py
+          python3 -m unittest discover -s tests -p 'test_phase3_*.py' -v
+          node --test tests/test_phase3_worker.mjs
+      - name: Read-only existing Worker verification
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          CLOUDFLARE_WORKER_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKER_API_TOKEN }}
+          INTERNAL_APP_SECRET: ${{ secrets.INTERNAL_APP_SECRET }}
+          FREE_PLAN_CONFIRMED: 'true'
+          VERIFY_ONLY: 'true'
+        run: python3 scripts/phase3_deploy_worker.py
+# Initial push triggers the owner-requested recovery check. No AI, resource
+# creation, overwrite, route changes, or production publication is allowed.
