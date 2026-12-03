@@ -1,6 +1,6 @@
 {
   "review_date": "2026-12-04",
-  "phase_1_4": "APPROVAL_PENDING",
+  "phase_1_4": "VERBATIM_ROUTE_CONDITIONAL_METADATA_REVIEW",
   "production_publish_allowed": false,
   "sources": [
     {
@@ -26,8 +26,8 @@
     {
       "provider": "QuranEnc",
       "scope": "Urdu Quran translation",
-      "candidate_translator": "Muhammad Junagarhi",
-      "status": "BLOCKED_PENDING_WRITTEN_PERMISSION",
+      "candidate_translator": "Muhammad Ibrahim Junagarhi",
+      "status": "CONDITIONAL_VERBATIM_REPUBLICATION",
       "terms_url": "https://quranenc.com/en/home/about/conditions",
       "edition_key": "urdu_junagarhi",
       "version": "1.1.3",
@@ -38,20 +38,23 @@
       "contact_status": "REQUEST_SENT_AWAITING_REPLY",
       "request_date": "2026-12-03",
       "last_update": "1755085049",
-      "candidate_metadata_status": "LIVE_CATALOG_AND_AYAH_VERIFIED_RESEARCH_ONLY",
+      "candidate_metadata_status": "LIVE_EDITION_AND_AYAH_VERIFIED; TRANSCRIPT_NOTICE_PENDING",
       "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47179614710",
       "unmodified_republication_terms": "CONDITIONAL_VERBATIM_REPUBLICATION_ONLY",
-      "roman_urdu_status": "NOT_ESTABLISHED_BY_GENERAL_TERMS",
-      "educational_noncommercial_does_not_automatically_clear_modification": true
+      "roman_urdu_status": "NOT_APPLICABLE_TO_ACTIVE_MODE",
+      "educational_noncommercial_does_not_automatically_clear_modification": true,
+      "active_scope": "Original Urdu only; no advertising or monetization; publisher, version, notices, and update conditions required",
+      "production_eligible": false,
+      "edition_supervision": "Rowwad Translation Center"
     },
     {
       "provider": "HadeethEnc",
       "scope": "Urdu Sahih Hadith translation",
-      "status": "BLOCKED_PENDING_WRITTEN_PERMISSION",
+      "status": "CONDITIONAL_VERBATIM_REPUBLICATION",
       "terms_url": "https://hadeethenc.com/en",
       "contact_url": "https://hadeethenc.com/en/home/contact",
       "translator": null,
-      "version": null,
+      "version": "v1.36.0",
       "publisher": null,
       "roman_script_permission": null,
       "social_media_permission": null,
@@ -62,11 +65,14 @@
       "sample_exact_canonical_grade_gate": "PASS",
       "sample_reference_present": true,
       "sample_attribution_present": true,
-      "edition_metadata_status": "VERSION_NOT_PINNED",
+      "edition_metadata_status": "OFFICIAL_EXPORT_VERSION_VERIFIED_RECORD_MATCH_PENDING",
       "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47179614710",
       "unmodified_republication_terms": "CONDITIONAL_VERBATIM_REPUBLICATION_ONLY",
-      "roman_urdu_status": "NOT_ESTABLISHED_BY_GENERAL_TERMS",
-      "educational_noncommercial_does_not_automatically_clear_modification": true
+      "roman_urdu_status": "NOT_APPLICABLE_TO_ACTIVE_MODE",
+      "educational_noncommercial_does_not_automatically_clear_modification": true,
+      "active_scope": "Original Urdu only; no advertising or monetization; publisher, version, notices, and update conditions required",
+      "production_eligible": false,
+      "export_sha256": "0f5afc97215b14563134c9ef67f3d146a5395d5d90bfb5bec95e9220fa072041"
     },
     {
       "provider": "QUL",
@@ -80,7 +86,9 @@
         "SQLite"
       ],
       "script": "Roman Urdu",
-      "review_note": "Resource-specific license and downstream Instagram redistribution rights not verified. Rasikh reports its own noncommercial permission; that is not a grant to DeenFlow. No import or publication until cleared."
+      "review_note": "Resource-specific license and downstream Instagram redistribution rights not verified. Rasikh reports its own noncommercial permission; that is not a grant to DeenFlow. No import or publication until cleared.",
+      "active": false,
+      "selection_status": "ARCHIVED_ALTERNATIVE_NOT_REQUIRED_FOR_ACTIVE_MODE"
     },
     {
       "provider": "Digital Library of India / Wikimedia Commons",
@@ -110,7 +118,9 @@
           "url": "https://commons.wikimedia.org/wiki/File:The_holy_Quran_in_roman_Urdu_(IA_dli.ministry.14239).pdf",
           "note": "Public Domain Mark; archive title page and verse text not independently read; scan requires editorial verification."
         }
-      ]
+      ],
+      "active": false,
+      "selection_status": "ARCHIVED_ALTERNATIVE_NOT_REQUIRED_FOR_ACTIVE_MODE"
     },
     {
       "provider": "Digital Library of India / Wikimedia Commons",
@@ -139,7 +149,9 @@
           "url": "https://ebooks.pk/book/sahih-muslim-urdu-al-muallim-volume-6",
           "note": "Historical 1890 volume 6 catalog marks public domain; not evidence of exact volume 1 edition or verified individual numbering."
         }
-      ]
+      ],
+      "active": false,
+      "selection_status": "ARCHIVED_ALTERNATIVE_NOT_REQUIRED_FOR_ACTIVE_MODE"
     },
     {
       "provider": "Sahih-al-Bukhari.com",
@@ -153,7 +165,9 @@
         "verify endpoint schema, edition and grade provenance in Phase 4",
         "cross-check against authoritative collection and source grading",
         "not a source of Urdu translation"
-      ]
+      ],
+      "active": false,
+      "selection_status": "ARCHIVED_ALTERNATIVE_NOT_REQUIRED_FOR_ACTIVE_MODE"
     },
     {
       "source_id": "roman-urdu-muhammadan-candidate",
@@ -162,7 +176,9 @@
       "resource_url": "https://muhammadan.org/sources",
       "status": "CANDIDATE_NOT_APPROVED",
       "production_eligible": false,
-      "review_note": "Search index describes owner's file and public-domain label, but full page could not be fetched and upstream translator, exact data file, grant and review provenance are unverified."
+      "review_note": "Search index describes owner's file and public-domain label, but full page could not be fetched and upstream translator, exact data file, grant and review provenance are unverified.",
+      "active": false,
+      "selection_status": "ARCHIVED_ALTERNATIVE_NOT_REQUIRED_FOR_ACTIVE_MODE"
     },
     {
       "source_id": "quran-ws-open-license-candidate",
@@ -171,7 +187,9 @@
       "resource_url": "https://quran.ws/docs/guidelines/licensing/",
       "status": "CANDIDATE_NOT_APPROVED",
       "production_eligible": false,
-      "review_note": "General CC BY 4.0 grant is limited to resources for which site holds rights. Specific Urdu edition and downstream rights not verified; page unavailable for full inspection."
+      "review_note": "General CC BY 4.0 grant is limited to resources for which site holds rights. Specific Urdu edition and downstream rights not verified; page unavailable for full inspection.",
+      "active": false,
+      "selection_status": "ARCHIVED_ALTERNATIVE_NOT_REQUIRED_FOR_ACTIVE_MODE"
     }
   ],
   "use_scope": {
@@ -180,8 +198,10 @@
     "affiliate_links_enabled": false,
     "permission_request_strategy": "EXISTING_LICENSE_OR_PUBLIC_DOMAIN_FIRST",
     "new_permission_requests_authorized": false,
-    "retain_original_roman_urdu_requirement": true,
+    "retain_original_roman_urdu_requirement": false,
     "production_rights_gate_required": true,
-    "review_date": "2026-12-04"
+    "review_date": "2026-12-04",
+    "source_evidence_mode": "VERBATIM_URDU",
+    "source_text_modification": false
   }
 }
