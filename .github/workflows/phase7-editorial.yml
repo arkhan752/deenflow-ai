@@ -1,0 +1,71 @@
+name: Phase 7 - Editorial verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase7-editorial.yml'
+  workflow_dispatch:
+    inputs:
+      free_plan_confirmation:
+        description: Confirm Workers Free and remaining quota for two synthetic editorial calls
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: phase3-foundation
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run all Python regression suites and Phase 3 Worker tests
+        run: |
+          python3 -m py_compile editorial/*.py scripts/phase7_d1.py research/quran_export_inspect.py
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+          node --test tests/test_phase3_worker.mjs
+  source_diagnostic:
+    needs: offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect official export structure without logging scripture
+        run: python3 research/quran_export_inspect.py
+  editorial:
+    needs: offline
+    if: ${{ github.ref == 'refs/heads/main' && github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check bounded same-day AI authorization
+        env:
+          EVENT: ${{ github.event_name }}
+          CONFIRMED: ${{ inputs.free_plan_confirmation }}
+        run: |
+          if [ "$EVENT" = push ] && [ "$(date -u +%F)" = "2026-12-03" ]; then
+            echo "RUN_EDITORIAL_AI=true" >> "$GITHUB_ENV"
+            echo "FREE_PLAN_CONFIRMED=true" >> "$GITHUB_ENV"
+          elif [ "$EVENT" = workflow_dispatch ] && [ "$CONFIRMED" = true ]; then
+            echo "RUN_EDITORIAL_AI=true" >> "$GITHUB_ENV"
+            echo "FREE_PLAN_CONFIRMED=true" >> "$GITHUB_ENV"
+          else
+            echo "RUN_EDITORIAL_AI=false" >> "$GITHUB_ENV"
+            echo "AI test not authorized for current quota; D1 schema only"
+          fi
+      - name: Apply additive D1 migration and verify independent synthetic editorial path
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 scripts/phase7_d1.py
+# No production content, real scripture AI processing, Instagram or paid fallback.
