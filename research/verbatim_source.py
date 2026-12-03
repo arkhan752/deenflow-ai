@@ -6,6 +6,10 @@ import hashlib
 import io
 import zipfile
 import xml.etree.ElementTree as ET
+import urllib.request
+import urllib.error
+import urllib.parse
+from source_common import NoRedirect
 from pathlib import Path
 from source_common import ROOT,SourceError,RightsBlocked,config,sha,now,http,required_text
 import quran_source as q
@@ -66,8 +70,45 @@ def inspect_hadith_export(raw):
         notice=[t for t in texts if "hadeethenc.com/ur" in t and version in t and "Last update" in t]
         if len(notice)!=1:raise SourceError("Full publisher version notice missing")
         return {"version":version,"version_notice":notice[0],"sha256":sha(raw)}
+def official_export(url,domain):
+    # Official download URLs may redirect to another publisher subdomain.
+    # Never follow to an unrelated host, HTTP, credential-bearing URL or port.
+    for _ in range(4):
+        p=urllib.parse.urlsplit(url)
+        if p.scheme!="https" or not p.hostname or (p.hostname!=domain and not p.hostname.endswith("."+domain)) or p.username or p.password or p.port not in (None,443):
+            raise SourceError("Unapproved publisher download redirect")
+        req=urllib.request.Request(url,headers={"User-Agent":"DeenFlow-Research/1.0","Accept":"*/*"})
+        try:
+            with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as response:
+                raw=response.read(20*1024*1024+1)
+                if not raw or len(raw)>20*1024*1024:raise SourceError("Official export exceeds bounded size")
+                return raw
+        except urllib.error.HTTPError as e:
+            if e.code not in (301,302,303,307,308) or not e.headers.get("Location"):
+                raise SourceError("Official export HTTP "+str(e.code)) from None
+            url=urllib.parse.urljoin(url,e.headers["Location"])
+        except (urllib.error.URLError,TimeoutError):
+            raise SourceError("Official export network failure") from None
+    raise SourceError("Official download redirect limit exceeded")
 def hadith_export():
-    return inspect_hadith_export(http(HURL,headers={"Accept":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}))
+    return inspect_hadith_export(official_export(HURL,"hadeethenc.com"))
+def quran_export_notice():
+    raw=official_export("https://quranenc.com/en/home/download/csv/urdu_junagarhi","quranenc.com")
+    # Export may contain CSV and separate publisher information. Only inspect notices.
+    files=[]
+    if zipfile.is_zipfile(io.BytesIO(raw)):
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            if sum(x.file_size for x in z.infolist())>80*1024*1024:raise SourceError("Quran export expanded size exceeds limit")
+            for item in z.infolist():
+                if item.filename.lower().endswith((".txt",".csv",".xml")) and item.file_size<=8*1024*1024:
+                    files.append(z.read(item).decode("utf-8-sig",errors="replace"))
+    else:files=[raw.decode("utf-8-sig",errors="replace")]
+    # Do not infer a version from a filename or locally computed hash.
+    for body in files:
+        for line in body.splitlines():
+            if "quranenc.com" in line.lower() and "1.1.3" in line and len(line)<4000:
+                return {"version_notice_present":True,"export_sha256":sha(raw)}
+    raise SourceError("Quran export transcript/version notice not independently identified")
 def hadith(hid):
     guard("hadeethenc")
     record=h.fetch_pair(hid)
@@ -79,6 +120,11 @@ def smoke():
     print("VERBATIM QURAN PASS: source Urdu and Arabic unchanged, edition pinned, metadata present")
     rec=hadith("2962");compare(rec["urdu"],rec["urdu"])
     print("VERBATIM HADITH PASS: original Urdu, same ID, explicit Sahih, reference preserved")
+    try:
+        n=quran_export_notice()
+        print("QURAN EXPORT NOTICE PASS: "+n["export_sha256"])
+    except SourceError as e:
+        print("QURAN NOTICE HOLD: "+str(e))
     try:
         export=hadith_export()
         print("HADITH EXPORT VERSION PASS: "+export["version"]+"; SHA256 "+export["sha256"]+"; record matching still required")
