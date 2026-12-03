@@ -38,14 +38,20 @@
       "contact_status": "REQUEST_SENT_AWAITING_REPLY",
       "request_date": "2026-12-03",
       "last_update": "1755085049",
-      "candidate_metadata_status": "LIVE_EDITION_AND_AYAH_VERIFIED; TRANSCRIPT_NOTICE_PENDING",
-      "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47179614710",
+      "candidate_metadata_status": "LIVE_EDITION_AND_AYAH_VERIFIED; OFFICIAL_EXPORT_NOTICE_HTTP_503",
+      "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47186907785",
       "unmodified_republication_terms": "CONDITIONAL_VERBATIM_REPUBLICATION_ONLY",
       "roman_urdu_status": "NOT_APPLICABLE_TO_ACTIVE_MODE",
       "educational_noncommercial_does_not_automatically_clear_modification": true,
       "active_scope": "Original Urdu only; no advertising or monetization; publisher, version, notices, and update conditions required",
       "production_eligible": false,
-      "edition_supervision": "Rowwad Translation Center"
+      "edition_supervision": "Rowwad Translation Center",
+      "export_formats_checked": [
+        "csv",
+        "xml",
+        "excel",
+        "sqlite"
+      ]
     },
     {
       "provider": "HadeethEnc",
@@ -65,14 +71,15 @@
       "sample_exact_canonical_grade_gate": "PASS",
       "sample_reference_present": true,
       "sample_attribution_present": true,
-      "edition_metadata_status": "OFFICIAL_EXPORT_VERSION_VERIFIED_RECORD_MATCH_PENDING",
-      "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47179614710",
+      "edition_metadata_status": "OFFICIAL_EXPORT_VERSION_AND_SAMPLE_RECORD_MATCH_VERIFIED",
+      "evidence_run": "https://github.com/arkhan752/deenflow-ai/actions/runs/47186907785",
       "unmodified_republication_terms": "CONDITIONAL_VERBATIM_REPUBLICATION_ONLY",
       "roman_urdu_status": "NOT_APPLICABLE_TO_ACTIVE_MODE",
       "educational_noncommercial_does_not_automatically_clear_modification": true,
       "active_scope": "Original Urdu only; no advertising or monetization; publisher, version, notices, and update conditions required",
       "production_eligible": false,
-      "export_sha256": "0f5afc97215b14563134c9ef67f3d146a5395d5d90bfb5bec95e9220fa072041"
+      "export_sha256": "0f5afc97215b14563134c9ef67f3d146a5395d5d90bfb5bec95e9220fa072041",
+      "sample_export_record_exact_match": true
     },
     {
       "provider": "QUL",
