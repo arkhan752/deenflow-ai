@@ -1,5 +1,8 @@
 name: Phase 7 - Read-only diagnostics
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/phase7-diagnostics.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +14,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 research/quran_export_recovery.py
+      - name: Verify current exact official Quran notice and record (fail closed)
+        run: PYTHONPATH=research python3 -c 'from quran_export_recovery import run; assert run() is not None'
   verdict:
     runs-on: ubuntu-latest
     timeout-minutes: 4
