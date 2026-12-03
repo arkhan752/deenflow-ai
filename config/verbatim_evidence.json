@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "mode": "VERBATIM_URDU",
+  "scope": "NON_MONETIZED_EDUCATIONAL",
+  "publishable": false,
+  "affiliate_links_enabled": false,
+  "source_text_modification": false,
+  "require_full_record_fields": true,
+  "require_publisher_and_source": true,
+  "require_version_and_transcript_notice": true,
+  "require_latest_version": true,
+  "source_feedback_required": true,
+  "no_advertising": true,
+  "sources": {
+    "quranenc": {
+      "terms_status": "CONDITIONAL_VERBATIM_REPUBLICATION",
+      "terms_url": "https://quranenc.com/en/home/about/conditions",
+      "translation_key": "urdu_junagarhi",
+      "version": "1.1.3",
+      "last_update": "1755085049",
+      "translator": "Muhammad Ibrahim Junagarhi",
+      "edition": "Urdu Translation – Muhammad Junagarhi",
+      "edition_supervision": "Rowwad Translation Center",
+      "attribution": "Muhammad Ibrahim Junagarhi; developed under supervision of Rowwad Translation Center; QuranEnc.com; version 1.1.3",
+      "source_url": "https://quranenc.com/en/browse/urdu_junagarhi",
+      "publisher_credit_status": "SOURCE_AND_EDITION_SUPERVISION_VERIFIED; publisher/transcript notice still required",
+      "transcript_notice_status": "NOT_VERIFIED"
+    },
+    "hadeethenc": {
+      "terms_status": "CONDITIONAL_VERBATIM_REPUBLICATION",
+      "terms_url": "https://hadeethenc.com/en/home",
+      "source_url": "https://hadeethenc.com/ur",
+      "official_export_url": "https://hadeethenc.com/browse/download/ur",
+      "version": null,
+      "version_status": "OFFICIAL_EXPORT_VERIFICATION_REQUIRED",
+      "source_attribution": "HadeethEnc.com",
+      "record_matching_required": true
+    }
+  },
+  "fallbacks_active": false
+}
