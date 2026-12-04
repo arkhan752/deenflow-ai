@@ -9,6 +9,19 @@ export function tokenStatus(now,issued,expires){
   if(now-issued>=45*86400000||expires-now<=15*86400000)return "RENEWAL_DUE";
   return "CURRENT";
 }
+// Unified Login has no assumed 60-day lifetime. Check the current credential
+// against the exact target account and available publishing quota before every attempt.
+export async function verifyUnifiedHealth(graph,igId){
+  if(typeof graph!=="function"||!numeric(igId))return false;
+  try{
+    const account=await graph("GET",igId,{fields:"id,username"});
+    if(String(account?.id)!==igId||typeof account.username!=="string"||!account.username.trim())return false;
+    const limit=await graph("GET",igId+"/content_publishing_limit",{fields:"config,quota_usage"});
+    if(!Array.isArray(limit?.data)||limit.data.length!==1)return false;
+    const row=limit.data[0],used=row?.quota_usage,total=row?.config?.quota_total;
+    return Number.isSafeInteger(used)&&used>=0&&Number.isSafeInteger(total)&&total>used;
+  }catch{return false;}
+}
 export async function sha256(bytes){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");}
 export async function validateManifest(bytes,post,date){
   if(!(bytes instanceof Uint8Array)||bytes.length>65536||!hex(post.manifest_sha256)||await sha256(bytes)!==post.manifest_sha256)throw Error("MANIFEST_HASH");
@@ -40,9 +53,10 @@ export function makeGraph(env,fetcher){
 }
 // All storage methods must be atomic CAS with durable receipts; mock implementations
 // are used in tests. No production store/transport wiring is enabled yet.
-export async function publishCarousel({mode,enabled,post,date,read,graph,store,igId,verifyApproval,wait=async()=>{},now=Date.now(),issued,expires}){
+export async function publishCarousel({mode,enabled,post,date,read,graph,store,igId,verifyApproval,wait=async()=>{},now=Date.now(),issued,expires,loginMode="INSTAGRAM_LOGIN"}){
   if(mode!=="SUPERVISED"&&mode!=="AUTO"||enabled!==true)return {state:"DRY_RUN"};
-  if(!numeric(igId)||post?.state!=="READY"||date!==istDate(now)||tokenStatus(now,issued,expires)!=="CURRENT"||typeof verifyApproval!=="function"||await verifyApproval(post)!==true)return {state:"HOLD"};
+  if(!numeric(igId)||post?.state!=="READY"||date!==istDate(now)||!["UNIFIED_LOGIN","INSTAGRAM_LOGIN"].includes(loginMode)||typeof verifyApproval!=="function"||await verifyApproval(post)!==true)return {state:"HOLD"};
+  if(loginMode==="INSTAGRAM_LOGIN"?tokenStatus(now,issued,expires)!=="CURRENT":!await verifyUnifiedHealth(graph,igId))return {state:"HOLD"};
   const r=await read(BASE+"manifest/"+date+".json",65536);
   const m=await validateManifest(r.bytes,post,date);
   await verifiedMedia(m,read);
