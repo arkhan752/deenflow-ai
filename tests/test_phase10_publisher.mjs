@@ -22,3 +22,14 @@ test("processing error fails without publish",async()=>{const {input,events}=awa
 test("manifest hash or media mutation blocks before claim",async()=>{const {input,events}=await setup();input.post.manifest_sha256="0".repeat(64);await assert.rejects(publishCarousel(input),/MANIFEST_HASH/);assert.deepEqual(events,[]);const v=await setup();const read=v.input.read;v.input.read=async url=>url.endsWith(".jpg")?{type:"image/jpeg",bytes:new Uint8Array([255,216,0,0])}:read(url);await assert.rejects(publishCarousel(v.input),/MEDIA_HASH/);assert.deepEqual(v.events,[]);});
 test("approval or expired token fails closed",async()=>{const {input,events}=await setup();assert.equal((await publishCarousel({...input,verifyApproval:async()=>false})).state,"HOLD");assert.equal((await publishCarousel({...input,expires:now})).state,"HOLD");assert.deepEqual(events,[]);});
 test("graph client restricts host and keeps token out of URL",async()=>{let seen;const g=makeGraph({META_GRAPH_VERSION:"v27.0",META_IG_USER_ID:"123",META_ACCESS_TOKEN:"fictional-token"},async(url,opts)=>{seen={url,opts};return new Response('{"id":"123"}');});await g("POST","123/media",{image_url:"https://example.invalid/fixture.jpg"});assert.ok(seen.url.startsWith("https://graph.instagram.com/"));assert.ok(!seen.url.includes("fictional-token"));assert.equal(seen.opts.redirect,"error");await assert.rejects(g("GET","https://example.invalid"),/META_PATH/);});
+
+test("Unified Login transport uses fixed Facebook Graph host and rejects arbitrary mode",async()=>{
+ const env={META_LOGIN_MODE:"UNIFIED_LOGIN",META_GRAPH_VERSION:"v27.0",META_IG_USER_ID:"123",META_ACCESS_TOKEN:"fixture"};
+ let seen;
+ const g=makeGraph(env,async(url,opts)=>{seen={url,opts};return new Response('{"id":"123"}');});
+ await g("GET","123",{fields:"id,username"});
+ assert.equal(seen.url,"https://graph.facebook.com/v27.0/123?fields=id%2Cusername");
+ assert.equal(seen.opts.headers.Authorization,"Bearer fixture");
+ assert.equal(seen.opts.redirect,"error");
+ assert.throws(()=>makeGraph({...env,META_LOGIN_MODE:"https://example.invalid"},async()=>{}),/META_LOGIN_MODE/);
+});
