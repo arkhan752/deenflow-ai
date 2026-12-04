@@ -51,11 +51,25 @@ export function makeGraph(env,fetcher){
     const value=JSON.parse(text);if(value.error)throw Error("META_ERROR");return value;
   };
 }
+// Pure acceptance check; input must be obtained by an authenticated server-side
+// verifier, never from an untrusted manifest. A test carousel is not a pilot post.
+export function evaluatePilot(records,{cropVerified=false,unresolvedIncidents=1,ownerLaunchApproved=false}={}){
+  if(!Array.isArray(records)||cropVerified!==true||unresolvedIncidents!==0||ownerLaunchApproved!==true)return false;
+  const dates=new Set(),ids=new Set(),media=new Set();
+  for(const r of records){
+    if(r?.mode!=="SUPERVISED"||r.kind!=="VERIFIED_SOURCE"||r.state!=="PUBLISHED"||r.review_status!=="APPROVED"||!hex(r.manifest_sha256)||!numeric(r.instagram_media_id)||typeof r.post_id!=="string"||!r.post_id||!/^\d{4}-\d{2}-\d{2}$/.test(r.publish_date))return false;
+    const date=new Date(r.publish_date+"T00:00:00Z");
+    if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==r.publish_date||dates.has(r.publish_date)||ids.has(r.post_id)||media.has(r.instagram_media_id))return false;
+    dates.add(r.publish_date);ids.add(r.post_id);media.add(r.instagram_media_id);
+  }
+  return dates.size>=14;
+}
 // All storage methods must be atomic CAS with durable receipts; mock implementations
 // are used in tests. No production store/transport wiring is enabled yet.
-export async function publishCarousel({mode,enabled,post,date,read,graph,store,igId,verifyApproval,wait=async()=>{},now=Date.now(),issued,expires,loginMode="INSTAGRAM_LOGIN"}){
+export async function publishCarousel({mode,enabled,post,date,read,graph,store,igId,verifyApproval,wait=async()=>{},now=Date.now(),issued,expires,loginMode="INSTAGRAM_LOGIN",verifyPilot}){
   if(mode!=="SUPERVISED"&&mode!=="AUTO"||enabled!==true)return {state:"DRY_RUN"};
   if(!numeric(igId)||post?.state!=="READY"||date!==istDate(now)||!["UNIFIED_LOGIN","INSTAGRAM_LOGIN"].includes(loginMode)||typeof verifyApproval!=="function"||await verifyApproval(post)!==true)return {state:"HOLD"};
+  if(mode==="AUTO"&&(typeof verifyPilot!=="function"||await verifyPilot()!==true))return {state:"HOLD"};
   if(loginMode==="INSTAGRAM_LOGIN"?tokenStatus(now,issued,expires)!=="CURRENT":!await verifyUnifiedHealth(graph,igId))return {state:"HOLD"};
   const r=await read(BASE+"manifest/"+date+".json",65536);
   const m=await validateManifest(r.bytes,post,date);
