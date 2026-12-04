@@ -1,10 +1,10 @@
 # Active update: VERBATIM_URDU (4 December 2026)
 
-Original Arabic/Urdu evidence is unchanged; original commentary remains Roman Urdu. No mandatory Romanization, no monetization, no publishing yet. [Current acceptance report](docs/verbatim-mode-audit.md) supersedes historical status below. Verified source retrieval and QuranEnc CSV transcript notice, Hadith edition sample, D1 and AI connectivity. Phase 6 small held-out semantic screening passed; full-post calibration remains HOLD. Phase 7 writer and independent critic passed live synthetic editorial testing (135 offline tests passed). Phase 8 renderer produced and verified five synthetic 1080x1350 JPEGs; 13 visual tests passed and all 69 Tanzil source codepoints covered by Amiri. Live FLUX background and five synthetic visual previews passed (run 47273597072); production rendering/hosting acceptance remains pending. [Phase 8 report](docs/phase8-setup.md). [Phase 7 technical report](docs/phase7-setup.md) records current scope and remaining launch gates.
+Original Arabic/Urdu evidence is unchanged; original commentary remains Roman Urdu. No mandatory Romanization, no monetization, no publishing yet. [Current acceptance report](docs/verbatim-mode-audit.md) supersedes historical status below. Verified source retrieval and QuranEnc CSV transcript notice, Hadith edition sample, D1 and AI connectivity. Phase 6 small held-out semantic screening passed; full-post calibration remains HOLD. Phase 7 writer and independent critic passed live synthetic editorial testing (135 offline tests passed). Phase 8 renderer produced and verified five synthetic 1080x1350 JPEGs; 13 visual tests passed and all 69 Tanzil source codepoints covered by Amiri. Live FLUX background and five synthetic visual previews passed (run 47273597072); public synthetic HTTPS hosting passed (run 47274234242); real rendering remains pending. Phase 9 scheduled dry-run planning and dated synthetic Pages/D1 test reservation passed (run 47276133198). [Phase 9 report](docs/phase9-setup.md). [Phase 8 report](docs/phase8-setup.md). [Phase 7 technical report](docs/phase7-setup.md) records current scope and remaining launch gates.
 
 # DeenFlow AI
 
-> वर्तमान स्थिति: Phase 8 live FLUX and synthetic renderer verified; Phase 7 live synthetic writer/critic verified. **DRY_RUN** / production publishing disabled. Real religious editorial acceptance, full-post calibration, reviewed relationships and reservation integration pending. यह repository अभी पूर्ण automation application नहीं है।
+> वर्तमान स्थिति: Phase 9 scheduled dry-run planning and live synthetic HTTPS/reservation verified; Phase 8 live FLUX and synthetic renderer verified. **DRY_RUN** / production publishing disabled. Real religious editorial acceptance, full-post calibration, reviewed relationships and reservation integration pending. यह repository अभी पूर्ण automation application नहीं है।
 
 DeenFlow AI एक cloud-based Islamic educational Instagram content system है। लक्ष्य है रोज़ाना पाँच 1080 × 1350 JPEG slides और Roman Urdu caption तैयार करना, verified Qur'an/Hadith evidence के साथ। Laptop बंद रहने पर भी cloud workflow चल सकेगा, जब बाद के phases complete होंगे।
 
@@ -18,7 +18,7 @@ DeenFlow AI एक cloud-based Islamic educational Instagram content system ह�
 - Cloudflare Worker Cron: सुबह 08:00 IST (02:30 UTC) पर approved carousel को official Instagram Login API से publish करना।
 - Tanzil: verbatim Arabic Quran with required attribution. QuranEnc/HadeethEnc and alternatives are candidates subject to edition-specific rights and evidence.
 
-AI connectivity, D1 schema, GitHub Pages और DRY_RUN Worker की live verification सफल है। Content generation, rendering, scheduler और Instagram publishing अभी implemented/deployed नहीं हैं। Free limits और provider terms deployment पर recheck करें; limit या failure पर stop करें, paid upgrade न करें।
+AI connectivity, D1 schema, GitHub Pages और DRY_RUN Worker की live verification सफल है। Synthetic content generation/rendering और daily dry-run planning implemented और tested हैं। Real end-to-end generation, production READY reservations और Instagram publishing अभी enabled नहीं हैं। Free limits और provider terms deployment पर recheck करें; limit या failure पर stop करें, paid upgrade न करें।
 
 ## Permanent content rules (Roman Urdu)
 
