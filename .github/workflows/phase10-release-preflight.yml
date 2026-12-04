@@ -31,6 +31,12 @@ jobs:
         env:
           DEENFLOW_REVIEW_PASSWORD: ${{ secrets.DEENFLOW_REVIEW_PASSWORD }}
         run: python3 scripts/phase10_release_preflight.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: premium-release-review-package
+          path: release-review-encrypted.7z
+          if-no-files-found: error
+          retention-days: 3
       - name: Verify Meta account and quota, GET only
         env:
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
