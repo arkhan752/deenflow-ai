@@ -1,0 +1,43 @@
+name: Phase 9-10 - Source layout and token health
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase9-10-health.yml'
+      - 'scripts/phase9_real_candidate.py'
+  schedule:
+    - cron: '20 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase9-10-health
+  cancel-in-progress: false
+jobs:
+  token_health:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: GET-only account and quota check, no token refresh
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+        run: python3 scripts/phase10_meta_preflight.py
+  private_layout:
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'schedule' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-hosny-amiri fonts-dejavu-core
+          python3 -m pip install -r requirements-render.txt
+          python3 scripts/phase9_real_candidate.py
+# Read-only Meta, private source diagnostics; no publish, no inference, no source artifacts.
