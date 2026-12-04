@@ -11,7 +11,7 @@
     "status": "DRAFT",
     "title": "Sabr aur Shukr",
     "introduction": "Mushkil waqt mein sabr aur namaz ka sahara lein. Nemat mile to Allah ka shukr ada karein.",
-    "understanding": "Ayat mein sabr aur namaz se madad talab karne ki taleem hai. Hadith mein momin ki khushi par shukr aur takleef par sabr ka zikr hai. Dono ka mushtarka pehlu Allah ki taraf ruju karna aur har haal mein behtar rawayya apnana hai.",
+    "understanding": "Allah ki taraf ruju karein: mushkil mein sabr aur namaz, aur nemat par shukr ka ehtimam rakhein.",
     "actions": [
       "Mushkil aaye to sabr karein aur namaz ka ehtimam rakhein.",
       "Kisi nemat par Allah ka shukr ada karein.",
@@ -38,5 +38,9 @@
     "visual": "PENDING",
     "owner": "PENDING"
   },
-  "publishable": false
+  "publishable": false,
+  "visual_summaries": {
+    "quran": "Sabr aur namaz se madad talab karein.",
+    "hadith": "Khushi mein shukr, takleef mein sabr."
+  }
 }
