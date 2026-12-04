@@ -9,7 +9,7 @@ def main():
     expected=os.environ.get("META_IG_USER_ID","").strip()
     if not token or not expected:
         print("META_PREFLIGHT_HOLD: missing "+", ".join(k for k,v in (("META_ACCESS_TOKEN",token),("META_IG_USER_ID",expected)) if not v))
-        return
+        sys.exit(1)
     if not re.fullmatch(r"[0-9]{1,32}",expected):raise ValueError("META_ID_FORMAT")
     version=json.loads((ROOT/"config/publisher_config.json").read_text())["graph_version"]
     if not re.fullmatch(r"v[0-9]{2}\.0",version):raise ValueError("META_VERSION")
