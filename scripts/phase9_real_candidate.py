@@ -49,6 +49,24 @@ def run():
     if any(x not in caption for x in caption_fields):raise SourceError("Caption integrity mismatch")
     print("PHASE9_FLEXIBLE_LAYOUT "+json.dumps({"checks":checks,"exact_source_credit_caption_chars":len(caption),"room_for_450_char_commentary":len(caption)+452<=2200,"source_notice_placement":"CANDIDATE_NOT_APPROVED"},sort_keys=True),flush=True)
 
+    # Try a bounded adaptive layout on a fresh canvas per trial.
+    # Never shorten evidence, reduce below the minimum, or publish a failed trial.
+    def adaptive(fields):
+        from renderer import M,W,H
+        for heights in ((200,230,600),(190,200,640),(160,190,680),(140,180,710),(740,290),(690,340),(620,410)):
+            if len(heights)!=len(fields):continue
+            trial=ImageDraw.Draw(Image.new("RGB",(W,H),"white"));b=[];y=220
+            try:
+                for (label,value,role,maximum,minimum,expected),height in zip(fields,heights):
+                    if value is not None and value!="":
+                        block(trial,value,(M+12,y,W-M-12,y+height),role,maximum,minimum,b,label,direction="rtl",align="right",expected_hash=expected)
+                    y+=height+12
+                if all(x["font_size"]>=24 for x in b):return {"status":"PASS","font_sizes":{x["field"]:x["font_size"] for x in b}}
+            except VisualError:continue
+        return {"status":"HOLD_OVERFLOW_OR_GLYPH"}
+    qfit=adaptive([("arabic",q["arabic"],"arabic",56,42,q["arabic_sha256"]),("urdu",q["urdu"],"urdu",48,36,q["urdu_sha256"]),("footnotes",q["footnotes"],"urdu",36,28,None)])
+    hfit=adaptive([("urdu",h["urdu"],"urdu",50,36,h["urdu_sha256"]),("reference",h["reference"],"urdu",32,24,None)])
+    print("PHASE9_ADAPTIVE_LAYOUT "+json.dumps({"quran":qfit,"hadith":hfit,"scope":"PRIVATE_EVIDENCE_ONLY","credit_placement":"HOLD"},sort_keys=True),flush=True)
     print("PHASE9_CANDIDATE_HOLD: no independent reviewer or production approval; no image or source text persisted")
 if __name__=="__main__":
     try:run()
