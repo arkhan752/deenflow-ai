@@ -60,7 +60,7 @@ def stage_site(query):
         require(rc.returncode==0 and (p/"staged-manifest.json").read_bytes()==canonical(s).encode(),"STAGE_ARCHIVE")
         (p/"staged-manifest.json").unlink()
         require(verify(p,a,q,h,d)==s,"EXACT_RELEASE")
-        m=manifest(s,(p/"caption.txt").read_text(encoding="utf-8"))
+        m=manifest(s,(p/"caption.txt").read_bytes().decode("utf-8"))
         for i in range(1,6):immutable_write(ROOT/"site/media"/DATE/f"slide-{i}.jpg",(p/f"slide-{i}.jpg").read_bytes())
         immutable_write(ROOT/"site/manifest"/(DATE+".json"),canonical(m).encode())
     print("FIRST_PUBLIC_MEDIA_PREPARED: exact approved files only",flush=True)
