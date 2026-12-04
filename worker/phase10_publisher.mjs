@@ -1,0 +1,66 @@
+// Phase 10 publisher candidate. Not imported by live Worker. No default live transport.
+const BASE="https://arkhan752.github.io/deenflow-ai/";
+const hex=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+const numeric=x=>typeof x==="string"&&/^[0-9]{1,32}$/.test(x);
+export function istDate(now){return new Date(now+19800000).toISOString().slice(0,10);}
+export function tokenStatus(now,issued,expires){
+  if(!Number.isFinite(now)||!Number.isFinite(issued)||!Number.isFinite(expires)||issued>now||expires<=issued)return "UNKNOWN";
+  if(now>=expires)return "EXPIRED";
+  if(now-issued>=45*86400000||expires-now<=15*86400000)return "RENEWAL_DUE";
+  return "CURRENT";
+}
+export async function sha256(bytes){return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");}
+export async function validateManifest(bytes,post,date){
+  if(!(bytes instanceof Uint8Array)||bytes.length>65536||!hex(post.manifest_sha256)||await sha256(bytes)!==post.manifest_sha256)throw Error("MANIFEST_HASH");
+  const m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+  if(m.kind!=="VERIFIED_SOURCE"||m.status!=="READY"||m.verification_status!=="PASS"||m.publishable!==true||m.post_date!==date||post.publish_date!==date||m.post_id!==post.post_id||
+     !Array.isArray(m.slides)||m.slides.length!==5||typeof m.caption!=="string"||!m.caption.trim()||m.caption.length>2200||
+     !Array.isArray(m.source_ids)||m.source_ids.length<2||m.source_ids.some(s=>typeof s!=="string"||s.startsWith("FIXTURE")))throw Error("MANIFEST_GATE");
+  for(let i=0;i<5;i++){const s=m.slides[i];if(s.position!==i+1||s.url!==BASE+"media/"+date+"/slide-"+(i+1)+".jpg"||!hex(s.sha256)||JSON.stringify(s.dimensions)!=="[1080,1350]")throw Error("MEDIA_GATE");}
+  return m;
+}
+export async function verifiedMedia(m,read){
+  for(const s of m.slides){const r=await read(s.url,512000);
+    if(r.type!=="image/jpeg"||!(r.bytes instanceof Uint8Array)||r.bytes.length<4||r.bytes.length>512000||r.bytes[0]!==255||r.bytes[1]!==216||await sha256(r.bytes)!==s.sha256)throw Error("MEDIA_HASH");}
+}
+export function makeGraph(env,fetcher){
+  if(typeof fetcher!=="function"||!/^v[0-9]{2}\.0$/.test(env.META_GRAPH_VERSION)||!numeric(env.META_IG_USER_ID)||typeof env.META_ACCESS_TOKEN!=="string"||!env.META_ACCESS_TOKEN)throw Error("META_CONFIG");
+  const base="https://graph.instagram.com/"+env.META_GRAPH_VERSION+"/";
+  return async function graph(method,path,params={}){
+    if(!/^(?:me|[0-9]{1,32})(?:\/(?:media|media_publish|content_publishing_limit))?$/.test(path)||!["GET","POST"].includes(method))throw Error("META_PATH");
+    const data=new URLSearchParams(params);const url=base+path+(method==="GET"?"?"+data:"");
+    const r=await fetcher(url,{method,redirect:"error",headers:{Authorization:"Bearer "+env.META_ACCESS_TOKEN,...(method==="POST"?{"Content-Type":"application/x-www-form-urlencoded"}:{})},...(method==="POST"?{body:data.toString()}:{})});
+    if(!r.ok)throw Error("META_HTTP_"+r.status);
+    const text=await r.text();if(text.length>32768)throw Error("META_RESPONSE_LIMIT");
+    const value=JSON.parse(text);if(value.error)throw Error("META_ERROR");return value;
+  };
+}
+// All storage methods must be atomic CAS with durable receipts; mock implementations
+// are used in tests. No production store/transport wiring is enabled yet.
+export async function publishCarousel({mode,enabled,post,date,read,graph,store,igId,verifyApproval,wait=async()=>{},now=Date.now(),issued,expires}){
+  if(mode!=="SUPERVISED"&&mode!=="AUTO"||enabled!==true)return {state:"DRY_RUN"};
+  if(!numeric(igId)||post?.state!=="READY"||date!==istDate(now)||tokenStatus(now,issued,expires)!=="CURRENT"||typeof verifyApproval!=="function"||await verifyApproval(post)!==true)return {state:"HOLD"};
+  const r=await read(BASE+"manifest/"+date+".json",65536);
+  const m=await validateManifest(r.bytes,post,date);
+  await verifiedMedia(m,read);
+  if(!await store.claim(post.post_id,post.manifest_sha256))return {state:"SKIP_DUPLICATE"};
+  let publishing=false;
+  const create=async params=>{const r=await graph("POST",igId+"/media",params);if(!numeric(r.id))throw Error("CONTAINER_ID");return r.id;};
+  const ready=async id=>{for(let i=0;i<5;i++){const r=await graph("GET",id,{fields:"status_code"});if(r.status_code==="FINISHED")return;if(r.status_code!=="IN_PROGRESS")throw Error("CONTAINER_STATUS");if(i<4)await wait(12000);}throw Error("CONTAINER_TIMEOUT");};
+  try{
+    const children=[];
+    for(const s of m.slides){const id=await create({image_url:s.url,is_carousel_item:"true"});await store.container(post.post_id,"child",id);await ready(id);children.push(id);}
+    if(new Set(children).size!==5)throw Error("DUPLICATE_CHILD");
+    const parent=await create({media_type:"CAROUSEL",children:children.join(","),caption:m.caption});
+    await store.container(post.post_id,"parent",parent);await ready(parent);
+    // Durable intent is recorded BEFORE the one and only media_publish request.
+    await store.publishIntent(post.post_id,parent);publishing=true;
+    const result=await graph("POST",igId+"/media_publish",{creation_id:parent});
+    if(!numeric(result.id))throw Error("PUBLISH_RESPONSE");
+    await store.published(post.post_id,result.id);return {state:"PUBLISHED",media_id:result.id};
+  }catch{
+    // Any ambiguity after intent requires reconciliation, never automatic replay.
+    await store.failure(post.post_id,publishing?"PUBLISH_UNCERTAIN":"FAILED");
+    return {state:publishing?"PUBLISH_UNCERTAIN":"FAILED"};
+  }
+}
