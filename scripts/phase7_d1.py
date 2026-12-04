@@ -14,12 +14,12 @@ import draft_store as store
 
 def migrate(query):
     existing=objects(query(SQL_OBJECTS))
-    before=expected_objects();after=expected_objects(True)
-    if any(existing.get(k)!=v for k,v in before.items()) or any(after.get(k)!=v for k,v in existing.items()):
+    before=expected_objects();after=expected_objects(True);daily=expected_objects(True,True)
+    if any(existing.get(k)!=v for k,v in before.items()) or any(daily.get(k)!=v for k,v in existing.items()):
         raise SmokeError("Existing schema differs from verified migrations")
     for stmt in statements(ROOT/"db/migrations/0003_editorial.sql"):
         query(stmt)
-    if objects(query(SQL_OBJECTS))!=after:raise SmokeError("Editorial schema readback mismatch")
+    if objects(query(SQL_OBJECTS)) not in (after,daily):raise SmokeError("Editorial schema readback mismatch")
     print("PHASE7_D1_SCHEMA_PASS: draft and relationship tables, triggers verified",flush=True)
 
 def seed_alias(query):
