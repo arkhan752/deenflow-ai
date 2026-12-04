@@ -1,0 +1,43 @@
+name: Phase 9 - Retain verified test archive
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/phase9-archive.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase2-foundation
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: ${{ github.ref == 'refs/heads/main' && github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Retain exact already-public nonreligious test assets
+        run: |
+          python3 scripts/phase9_archive.py
+          git add -- site/phase8-preview site/test/media/2026-12-05 site/test/manifest/2026-12-05.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=deenflow-archive -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "archive: retain verified Phase 9 synthetic preview"
+            git push origin HEAD:main
+          fi
+          python3 scripts/phase9_archive.py verify
+          echo "PHASE9_GIT_ARCHIVE_PASS: retained on main"
+  verify:
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - run: python3 scripts/phase9_archive.py verify
+# Existing public preview only. No source text, AI, Meta calls or redeployment.
