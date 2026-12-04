@@ -17,5 +17,5 @@
   "require_owner_launch": true,
   "min_supervised_posts": 14,
   "live_transport_enabled": false,
-  "cron_deployed": false
+  "cron_deployed": true
 }
