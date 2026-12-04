@@ -1,0 +1,14 @@
+{
+  "status": "CANDIDATE_ONLY",
+  "topic_id": "ibadat-06",
+  "quran_reference": "2:153",
+  "hadith_provider_record": "3298",
+  "collection_reference": "Sahih Muslim 2999",
+  "relationship_kind": "THEMATIC",
+  "evidence_links": [
+    "https://quran.com/en/al-baqarah/153/tafsirs",
+    "https://hadeethenc.com/en/browse/hadith/3298",
+    "https://sunnah.com/muslim:2999"
+  ],
+  "note": "Ibn Kathir's commentary on 2:153 discusses gratitude in prosperity and patience in hardship using this narration; not a claim that this hadith was revealed for the verse. Requires independent review, exact current source evidence and conditional reuse compliance. No source quotations, approval or READY record."
+}
