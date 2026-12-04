@@ -1,0 +1,44 @@
+name: Phase 9 - Encrypted reviewer package
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_private_review:
+        description: Generate one encrypted review package only; no publication
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: phase9-private-review-bundle
+  cancel-in-progress: false
+jobs:
+  package:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm_private_review }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-hosny-amiri fonts-dejavu-core p7zip-full
+          python3 -m pip install -r requirements-render.txt
+      - name: Create encrypted review package
+        env:
+          CONFIRM_PRIVATE_REVIEW: 'true'
+          FREE_PLAN_CONFIRMED: 'true'
+          DEENFLOW_REVIEW_PASSWORD: ${{ secrets.DEENFLOW_REVIEW_PASSWORD }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase9_review_bundle.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-review-package
+          path: review-encrypted.7z
+          if-no-files-found: error
+          retention-days: 3
+# Only encrypted output is uploaded. Never put passwords or plaintext in this public repository.
