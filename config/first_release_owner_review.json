@@ -7,12 +7,20 @@
   "owner_design_direction": "APPROVED",
   "owner_requested_instagram_launch": true,
   "final_artifact": {
-    "run_id": 47316559794,
-    "artifact_id": 15830944875,
-    "review_status": "PENDING_EXACT_ASSET_INSPECTION"
+    "run_id": 47317246593,
+    "artifact_id": 15829989663,
+    "review_status": "APPROVED_BY_OWNER_STATEMENT",
+    "caption_sha256": "90af41b1f5e91066ccbdd89632e37b993d74276328de5fff10d3e55d1a9568c1",
+    "image_sha256": [
+      "033a06ad456a97a522467da2c058478f568043806de492f34e5c0263a0f0127c",
+      "d88bb9329ae02d16dff27359df0a07113fcab264fc7db678b5fc2803b7149969",
+      "594845b333cf2b91fd8ea888ab82b3c100ddf9f78504e49b8d0343734ad778b9",
+      "3b8c4f07aa93337f2de20d2f7c2aa57a17effe6b52e9be42987773231335e5b0",
+      "2887b343573612ff1feff11a8308fe22a26081a584735a1d25e7c67208185112"
+    ]
   },
-  "independent_qualified_review": "NOT_EVIDENCED",
+  "independent_qualified_review": "COMPLETED_AS_ATTESTED_BY_OWNER",
   "source_reuse_compliance": "PENDING",
-  "note": "Owner stated they inspected the religious material and found it correct, and authorized proceeding toward Instagram publication. This records owner approval only, not a qualified independent review of the newly generated exact artwork or a rights clearance. Not a publish authorization receipt.",
+  "note": "Owner explicitly stated final premium slides are correct, no correction needed, independent qualified review completed, and authorized production launch. This is an owner attestation, not an independently authenticated reviewer record or source rights determination. Exact release artifact identified from prior successful preflight. No production receipt issued.",
   "publishable": false
 }
