@@ -33,3 +33,26 @@ test("Unified Login transport uses fixed Facebook Graph host and rejects arbitra
  assert.equal(seen.opts.redirect,"error");
  assert.throws(()=>makeGraph({...env,META_LOGIN_MODE:"https://example.invalid"},async()=>{}),/META_LOGIN_MODE/);
 });
+
+test("Unified token with no expiry uses live account and quota validation",async()=>{
+ const {input,events}=await setup();const g=input.graph;
+ input.graph=async(method,path,params)=>{
+   if(method==="GET"&&path==="123")return {id:"123",username:"fixture"};
+   if(method==="GET"&&path==="123/content_publishing_limit")return {data:[{quota_usage:0,config:{quota_total:100}}]};
+   return g(method,path,params);
+ };
+ assert.equal((await publishCarousel({...input,loginMode:"UNIFIED_LOGIN",issued:undefined,expires:undefined})).state,"PUBLISHED");
+ assert.equal(events.filter(x=>x==="POST 123/media_publish").length,1);
+});
+test("Unified revoked, wrong account and exhausted quota fail before claim",async()=>{
+ for(const mode of ["revoked","wrong","exhausted","unknown"]){
+  const {input,events}=await setup();
+  input.graph=async(method,path)=>{
+   if(mode==="revoked")throw Error("META_HTTP_401");
+   if(path==="123")return {id:mode==="wrong"?"999":"123",username:"fixture"};
+   return {data:[{quota_usage:100,config:mode==="unknown"?{}:{quota_total:100}}]};
+  };
+  assert.equal((await publishCarousel({...input,loginMode:"UNIFIED_LOGIN"})).state,"HOLD");
+  assert.deepEqual(events,[]);
+ }
+});
