@@ -25,7 +25,10 @@ export async function verifiedMedia(m,read){
 }
 export function makeGraph(env,fetcher){
   if(typeof fetcher!=="function"||!/^v[0-9]{2}\.0$/.test(env.META_GRAPH_VERSION)||!numeric(env.META_IG_USER_ID)||typeof env.META_ACCESS_TOKEN!=="string"||!env.META_ACCESS_TOKEN)throw Error("META_CONFIG");
-  const base="https://graph.instagram.com/"+env.META_GRAPH_VERSION+"/";
+  const mode=env.META_LOGIN_MODE??"INSTAGRAM_LOGIN";
+  const hosts=Object.freeze({UNIFIED_LOGIN:"https://graph.facebook.com",INSTAGRAM_LOGIN:"https://graph.instagram.com"});
+  if(!Object.hasOwn(hosts,mode))throw Error("META_LOGIN_MODE");
+  const base=hosts[mode]+"/"+env.META_GRAPH_VERSION+"/";
   return async function graph(method,path,params={}){
     if(!/^(?:me|[0-9]{1,32})(?:\/(?:media|media_publish|content_publishing_limit))?$/.test(path)||!["GET","POST"].includes(method))throw Error("META_PATH");
     const data=new URLSearchParams(params);const url=base+path+(method==="GET"?"?"+data:"");
