@@ -1,0 +1,89 @@
+name: Phase 9 - Daily generation orchestration
+on:
+  schedule:
+    - cron: '17 13 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase9-daily.yml'
+  workflow_dispatch:
+    inputs:
+      synthetic_https_test:
+        description: Run the isolated synthetic date-wise Pages and D1 reservation test
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: phase2-foundation
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and run Phase 3-7 and 9 regression tests
+        run: |
+          python3 -m py_compile scripts/phase9_daily.py
+          python3 -m unittest discover -s tests -p 'test_phase[3-7]_*.py' -v
+          python3 -m unittest discover -s tests -p 'test_verbatim_source.py' -v
+          python3 -m unittest discover -s tests -p 'test_phase9_*.py' -v
+          node --test tests/test_phase3_worker.mjs
+  plan:
+    needs: offline
+    if: ${{ github.ref == 'refs/heads/main' && github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    outputs:
+      target_date: ${{ steps.plan.outputs.target_date }}
+      state: ${{ steps.plan.outputs.state }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify Worker auth, D1, topic and reference history and save daily HOLD audit
+        id: plan
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          INTERNAL_APP_SECRET: ${{ secrets.INTERNAL_APP_SECRET }}
+          WORKER_URL: ${{ secrets.WORKER_URL }}
+        run: python3 scripts/phase9_daily.py plan
+  preview:
+    needs: plan
+    if: ${{ needs.plan.outputs.state == 'HOLD' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.synthetic_https_test)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Stage only previously inspected synthetic images and dated manifest
+        env:
+          TARGET_DATE: ${{ needs.plan.outputs.target_date }}
+        run: python3 scripts/phase9_daily.py stage --date "$TARGET_DATE"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Verify all public media bytes, then atomically lock synthetic date
+        env:
+          TARGET_DATE: ${{ needs.plan.outputs.target_date }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase9_daily.py verify --date "$TARGET_DATE"
+# Schedule is planning-only until verified production prerequisites are met.
+# No automatic AI, real scripture rendering, production reservations or Instagram calls.
