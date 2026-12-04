@@ -41,6 +41,16 @@ class RendererTests(unittest.TestCase):
             self.assertEqual(block["text"],record[key])
             self.assertEqual(block["source_sha256"],record[key+"_sha256"])
             self.assertEqual(block["direction"],"rtl")
+    def test_complete_hadith_reference_and_grade(self):
+        data=json.loads((self.out/"test-input.json").read_text())
+        h=data["evidence"]["hadith"]
+        blocks={b["field"]:b for b in self.manifest["slides"][2]["blocks"]}
+        for key in ("reference","grade","attribution","id","version","source_url","source_notice"):
+            b=blocks["credit_"+key]
+            self.assertEqual(b["source_value"],h[key])
+            self.assertEqual(b["source_value_sha256"],r.sha(h[key].encode()))
+        m=copy.deepcopy(self.manifest);m["slides"][2]["blocks"]=[b for b in m["slides"][2]["blocks"] if b["field"]!="credit_grade"]
+        with self.assertRaisesRegex(r.VisualError,"evidence block missing"):r.validate(self.out,m)
     def test_manifest_tamper(self):
         m=copy.deepcopy(self.manifest)
         m["slides"][1]["blocks"][0]["text"]+="x"
