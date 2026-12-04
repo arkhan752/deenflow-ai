@@ -11,13 +11,22 @@
     "instagram_basic",
     "instagram_content_publish"
   ],
-  "token_renewal_day": 45,
-  "token_expiry_days_expected": 60,
+  "token_renewal_day": null,
+  "token_expiry_days_expected": null,
   "require_trusted_manifest": true,
   "require_owner_launch": true,
   "min_supervised_posts": 14,
   "live_transport_enabled": false,
   "cron_deployed": true,
   "login_mode": "UNIFIED_LOGIN",
-  "token_lifecycle_note": "System User token may have no scheduled expiry but can be revoked; legacy 45/60-day policy not evidence of validity. Live publishing stays disabled pending trusted token health integration."
+  "token_lifecycle_note": "Unified Login: no assumed expiry; fresh account and quota check before each publish; revoke/rotate on exposure or invalidation. Dry-run Worker does not carry Meta secrets.",
+  "token_policy": {
+    "type": "SYSTEM_USER",
+    "scheduled_expiry": "VERIFY_FROM_PROVIDER",
+    "automatic_refresh": false,
+    "require_live_account_and_quota_before_each_publish": true,
+    "on_auth_failure": "HOLD_AND_ALERT",
+    "rotate_on_exposure": true,
+    "legacy_45_60_day_rule_applies_only_to_instagram_user_tokens": true
+  }
 }
