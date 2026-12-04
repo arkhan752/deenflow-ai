@@ -16,8 +16,9 @@ class LiveBudget(unittest.TestCase):
         now=dt.datetime.now(dt.timezone.utc)
         row={"checked_at":now,"utc_day":now.date().isoformat(),"measured_neurons":173}
         with patch.dict(os.environ,{"FREE_PLAN_CONFIRMED":"true"}):
-            self.assertEqual(snapshot(lambda:row)["remaining_neurons"],4827)
-            self.assertEqual(snapshot(lambda:{**row,"measured_neurons":6000})["remaining_neurons"],0)
+            self.assertEqual(snapshot(lambda:row)["remaining_neurons"],7327)
+            self.assertEqual(snapshot(lambda:{**row,"measured_neurons":6000})["remaining_neurons"],1500)
+            self.assertEqual(snapshot(lambda:{**row,"measured_neurons":7500})["remaining_neurons"],0)
             with self.assertRaises(SmokeError):snapshot(lambda:{**row,"checked_at":now-dt.timedelta(minutes=2)})
         with patch.dict(os.environ,{"FREE_PLAN_CONFIRMED":"false"}):
             with self.assertRaises(SmokeError):snapshot(lambda:row)
