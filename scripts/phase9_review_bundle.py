@@ -45,7 +45,7 @@ def main():
     date=dt.datetime.now(dt.timezone(dt.timedelta(hours=5,minutes=30))).date().isoformat()
     db_token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(db_token)
     query=lambda sql,params=None:remote(db,db_token,sql,params)
-    key="PRIVATE-REVIEW-"+date
+    key="PRIVATE-REVIEW-PREMIUM-V1-"+date
     receipt=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?, 'PHASE9_REVIEW_BUNDLE','STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE9_REVIEW_BUNDLE') RETURNING run_id",[key,date,key])
     if receipt!=[{"run_id":key}]:raise SmokeError("REVIEW_ALREADY_ATTEMPTED")
     print("REVIEW_DURABLE_ADMISSION_PASS",flush=True)
