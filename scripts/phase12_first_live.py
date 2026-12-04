@@ -99,9 +99,10 @@ def reserve(query,db,token):
     require(isinstance(result,list) and len(result)==len(b) and all(r.get("success") is True for r in result),"RESERVATION_UNCONFIRMED")
     require(one(query,"SELECT p.state,p.manifest_sha256 FROM posts p JOIN reservations r ON p.post_id=r.post_id AND p.publish_date=r.publish_date WHERE p.post_id=?",[POST])=={"state":"READY","manifest_sha256":digest},"RESERVATION_READBACK")
     print("FIRST_SUPERVISED_RESERVATION_PASS "+POST,flush=True)
-def issue(query):
+def issue(query, rehearsal=False):
     now=dt.datetime.now(ZoneInfo("Asia/Kolkata"))
-    require(now.date().isoformat()==DATE and now.hour>=8,"RELEASE_WINDOW")
+    if rehearsal:require(now.date().isoformat()<DATE,"REHEARSAL_WINDOW")
+    else:require(now.date().isoformat()==DATE and now.hour>=8,"RELEASE_WINDOW")
     digest,m,s,e=public(query)
     post=one(query,"SELECT p.post_id,p.state,p.publish_date,p.manifest_sha256 FROM posts p JOIN reservations r ON p.post_id=r.post_id AND p.publish_date=r.publish_date WHERE p.post_id=?",[POST])
     require(post=={"post_id":POST,"state":"READY","publish_date":DATE,"manifest_sha256":digest},"NOT_READY")
@@ -109,16 +110,16 @@ def issue(query):
     require(reserve_audit["manifest_sha256"]==digest and reserve_audit["stage_sha256"]==STAGE,"RESERVATION_AUDIT")
     require(one(query,"SELECT COUNT(*) AS n FROM posts")["n"]==1,"HISTORY_CHANGED")
     require(one(query,"SELECT COUNT(*) AS n FROM verification_logs WHERE post_id=? AND outcome='PASS' AND gate LIKE 'first_%'",[POST])["n"]==8,"GATES")
-    candidate={"kind":"VERIFIED_SOURCE","status":"READY","scope":"FIRST_SUPERVISED_ONLY","post_id":POST,"publish_date":DATE,"manifest_sha256":digest,"stage_sha256":STAGE,"editorial_report_sha256":CFG["editorial_report_sha256"]}
+    candidate={"kind":"VERIFIED_SOURCE","status":"READY","scope":"FIRST_SUPERVISED_REHEARSAL_ONLY" if rehearsal else "FIRST_SUPERVISED_ONLY","post_id":POST,"publish_date":DATE,"manifest_sha256":digest,"stage_sha256":STAGE,"editorial_report_sha256":CFG["editorial_report_sha256"]}
     key=hmac.new(secret("INTERNAL_APP_SECRET").encode(),b"DEENFLOW_FIRST_SUPERVISED_V1",hashlib.sha256).hexdigest()
     issued=int(now.timestamp()*1000);expires=issued+900000
     pd=sha(canonical(candidate).encode())
     sig=hmac.new(key.encode(),f"DEENFLOW_READY_V1\n{pd}\n{issued}\n{expires}".encode(),hashlib.sha256).hexdigest()
     receipt={"version":1,"purpose":"DEENFLOW_READY","payload_sha256":pd,"issued_at":issued,"expires_at":expires,"signature":sig}
-    out=Path(os.environ["RUNNER_TEMP"])/"first-ready-receipt.json"
+    out=Path(os.environ["RUNNER_TEMP"])/("first-rehearsal-receipt.json" if rehearsal else "first-ready-receipt.json")
     fd=os.open(out,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
     with os.fdopen(fd,"w") as f:f.write(canonical({"candidate":candidate,"receipt":receipt}))
-    print("FIRST_SCOPED_SIGNED_RECEIPT_PASS "+pd,flush=True)
+    print(("FIRST_REHEARSAL_RECEIPT_ISSUED " if rehearsal else "FIRST_SCOPED_SIGNED_RECEIPT_PASS ")+pd,flush=True)
 def main():
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token)
     query=lambda sql,params=None:remote(db,token,sql,params)
@@ -126,6 +127,7 @@ def main():
     if mode=="stage":stage_site(query)
     elif mode=="reserve":reserve(query,db,token)
     elif mode=="issue":issue(query)
+    elif mode=="rehearse":issue(query,rehearsal=True)
     else:raise SmokeError("INVALID_MODE")
 if __name__=="__main__":
     try:main()
