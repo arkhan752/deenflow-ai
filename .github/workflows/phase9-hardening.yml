@@ -1,0 +1,54 @@
+name: Phase 9 - Production gate hardening
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase9-hardening.yml'
+      - 'scripts/phase9_budget.py'
+      - 'scripts/phase9_archive.py'
+      - 'worker/phase9_reservation.mjs'
+      - 'tests/test_phase9_hardening.py'
+      - 'tests/test_phase9_reservation.mjs'
+  workflow_dispatch:
+    inputs:
+      source_recheck:
+        description: Recheck independent official source records without AI or publication
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run existing and new regression tests
+        run: |
+          python3 -m unittest discover -s tests -p 'test_phase[3-7]_*.py' -v
+          python3 -m unittest discover -s tests -p 'test_verbatim_source.py' -v
+          python3 -m unittest discover -s tests -p 'test_phase9_*.py' -v
+          node --test tests/test_phase3_worker.mjs tests/test_phase9_reservation.mjs
+          python3 scripts/phase9_archive.py verify
+  source:
+    if: ${{ github.event_name == 'push' || inputs.source_recheck }}
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [quran, hadith]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify current pinned provider record independently
+        env:
+          SOURCE_KIND: ${{ matrix.kind }}
+        run: python3 scripts/phase9_source_preflight.py "$SOURCE_KIND"
+# No AI calls, production writes or deployed Worker replacement.
