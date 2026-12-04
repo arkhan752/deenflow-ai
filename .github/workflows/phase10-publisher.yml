@@ -70,3 +70,5 @@ jobs:
       - name: Privately test real Sabr candidate source and layout
         run: python3 scripts/phase9_real_candidate.py
 # No real Meta POST, new AI calls, publication or deployed Worker replacement.
+
+# Private flexible source layout retest; no model or Meta POST.
