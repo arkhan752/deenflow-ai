@@ -91,7 +91,7 @@ def local_background():
         inset=35+i*20
         d.rounded_rectangle((inset,180+inset,W-inset,H-inset),radius=300,outline=(80+i*5,109+i*4,79+i*4),width=2)
     return im
-def base(bg,n):
+def base(bg,n,*,review_preview=False):
     im=ImageOps.fit(bg,(W,H),method=Image.Resampling.LANCZOS)
     if n==1:
         # Keep the subject visible; use a continuous contrast gradient rather than
@@ -108,13 +108,18 @@ def base(bg,n):
     blocks=[]
     block(d,"DeenFlow AI",(M,76,760,128),"bold",34,28,blocks,"brand",fill=CREAM)
     block(d,f"{n:02d} / 05",(815,76,W-M,128),"latin",30,24,blocks,"number",fill=CREAM,align="right")
-    block(d,"Sirf azmaishi namoona",(M,1210,650,1276),"latin",28,24,blocks,"test_label",fill=CREAM)
+    if review_preview:
+        block(d,"Deeni taleem",(M,1210,650,1276),"latin",28,24,blocks,"footer",fill=CREAM)
+    else:
+        block(d,"Sirf azmaishi namoona",(M,1210,650,1276),"latin",28,24,blocks,"test_label",fill=CREAM)
     if n<5:
         block(d,"Agli slide dekhein",(660,1210,W-M,1276),"bold",28,24,blocks,"swipe",fill=CREAM,align="right")
     else:block(d,"Aaj se amal karein",(660,1210,W-M,1276),"bold",28,24,blocks,"closing",fill=CREAM,align="right")
     return im,d,blocks
-def draw_slide(bg,slide):
-    n=slide["position"];im,d,b=base(bg,n)
+def draw_slide(bg,slide,*,review_preview=False):
+    n=slide["position"]
+    if review_preview and n not in (1,4,5):raise VisualError("Review evidence requires separate exact renderer")
+    im,d,b=base(bg,n,review_preview=review_preview)
     def txt(text,box,role,maximum,minimum,field,**kwargs):block(d,text,box,role,maximum,minimum,b,field,**kwargs)
     def heading(text):txt(text,(112,166,968,212),"bold",32,28,"heading",fill=MUTED)
     def evidence(text,box,role,maximum,minimum,field,record,key):
@@ -152,7 +157,8 @@ def draw_slide(bg,slide):
         credits(r,800,with_grade=True)
     elif n==4:
         heading("Mushtarka samajh")
-        for x,label in ((125,"Pehli misaal"),(610,"Doosri misaal")):
+        labels=((125,"Quran"),(610,"Hadith")) if review_preview else ((125,"Pehli misaal"),(610,"Doosri misaal"))
+        for x,label in labels:
             d.rounded_rectangle((x,275,x+345,395),radius=22,fill="#dce7d8")
             txt(label,(x+12,307,x+333,376),"bold",32,28,"diagram_"+label,align="center")
         d.line((470,335,610,335),fill=GOLD,width=5);d.ellipse((528,323,552,347),fill=GOLD)
