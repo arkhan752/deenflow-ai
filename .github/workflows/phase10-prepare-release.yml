@@ -1,0 +1,45 @@
+name: Phase 10 - Prepare approved first release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase10-prepare-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: first-release-stage
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47317246593
+          name: premium-release-review-package
+          path: release_input
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends p7zip-full fonts-hosny-amiri fonts-dejavu-core
+          python3 -m pip install -r requirements-render.txt
+      - name: Verify approved assets and persist private stage audit
+        env:
+          DEENFLOW_REVIEW_PASSWORD: ${{ secrets.DEENFLOW_REVIEW_PASSWORD }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase10_prepare_release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: first-release-staged
+          path: first-release-staged.7z
+          retention-days: 14
+          if-no-files-found: error
+# No public hosting, AI call, production reservation or publication.
