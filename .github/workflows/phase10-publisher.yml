@@ -1,0 +1,55 @@
+name: Phase 10 - Publisher verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase10-publisher.yml'
+      - 'worker/phase10_publisher.mjs'
+      - 'tests/test_phase10_publisher.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python3 -m py_compile scripts/phase10_meta_preflight.py
+          python3 -m unittest discover -s tests -p 'test_phase[3-7]_*.py' -v
+          python3 -m unittest discover -s tests -p 'test_verbatim_source.py' -v
+          python3 -m unittest discover -s tests -p 'test_phase9_*.py' -v
+          node --test tests/test_phase3_worker.mjs tests/test_phase9_reservation.mjs tests/test_phase10_publisher.mjs
+          python3 scripts/phase9_archive.py verify
+  meta_readonly:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect configured Meta account and publishing limit using GET only
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+        run: python3 scripts/phase10_meta_preflight.py
+  readiness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read actual Phase 9 production readiness
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase9_readiness.py
+# No real Meta POST, new AI calls, publication or deployed Worker replacement.
