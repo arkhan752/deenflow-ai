@@ -15,8 +15,14 @@ import background
 from PIL import Image
 from phase9_private_carousel import build as render_candidate,make_caption
 from verbatim_source import quran,hadith
+def validate_password(password):
+    if not isinstance(password,str) or not password:raise SmokeError("REVIEW_PASSWORD_MISSING")
+    if not 32<=len(password)<=128:raise SmokeError("REVIEW_PASSWORD_LENGTH")
+    if not all(33<=ord(ch)<=126 for ch in password):raise SmokeError("REVIEW_PASSWORD_CHARACTERS")
+    if len(set(password))<12:raise SmokeError("REVIEW_PASSWORD_DIVERSITY")
+    return password
 def encrypt(directory,destination,password):
-    if not re.fullmatch(r"[A-Za-z0-9_-]{32,128}",password):raise SmokeError("REVIEW_PASSWORD_FORMAT")
+    validate_password(password)
     destination=Path(destination).resolve()
     if destination.exists():raise SmokeError("REVIEW_OUTPUT_EXISTS")
     for args in (["7z","a","-t7z","-mhe=on","-p"+password,str(destination),"."] ,["7z","t","-p"+password,str(destination)]):
@@ -24,22 +30,25 @@ def encrypt(directory,destination,password):
         if result.returncode:raise SmokeError("REVIEW_ENCRYPTION_FAILED")
     if not destination.is_file():raise SmokeError("REVIEW_ARCHIVE_MISSING")
 def main():
-    pw=secret("DEENFLOW_REVIEW_PASSWORD")
-    if not re.fullmatch(r"[A-Za-z0-9_-]{32,128}",pw):raise SmokeError("REVIEW_PASSWORD_FORMAT")
+    pw=validate_password(os.environ.get("DEENFLOW_REVIEW_PASSWORD",""))
+    print("REVIEW_PASSWORD_PREFLIGHT_PASS",flush=True)
     if os.environ.get("CONFIRM_PRIVATE_REVIEW")!="true" or os.environ.get("FREE_PLAN_CONFIRMED")!="true":raise SmokeError("OWNER_CONFIRMATION_REQUIRED")
     c=json.loads((ROOT/"config/automation_config.json").read_text())
     if c["mode"]!="DRY_RUN" or c["production_publishing_enabled"]:raise SmokeError("DRY_RUN_REQUIRED")
     dest=ROOT/"review-encrypted.7z"
     if dest.exists():raise SmokeError("REVIEW_OUTPUT_EXISTS")
     q,h=quran(2,153),hadith("3298")
+    print("REVIEW_SOURCE_PREFLIGHT_PASS",flush=True)
     draft=json.loads((ROOT/"config/phase12_first_review_draft.json").read_text())
     if snapshot()["remaining_neurons"]<1500:raise SmokeError("INSUFFICIENT_HEADROOM")
+    print("REVIEW_BUDGET_PREFLIGHT_PASS",flush=True)
     date=dt.datetime.now(dt.timezone(dt.timedelta(hours=5,minutes=30))).date().isoformat()
     db_token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(db_token)
     query=lambda sql,params=None:remote(db,db_token,sql,params)
     key="PRIVATE-REVIEW-"+date
     receipt=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?, 'PHASE9_REVIEW_BUNDLE','STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE9_REVIEW_BUNDLE') RETURNING run_id",[key,date,key])
     if receipt!=[{"run_id":key}]:raise SmokeError("REVIEW_ALREADY_ATTEMPTED")
+    print("REVIEW_DURABLE_ADMISSION_PASS",flush=True)
     with tempfile.TemporaryDirectory() as t:
         path=Path(t);private=path/"review";private.mkdir(mode=0o700)
         bgpath=path/"background"
@@ -54,4 +63,7 @@ def main():
     print("ENCRYPTED_REVIEW_BUNDLE_PASS: five slides, caption, hashes; no approval or publication")
 if __name__=="__main__":
     try:main()
-    except Exception:sys.exit("ENCRYPTED_REVIEW_BUNDLE_HOLD: no automatic retry")
+    except SmokeError as e:
+        safe={"REVIEW_PASSWORD_MISSING","REVIEW_PASSWORD_LENGTH","REVIEW_PASSWORD_CHARACTERS","REVIEW_PASSWORD_DIVERSITY","REVIEW_OUTPUT_EXISTS","REVIEW_ENCRYPTION_FAILED","REVIEW_ARCHIVE_MISSING","OWNER_CONFIRMATION_REQUIRED","DRY_RUN_REQUIRED","INSUFFICIENT_HEADROOM","REVIEW_ALREADY_ATTEMPTED"}
+        sys.exit(str(e) if str(e) in safe else "ENCRYPTED_REVIEW_BUNDLE_HOLD: inspect last safe stage")
+    except Exception:sys.exit("ENCRYPTED_REVIEW_BUNDLE_HOLD: inspect last safe stage")
