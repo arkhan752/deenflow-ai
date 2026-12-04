@@ -24,7 +24,9 @@
     "latin": "DejaVuSans.ttf",
     "bold": "DejaVuSans-Bold.ttf",
     "arabic": "Amiri-Regular.ttf",
-    "urdu": "Amiri-Regular.ttf"
+    "urdu": "Amiri-Regular.ttf",
+    "serif": "DejaVuSerif.ttf",
+    "serif_bold": "DejaVuSerif-Bold.ttf"
   },
   "margins_px": 72,
   "minimum_sizes": {
@@ -36,5 +38,21 @@
   "require_source_hashes": true,
   "require_rtl": true,
   "allow_real_source_rendering": false,
-  "require_public_https_phase9": true
+  "require_public_https_phase9": true,
+  "premium_review": {
+    "profile": "premium_emerald_gold_v1",
+    "palette": {
+      "emerald": "#092E25",
+      "gold": "#D9B76C",
+      "ivory": "#FFF3D9"
+    },
+    "brand": "DeenFlow AI",
+    "header": "wordmark_without_banner",
+    "background": "topic_specific_cinematic",
+    "evidence": "VERBATIM_URDU_FULL",
+    "summary": "SEPARATE_EDITORIAL_NOT_QUOTE",
+    "diagram": "TWO_INPUTS_TO_SHARED_TAKEAWAY",
+    "quality": "JPEG_1080x1350",
+    "publishable": false
+  }
 }
