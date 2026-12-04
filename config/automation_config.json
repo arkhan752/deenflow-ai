@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "mode": "DRY_RUN",
+  "generation_cron_utc": "17 13 * * *",
+  "timezone": "Asia/Kolkata",
+  "worker_url": "https://deenflow-phase3.arkhan752a.workers.dev",
+  "pages_base": "https://arkhan752.github.io/deenflow-ai/",
+  "automatic_ai_enabled": false,
+  "production_reservation_enabled": false,
+  "production_publishing_enabled": false,
+  "synthetic_media_prefix": "test/media",
+  "synthetic_manifest_prefix": "test/manifest",
+  "required_production_gates": [
+    "current_source_notices",
+    "reviewed_relationship",
+    "real_source_editorial",
+    "full_post_semantic_calibration",
+    "real_source_rendering",
+    "authenticated_visual_review",
+    "durable_ai_budget",
+    "atomic_production_reservation",
+    "owner_launch_approval"
+  ],
+  "note": "Scheduled runs audit history and plan only; manual synthetic fixture hosting uses separately reviewed Phase 8 artifact. No false READY."
+}
