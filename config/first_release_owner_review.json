@@ -20,7 +20,19 @@
     ]
   },
   "independent_qualified_review": "COMPLETED_AS_ATTESTED_BY_OWNER",
-  "source_reuse_compliance": "PENDING",
-  "note": "Owner explicitly stated final premium slides are correct, no correction needed, independent qualified review completed, and authorized production launch. This is an owner attestation, not an independently authenticated reviewer record or source rights determination. Exact release artifact identified from prior successful preflight. No production receipt issued.",
-  "publishable": false
+  "source_reuse_compliance": "VERIFIED_AS_ATTESTED_BY_OWNER",
+  "note": "Owner attested final slides, qualified religious review, and source terms compliance; authorized publication. Public provider conditions allow conditional republication. Owner attestation does not create a provider-specific permission reply, certify cloud AI processing rights, or issue a READY receipt.",
+  "publishable": false,
+  "source_terms_review": {
+    "scope": "Exact premium release artifact 15829989663; noncommercial educational Instagram carousel; unmodified evidence and source notices",
+    "date": "2026-12-04",
+    "terms_urls": [
+      "https://tanzil.net/docs/Text_License",
+      "https://quranenc.com/en/home/about/conditions",
+      "https://hadeethenc.com/en"
+    ],
+    "owner_statement": "Owner confirmed Step 2 completed, terms and conditions verified, and work complies.",
+    "provider_terms": "Conditional verbatim republication; preserve publisher/source/version/transcript, current edition, feedback conditions and no inappropriate advertisements.",
+    "separate_provider_permission_received": false
+  }
 }
