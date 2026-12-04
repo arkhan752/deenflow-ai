@@ -117,18 +117,19 @@ def manifest(date,review):
 def stage(date,site):
     c=config();review=json.loads((ROOT/"config/phase8_preview_review.json").read_text());m=manifest(date,review)
     site=Path(site);shutil.copytree(ROOT/"site",site)
-    preview=site/"phase8-preview";preview.mkdir()
-    media=site/"test/media"/date;media.mkdir(parents=True)
+    preview=site/"phase8-preview";preview.mkdir(exist_ok=True)
+    media=site/"test/media"/date;media.mkdir(parents=True,exist_ok=True)
     # Preserve the existing verified synthetic preview during full-site deployment.
     index,kind=get(c["pages_base"]+"phase8-preview/",65536)
     if b"PHASE8_SYNTHETIC_PREVIEW_ONLY" not in index:raise SmokeError("Existing preview marker missing")
-    (preview/"index.html").write_bytes(index)
+    from phase9_archive import immutable_write
+    immutable_write(preview/"index.html",index)
     for row in m["slides"]:
         name="slide-"+str(row["position"])+".jpg"
         raw,kind=get(c["pages_base"]+"phase8-preview/"+name,512000)
         if kind!="image/jpeg" or sha(raw)!=row["sha256"]:raise SmokeError("Inspected preview image changed")
-        (preview/name).write_bytes(raw);(media/name).write_bytes(raw)
-    p=site/"test/manifest";p.mkdir(parents=True);(p/(date+".json")).write_text(canonical(m)+"\n",encoding="utf-8")
+        immutable_write(preview/name,raw);immutable_write(media/name,raw)
+    p=site/"test/manifest";p.mkdir(parents=True,exist_ok=True);immutable_write(p/(date+".json"),(canonical(m)+"\n").encode())
     (site/".nojekyll").touch()
     print("PHASE9_STAGE_PASS: isolated dated synthetic media and manifest, existing Phase 8 preview retained")
     return m
