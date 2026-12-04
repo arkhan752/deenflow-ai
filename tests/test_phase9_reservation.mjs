@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
-import {reserveReady} from "../worker/phase9_reservation.mjs";
+import {reserveReady,readyReceiptDigest,reserveWithReceipt,verifyReadyReceipt} from "../worker/phase9_reservation.mjs";
 const h="a".repeat(64);
 function setup(){
  const sql=new DatabaseSync(":memory:");
@@ -32,3 +32,20 @@ test("missing trusted verifier or HOLD never writes",async()=>{const {db,sql,p}=
 test("source revoked causes full rollback",async()=>{const {db,sql,p}=setup();sql.exec("UPDATE source_registry SET rights_status='REVOKED' WHERE source_id='fixture-h'");await assert.rejects(reserveReady(db,p,trusted));for(const t of ["posts","reservations","used_ayahs","used_hadiths","post_topic_metadata"])assert.equal(count(sql,t),0);sql.close();});
 test("duplicate references rollback second date",async()=>{const {db,sql,p}=setup();await reserveReady(db,p,trusted);const next={...p,post_id:"fixture-next",idempotency_key:"fixture-next-key",publish_date:"2026-12-25",history_ids:[p.post_id]};await assert.rejects(reserveReady(db,next,trusted));for(const t of ["posts","reservations","used_ayahs","used_hadiths"])assert.equal(count(sql,t),1);sql.close();});
 test("missing relationship or stale history blocks",async()=>{const {db,sql,p}=setup();await assert.rejects(reserveReady(db,{...p,relationship_id:"missing"},trusted));await assert.rejects(reserveReady(db,{...p,history_ids:["missing"]},trusted));assert.equal(count(sql,"posts"),0);sql.close();});
+
+test("signed receipt binds exact candidate, has short expiry and cannot be replayed into another date",async()=>{
+ const {db,sql,p}=setup(),now=Date.parse("2026-12-04T13:17:00Z"),key="fictional-unit-test-key-not-production-123";
+ const bytes=x=>new TextEncoder().encode(x),hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,"0")).join("");
+ const receipt={version:1,purpose:"DEENFLOW_READY",payload_sha256:await readyReceiptDigest(p),issued_at:now,expires_at:now+60000};
+ const k=await crypto.subtle.importKey("raw",bytes(key),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ receipt.signature=hex(await crypto.subtle.sign("HMAC",k,bytes(["DEENFLOW_READY_V1",receipt.payload_sha256,String(now),String(now+60000)].join("\n"))));
+ assert.equal(await verifyReadyReceipt(p,receipt,key,now),true);
+ assert.equal(await verifyReadyReceipt({...p,publish_date:"2026-12-06"},receipt,key,now),false);
+ assert.equal(await verifyReadyReceipt(p,receipt,key,now+60000),false);
+ assert.equal(await verifyReadyReceipt(p,receipt,key+"wrong",now),false);
+ await assert.rejects(reserveWithReceipt(db,p,{...receipt,signature:"0".repeat(64)},key,now),/UNTRUSTED/);
+ assert.equal(count(sql,"posts"),0);
+ assert.equal((await reserveWithReceipt(db,p,receipt,key,now)).state,"READY");
+ await assert.rejects(reserveWithReceipt(db,p,receipt,key,now));
+ assert.equal(count(sql,"posts"),1);sql.close();
+});
