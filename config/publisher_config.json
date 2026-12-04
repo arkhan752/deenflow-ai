@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "mode": "DRY_RUN",
+  "publishing_enabled": false,
+  "cron_utc": "30 2 * * *",
+  "timezone": "Asia/Kolkata",
+  "graph_host": "https://graph.instagram.com",
+  "graph_version": "v27.0",
+  "version_note": "Provisional documented Graph API version; verify live Instagram Login support before deployment.",
+  "required_scopes": [
+    "instagram_business_basic",
+    "instagram_business_content_publish"
+  ],
+  "token_renewal_day": 45,
+  "token_expiry_days_expected": 60,
+  "require_trusted_manifest": true,
+  "require_owner_launch": true,
+  "min_supervised_posts": 14,
+  "live_transport_enabled": false,
+  "cron_deployed": false
+}
