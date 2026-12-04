@@ -40,11 +40,16 @@ def main():
     q,h=quran(2,153),hadith("3298")
     print("REVIEW_SOURCE_PREFLIGHT_PASS",flush=True)
     draft=json.loads((ROOT/"config/phase12_first_review_draft.json").read_text())
-    if snapshot()["remaining_neurons"]<1500:raise SmokeError("INSUFFICIENT_HEADROOM")
-    print("REVIEW_BUDGET_PREFLIGHT_PASS",flush=True)
     date=dt.datetime.now(dt.timezone(dt.timedelta(hours=5,minutes=30))).date().isoformat()
     db_token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(db_token)
     query=lambda sql,params=None:remote(db,db_token,sql,params)
+    # Check outstanding admissions before consuming the revision lock.
+    current=snapshot()
+    day=current["confirmed_at"].astimezone(dt.timezone.utc).date().isoformat()
+    used=query("SELECT COALESCE(SUM(json_extract(detail,'$.upper_neurons')),0) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.utc_day')=?",[day])[0]["n"]
+    if type(used) is not int or used<0 or current["remaining_neurons"]-used<1000:raise SmokeError("INSUFFICIENT_HEADROOM")
+    print("REVIEW_BUDGET_PREFLIGHT_PASS",flush=True)
+    if query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_REVIEW_BUNDLE' AND run_id LIKE 'PRIVATE-REVIEW-PREMIUM-V1-%' AND outcome='COMPLETE'")[0]["n"]:raise SmokeError("REVIEW_ALREADY_COMPLETE")
     key="PRIVATE-REVIEW-PREMIUM-V1-"+date
     receipt=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?, 'PHASE9_REVIEW_BUNDLE','STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE9_REVIEW_BUNDLE') RETURNING run_id",[key,date,key])
     if receipt!=[{"run_id":key}]:raise SmokeError("REVIEW_ALREADY_ATTEMPTED")
@@ -64,6 +69,6 @@ def main():
 if __name__=="__main__":
     try:main()
     except SmokeError as e:
-        safe={"REVIEW_PASSWORD_MISSING","REVIEW_PASSWORD_LENGTH","REVIEW_PASSWORD_CHARACTERS","REVIEW_PASSWORD_DIVERSITY","REVIEW_OUTPUT_EXISTS","REVIEW_ENCRYPTION_FAILED","REVIEW_ARCHIVE_MISSING","OWNER_CONFIRMATION_REQUIRED","DRY_RUN_REQUIRED","INSUFFICIENT_HEADROOM","REVIEW_ALREADY_ATTEMPTED"}
+        safe={"REVIEW_PASSWORD_MISSING","REVIEW_PASSWORD_LENGTH","REVIEW_PASSWORD_CHARACTERS","REVIEW_PASSWORD_DIVERSITY","REVIEW_OUTPUT_EXISTS","REVIEW_ENCRYPTION_FAILED","REVIEW_ARCHIVE_MISSING","OWNER_CONFIRMATION_REQUIRED","DRY_RUN_REQUIRED","INSUFFICIENT_HEADROOM","REVIEW_ALREADY_ATTEMPTED","REVIEW_ALREADY_COMPLETE"}
         sys.exit(str(e) if str(e) in safe else "ENCRYPTED_REVIEW_BUNDLE_HOLD: inspect last safe stage")
     except Exception:sys.exit("ENCRYPTED_REVIEW_BUNDLE_HOLD: inspect last safe stage")
