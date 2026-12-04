@@ -31,13 +31,14 @@ def build_prompt(topic_id):
     concept=concepts[topic_id]
     return (ROOT/"visual/prompts/background.txt").read_text().replace("{{TOPIC}}",title).replace("{{VISUAL_CONCEPT}}",concept)
 
-def generate(out,attempt=0,topic_id="ibadat-10"):
+def generate(out,attempt=0,topic_id="ibadat-10",*,budget=None):
     if os.environ.get("FREE_PLAN_CONFIRMED")!="true":raise VisualError("Confirm current free plan and remaining quota first")
     if type(attempt) is not int or not 0<=attempt<=2:raise VisualError("Attempt must be 0, 1 or 2")
     out=Path(out)
     if out.exists():raise VisualError("Output already exists; no overwrite")
     prompt=build_prompt(topic_id)
-    result=cf.api("/ai/run/"+MODEL,cf.secret("CLOUDFLARE_API_TOKEN"),"POST",{"prompt":prompt,"steps":4})
+    payload={"prompt":prompt,"steps":4}
+    result=budget("image",MODEL,payload) if budget is not None else cf.api("/ai/run/"+MODEL,cf.secret("CLOUDFLARE_API_TOKEN"),"POST",payload)
     image=decode_image(result)
     out.mkdir(parents=True,exist_ok=False)
     file=out/"background.jpg"
