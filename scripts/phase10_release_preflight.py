@@ -43,12 +43,20 @@ def tanzil_notice():
     notice=raw[raw.index(marker):]
     require(b"Tanzil Project" in notice and b"tanzil.net" in notice and b"Creative Commons Attribution 3.0" in notice,"TANZIL_NOTICE_INVALID")
     return notice
-def prepare_caption(folder):
+def prepare_caption(folder,q,h,draft):
     folder=Path(folder);original=(folder/"caption.txt").read_bytes()
     notice=tanzil_notice()
-    revised=original+b"\n\n"+notice
-    require(len(revised.decode())<=2200,"RELEASE_CAPTION_LIMIT_WITH_NOTICE")
-    require(notice in revised and revised.startswith(original),"RELEASE_NOTICE_LOSS")
+    # All three source notices stay verbatim. Repeated version/URL lines and
+    # the full Hadith bibliography already printed on slide 3 need not repeat.
+    # Retain the old caption in the private audit package.
+    notices=[q["source_notice"],h["source_notice"],notice.decode("utf-8")]
+    refs="Surah Al-Baqarah 2:153 | Sahih Muslim 2999 | HadeethEnc 3298"
+    core=[refs,q["attribution"],"HadeethEnc.com",*notices]
+    options=[[draft["writer"]["caption"],*core," ".join(draft["writer"]["hashtags"])],[draft["writer"]["caption"],*core],core]
+    revised=next((x.encode("utf-8") for parts in options if len(x:="\n".join(parts))<=2200),None)
+    require(revised is not None,"RELEASE_CAPTION_LIMIT_WITH_NOTICE")
+    require(all(n.encode("utf-8") in revised for n in notices),"RELEASE_NOTICE_LOSS")
+    (folder/"original-caption.txt").write_bytes(original)
     (folder/"caption.txt").write_bytes(revised)
     meta=json.loads((folder/"review.json").read_text())
     meta["original_caption_sha256"]=sha(original)
@@ -66,9 +74,10 @@ def main():
         rc=subprocess.run(["7z","x","-p"+pw,"-o"+tmp,"-y",str(archive)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=60)
         require(rc.returncode==0,"RELEASE_DECRYPT")
         draft=json.loads((ROOT/"config/phase12_first_review_draft.json").read_text())
-        m=verify_bundle(tmp,quran(2,153),hadith("3298"),draft)
+        q,h=quran(2,153),hadith("3298")
+        m=verify_bundle(tmp,q,h,draft)
         print("RELEASE_EXACT_ASSET_PASS "+json.dumps(m,sort_keys=True))
-        revised=prepare_caption(tmp)
+        revised=prepare_caption(tmp,q,h,draft)
         encrypt(tmp,ROOT/"release-review-encrypted.7z",pw)
         print("RELEASE_CAPTION_NOTICE_PASS "+json.dumps(revised,sort_keys=True))
     print("RELEASE_HOLD: independent approval, source rights, final visual review and production reservation not certified")
