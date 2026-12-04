@@ -40,10 +40,11 @@ def evidence_slide(bg,n,record):
             return im,b
         except r.VisualError:continue
     raise r.VisualError("Private evidence slide overflow")
-def build(q,h,draft):
+def build(q,h,draft,*,background=None):
     if draft.get("status")!="REVIEW_REQUIRED" or draft.get("publishable") is not False or q["id"]!="2:153" or h["id"]!="3298" or h["grade"]!="صحيح" or not any("2999" in h[k] for k in ("reference","attribution")):raise SourceError("Candidate mismatch")
     w=ce.validate_writer(draft["writer"]);caption=make_caption(q,h,w)
-    bg=r.local_background();images=[]
+    bg=r.local_background() if background is None else background
+    images=[]
     slides=[{"position":1,"title":w["title"],"introduction":w["introduction"]},{"position":4,"relationship_kind":"THEMATIC","text":w["understanding"]},{"position":5,"actions":w["actions"],"cta":w["cta"]}]
     ordinary={s["position"]:s for s in slides}
     for n in range(1,6):
@@ -58,7 +59,7 @@ def build(q,h,draft):
             check.load()
         if len(raw)>512000:raise r.VisualError("Image size")
         images.append({"position":n,"sha256":r.sha(raw),"bytes":len(raw),"evidence_fields":[b["field"] for b in blocks if b["source_sha256"] is not None]})
-    return {"scope":"PRIVATE_REVIEW_ONLY","publishable":False,"status":"HOLD","review_draft_sha256":ce.digest(draft),"source_hashes":{"quran_arabic":q["arabic_sha256"],"quran_urdu":q["urdu_sha256"],"quran_notice":r.sha(q["source_notice"].encode()),"hadith_urdu":h["urdu_sha256"],"hadith_notice":r.sha(h["source_notice"].encode())},"caption_chars":len(caption),"caption_sha256":r.sha(caption.encode()),"slides":images,"credit_placement":"CAPTION_REVIEW_REQUIRED","background":"LOCAL_PLACEHOLDER","independent_review":"PENDING"}
+    return {"scope":"PRIVATE_REVIEW_ONLY","publishable":False,"status":"HOLD","review_draft_sha256":ce.digest(draft),"source_hashes":{"quran_arabic":q["arabic_sha256"],"quran_urdu":q["urdu_sha256"],"quran_notice":r.sha(q["source_notice"].encode()),"hadith_urdu":h["urdu_sha256"],"hadith_notice":r.sha(h["source_notice"].encode())},"caption_chars":len(caption),"caption_sha256":r.sha(caption.encode()),"slides":images,"credit_placement":"CAPTION_REVIEW_REQUIRED","background":"LOCAL_PLACEHOLDER" if background is None else "FLUX_UNREVIEWED","independent_review":"PENDING"}
 def main():
     draft=json.loads((ROOT/"config/phase12_first_review_draft.json").read_text())
     result=build(quran(2,153),hadith("3298"),draft)
