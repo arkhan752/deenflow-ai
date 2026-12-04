@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "mode": "DRY_RUN",
+  "production_enabled": false,
+  "dimensions": [
+    1080,
+    1350
+  ],
+  "target_jpeg_kib": [
+    150,
+    300
+  ],
+  "max_jpeg_kib": 500,
+  "background": {
+    "model": "@cf/black-forest-labs/flux-1-schnell",
+    "steps": 4,
+    "count": 1,
+    "max_regenerations": 2,
+    "manual_quota_confirmation": true,
+    "require_visual_review": true,
+    "no_paid_fallback": true
+  },
+  "font_files": {
+    "latin": "DejaVuSans.ttf",
+    "bold": "DejaVuSans-Bold.ttf",
+    "arabic": "Amiri-Regular.ttf",
+    "urdu": "Amiri-Regular.ttf"
+  },
+  "margins_px": 72,
+  "minimum_sizes": {
+    "roman": 34,
+    "arabic": 42,
+    "urdu": 40,
+    "credits": 23
+  },
+  "require_source_hashes": true,
+  "require_rtl": true,
+  "allow_real_source_rendering": false,
+  "require_public_https_phase9": true
+}
