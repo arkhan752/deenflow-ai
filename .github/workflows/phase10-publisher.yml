@@ -6,6 +6,9 @@ on:
       - '.github/workflows/phase10-publisher.yml'
       - 'worker/phase10_publisher.mjs'
       - 'tests/test_phase10_publisher.mjs'
+      - 'worker/phase10_store.mjs'
+      - 'worker/phase10_cron.mjs'
+      - 'tests/test_phase10_store.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,7 +28,7 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_phase[3-7]_*.py' -v
           python3 -m unittest discover -s tests -p 'test_verbatim_source.py' -v
           python3 -m unittest discover -s tests -p 'test_phase9_*.py' -v
-          node --test tests/test_phase3_worker.mjs tests/test_phase9_reservation.mjs tests/test_phase10_publisher.mjs
+          node --test tests/test_phase3_worker.mjs tests/test_phase9_reservation.mjs tests/test_phase10_publisher.mjs tests/test_phase10_store.mjs
           python3 scripts/phase9_archive.py verify
   meta_readonly:
     if: ${{ github.ref == 'refs/heads/main' }}
@@ -52,4 +55,18 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
         run: python3 scripts/phase9_readiness.py
+  private_source_layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install rendering libraries and open fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-hosny-amiri fonts-dejavu-core
+          python3 -m pip install -r requirements-render.txt
+      - name: Privately test real Sabr candidate source and layout
+        run: python3 scripts/phase9_real_candidate.py
 # No real Meta POST, new AI calls, publication or deployed Worker replacement.
