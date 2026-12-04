@@ -24,6 +24,9 @@ class PremiumTests(unittest.TestCase):
         self.assertEqual(fields["summary_hadith"],self.notes["hadith"])
     def test_evidence_remains_exact(self):
         e,_=self.r.fixture()
+        # Nonreligious RTL metadata fixture (not an authenticity grade).
+        e["hadith"]["reference"]="آزمائشی حوالہ"
+        e["hadith"]["grade"]="آزمائش"
         for n,key in ((2,"quran"),(3,"hadith")):
             record=e[key]
             im,b=self.p.evidence(self.bg,n,record,"Farzi misaal",self.notes["hadith"])
