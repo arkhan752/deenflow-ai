@@ -51,6 +51,15 @@ def main():
     print("REVIEW_BUDGET_PREFLIGHT_PASS",flush=True)
     if query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_REVIEW_BUNDLE' AND run_id LIKE 'PRIVATE-REVIEW-PREMIUM-V1-%' AND outcome='COMPLETE'")[0]["n"]:raise SmokeError("REVIEW_ALREADY_COMPLETE")
     key="PRIVATE-REVIEW-PREMIUM-V1-"+date
+    # Explicit owner-requested retry of the 4 Dec pre-inference budget hold.
+    # No retry of an admitted/uncertain inference; verify the recorded count
+    # and absence of any additional image ticket before using a distinct lock.
+    if date=="2026-12-04":
+        previous=query("SELECT outcome FROM execution_logs WHERE stage='PHASE9_REVIEW_BUNDLE' AND run_id=?",[key])
+        if previous==[{"outcome":"STARTED"}]:
+            attempts=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? AND json_extract(detail,'$.role')='image'",[date])[0]["n"]
+            if attempts!=2:raise SmokeError("REVIEW_RETRY_UNCERTAIN")
+            key+="-budgetfix"
     receipt=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?, 'PHASE9_REVIEW_BUNDLE','STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE9_REVIEW_BUNDLE') RETURNING run_id",[key,date,key])
     if receipt!=[{"run_id":key}]:raise SmokeError("REVIEW_ALREADY_ATTEMPTED")
     print("REVIEW_DURABLE_ADMISSION_PASS",flush=True)
@@ -69,6 +78,6 @@ def main():
 if __name__=="__main__":
     try:main()
     except SmokeError as e:
-        safe={"REVIEW_PASSWORD_MISSING","REVIEW_PASSWORD_LENGTH","REVIEW_PASSWORD_CHARACTERS","REVIEW_PASSWORD_DIVERSITY","REVIEW_OUTPUT_EXISTS","REVIEW_ENCRYPTION_FAILED","REVIEW_ARCHIVE_MISSING","OWNER_CONFIRMATION_REQUIRED","DRY_RUN_REQUIRED","INSUFFICIENT_HEADROOM","REVIEW_ALREADY_ATTEMPTED","REVIEW_ALREADY_COMPLETE"}
+        safe={"REVIEW_PASSWORD_MISSING","REVIEW_PASSWORD_LENGTH","REVIEW_PASSWORD_CHARACTERS","REVIEW_PASSWORD_DIVERSITY","REVIEW_OUTPUT_EXISTS","REVIEW_ENCRYPTION_FAILED","REVIEW_ARCHIVE_MISSING","OWNER_CONFIRMATION_REQUIRED","DRY_RUN_REQUIRED","INSUFFICIENT_HEADROOM","REVIEW_ALREADY_ATTEMPTED","REVIEW_ALREADY_COMPLETE","REVIEW_RETRY_UNCERTAIN"}
         sys.exit(str(e) if str(e) in safe else "ENCRYPTED_REVIEW_BUNDLE_HOLD: inspect last safe stage")
     except Exception:sys.exit("ENCRYPTED_REVIEW_BUNDLE_HOLD: inspect last safe stage")
