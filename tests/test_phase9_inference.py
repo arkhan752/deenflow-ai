@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import Mock
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"scripts"))
-from phase9_inference import run_admitted,MODELS
+from phase9_inference import run_admitted,MODELS,budgeted_invoker
 from phase9_daily import SmokeError
 class InferenceTests(unittest.TestCase):
     def setUp(self):
@@ -37,4 +37,14 @@ class InferenceTests(unittest.TestCase):
         with self.assertRaises(TimeoutError):self.run_call()
         with self.assertRaises(SmokeError):self.run_call()
         self.invoke.assert_called_once()
+    def test_shared_adapter_admits_and_blocks_second_writer(self):
+        now=self.admission["now"]
+        b=budgeted_invoker(self.query,self.invoke,post_date="2026-12-05",quota_snapshot=lambda:{"free_confirmed":True,"remaining_neurons":1000,"confirmed_at":now},upper_bound=lambda m,p:100,clock=lambda:now)
+        self.assertEqual(b("writer",MODELS["writer"],{}),{"fixture":True})
+        with self.assertRaises(SmokeError):b("writer",MODELS["writer"],{})
+        self.invoke.assert_called_once()
+    def test_unknown_quota_blocks_shared_adapter(self):
+        b=budgeted_invoker(self.query,self.invoke,post_date="2026-12-05",quota_snapshot=lambda:None,upper_bound=lambda m,p:100)
+        with self.assertRaises(SmokeError):b("image",MODELS["image"],{})
+        self.invoke.assert_not_called()
 if __name__=="__main__":unittest.main()
