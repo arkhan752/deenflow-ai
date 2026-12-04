@@ -1,0 +1,36 @@
+name: Phase 10 - Unpublished carousel probe
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase10-container-probe.yml'
+  workflow_dispatch:
+    inputs:
+      confirm_unpublished_probe:
+        type: boolean
+        default: false
+        description: Approve one unpublished test using existing synthetic public JPEGs
+permissions:
+  contents: read
+concurrency:
+  group: phase10-unpublished-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirm_unpublished_probe) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_phase10_container_probe.py' -v
+      - name: Verify existing public media and create unpublished containers once
+        env:
+          ALLOW_UNPUBLISHED_PROBE: 'true'
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase10_container_probe.py
+# Owner requested actual carousel testing. No media_publish path; one durable admission only.
