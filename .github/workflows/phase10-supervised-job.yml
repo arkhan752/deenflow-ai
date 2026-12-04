@@ -1,0 +1,55 @@
+name: Phase 10 - Supervised runtime
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase10-supervised-job.yml'
+      - 'worker/phase10_runtime.mjs'
+      - 'scripts/phase10_supervised_job.mjs'
+  workflow_dispatch:
+    inputs:
+      publish_approved:
+        description: Publish only an existing READY post with trusted receipt and current approved gates
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: phase10-supervised-runtime
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/test_phase10_runtime.mjs tests/test_phase10_publisher.mjs tests/test_phase10_store.mjs
+  runtime:
+    needs: test
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit or explicitly requested supervised publish
+        env:
+          REQUEST_SUPERVISED_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_approved }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+          DEENFLOW_READY_SIGNING_KEY: ${{ secrets.DEENFLOW_READY_SIGNING_KEY }}
+          DEENFLOW_READY_CANDIDATE_JSON: ${{ secrets.DEENFLOW_READY_CANDIDATE_JSON }}
+          DEENFLOW_READY_RECEIPT_JSON: ${{ secrets.DEENFLOW_READY_RECEIPT_JSON }}
+        run: node scripts/phase10_supervised_job.mjs
+# No scheduled live publication. DRY_RUN and trusted receipt remain mandatory gates.
