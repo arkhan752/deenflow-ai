@@ -1,0 +1,33 @@
+name: Phase 9 - Live budgeted AI integration
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase9-budgeted-smoke.yml'
+permissions:
+  contents: read
+concurrency:
+  group: phase9-budgeted-smoke
+  cancel-in-progress: false
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-hosny-amiri fonts-dejavu-core
+          python3 -m pip install -r requirements-render.txt
+          python3 -m unittest discover -s tests -p 'test_phase9_live_budget.py' -v
+      - name: One-shot budget-admitted smoke on owner-confirmed Free plan
+        env:
+          FREE_PLAN_CONFIRMED: 'true'
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase9_budgeted_smoke.py
+# One durable smoke lock, no retries, no publication or paid fallback.
