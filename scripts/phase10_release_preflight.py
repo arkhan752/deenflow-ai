@@ -4,7 +4,7 @@ No production writes, no AI calls, no publish. Owner statement is not an indepen
 import hashlib,json,os,sys,tempfile,subprocess
 from pathlib import Path
 from PIL import Image
-from phase9_review_bundle import validate_password
+from phase9_review_bundle import validate_password,encrypt
 from phase9_private_carousel import make_caption
 from verbatim_source import quran,hadith
 from phase9_daily import SmokeError,ROOT
@@ -33,7 +33,31 @@ def verify_bundle(folder,q,h,draft):
             im.verify()
         with Image.open(p) as im:im.load()
     require(set(m["slides"][1]["evidence_fields"])>={"arabic","urdu","footnotes"} and set(m["slides"][2]["evidence_fields"])>={"urdu","reference","grade"},"RELEASE_EVIDENCE_FIELDS")
-    return {"image_hashes":[x["sha256"] for x in m["slides"]],"caption_hash":m["caption_sha256"],"draft_hash":m["review_draft_sha256"],"source_hashes":expected_sources,"tanzil_notice_present":b"Tanzil Project" in caption and b"2007-2021" in caption and b"tanzil.net" in caption}
+    return {"image_hashes":[x["sha256"] for x in m["slides"]],"caption_hash":m["caption_sha256"],"draft_hash":m["review_draft_sha256"],"source_hashes":expected_sources,"tanzil_notice_present":tanzil_notice() in caption}
+def tanzil_notice():
+    raw=(ROOT/"data/tanzil/quran-uthmani.txt").read_bytes()
+    manifest=json.loads((ROOT/"data/tanzil/manifest.json").read_text())
+    require(sha(raw)==manifest["sha256"],"TANZIL_FILE_HASH")
+    marker=b"# PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK"
+    require(raw.count(marker)==1,"TANZIL_NOTICE_MISSING")
+    notice=raw[raw.index(marker):]
+    require(b"Tanzil Project" in notice and b"tanzil.net" in notice and b"Creative Commons Attribution 3.0" in notice,"TANZIL_NOTICE_INVALID")
+    return notice
+def prepare_caption(folder):
+    folder=Path(folder);original=(folder/"caption.txt").read_bytes()
+    notice=tanzil_notice()
+    revised=original+b"\n\n"+notice
+    require(len(revised.decode())<=2200,"RELEASE_CAPTION_LIMIT_WITH_NOTICE")
+    require(notice in revised and revised.startswith(original),"RELEASE_NOTICE_LOSS")
+    (folder/"caption.txt").write_bytes(revised)
+    meta=json.loads((folder/"review.json").read_text())
+    meta["original_caption_sha256"]=sha(original)
+    meta["caption_sha256"]=sha(revised)
+    meta["caption_chars"]=len(revised.decode())
+    meta["tanzil_notice_sha256"]=sha(notice)
+    meta["credit_placement"]="FINAL_REVIEW_REQUIRED"
+    (folder/"review.json").write_text(json.dumps(meta,ensure_ascii=False,sort_keys=True,indent=2),encoding="utf-8")
+    return {"caption_sha256":sha(revised),"caption_chars":len(revised.decode()),"tanzil_notice_sha256":sha(notice)}
 def main():
     pw=validate_password(os.environ.get("DEENFLOW_REVIEW_PASSWORD",""))
     archive=ROOT/"release_input"/"review-encrypted.7z"
@@ -44,6 +68,9 @@ def main():
         draft=json.loads((ROOT/"config/phase12_first_review_draft.json").read_text())
         m=verify_bundle(tmp,quran(2,153),hadith("3298"),draft)
         print("RELEASE_EXACT_ASSET_PASS "+json.dumps(m,sort_keys=True))
+        revised=prepare_caption(tmp)
+        encrypt(tmp,ROOT/"release-review-encrypted.7z",pw)
+        print("RELEASE_CAPTION_NOTICE_PASS "+json.dumps(revised,sort_keys=True))
     print("RELEASE_HOLD: independent approval, source rights, final visual review and production reservation not certified")
 if __name__=="__main__":
     try:main()
