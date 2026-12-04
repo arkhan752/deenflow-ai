@@ -1,8 +1,5 @@
 name: Phase 9 - Retain verified test archive
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/phase9-archive.yml']
   workflow_dispatch:
 permissions:
   contents: read
