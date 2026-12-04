@@ -60,7 +60,7 @@ def main():
     token=secret("CLOUDFLARE_D1_API_TOKEN");db_id=find_db(token)
     query=lambda sql,params=None:remote(db_id,token,sql,params)
     from phase6_seed_d1 import SQL_OBJECTS
-    if objects(query(SQL_OBJECTS)) not in (expected_objects(),expected_objects(True)):raise SmokeError("Unexpected database schema")
+    if objects(query(SQL_OBJECTS)) not in (expected_objects(),expected_objects(True),expected_objects(True,True)):raise SmokeError("Unexpected database schema")
     seed_registry(query)
     planning_smoke(query)
 if __name__=="__main__":
