@@ -1,0 +1,100 @@
+name: Phase 8 - Synthetic HTTPS preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/phase8-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase2-foundation
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: ${{ github.ref == 'refs/heads/main' && github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase8-flux-unreviewed-preview
+          run-id: 47273597072
+          github-token: ${{ github.token }}
+          path: _preview
+      - name: Stage only hash-pinned inspected synthetic JPEGs
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,shutil
+          from pathlib import Path
+          root=Path("_preview")
+          cfg=json.loads(Path("config/phase8_preview_review.json").read_text())
+          master=json.loads(Path("config/master_rules.json").read_text())
+          assert master["publishing"]["enabled"] is False and master["publishing"]["mode"]=="DRY_RUN"
+          assert cfg["scope"]=="SYNTHETIC_PREVIEW_ONLY" and cfg["synthetic_preview_pass"] is True and cfg["publication_authorized"] is False
+          assert cfg["workflow_run_id"]==47273597072 and cfg["artifact_id"]==15812656173
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          m=root/"phase8-flux/manifest.json"
+          assert sha(m)==cfg["manifest_sha256"]
+          manifest=json.loads(m.read_text())
+          assert manifest["kind"]=="SYNTHETIC" and manifest["publishable"] is False and manifest["mode"]=="DRY_RUN"
+          assert manifest["background_sha256"]==cfg["background_sha256"]==sha(root/"flux/background.jpg")
+          assert manifest["dimensions"]==[1080,1350] and len(manifest["slides"])==5
+          site=Path("_site")
+          shutil.copytree("site",site)
+          preview=site/"phase8-preview"
+          preview.mkdir(exist_ok=False)
+          for i,expected in enumerate(cfg["slides"],1):
+              name=f"slide-{i}.jpg"
+              p=root/"phase8-flux"/name
+              assert manifest["slides"][i-1]["file"]==name and sha(p)==expected==manifest["slides"][i-1]["sha256"]
+              shutil.copyfile(p,preview/name)
+          html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>DeenFlow AI synthetic test preview</title><style>body{font:16px system-ui;max-width:760px;margin:32px auto;padding:0 16px;background:#f7f1e2;color:#18382d}img{width:100%;height:auto;display:block;margin:24px 0}</style><h1>DeenFlow AI — synthetic rendering test</h1><p>PHASE8_SYNTHETIC_PREVIEW_ONLY. Fictional nonreligious examples. Not Quran or Hadith, not approved for Instagram publication.</p>'+''.join(f'<img src="slide-{i}.jpg" alt="Synthetic test slide {i}">' for i in range(1,6))+'</html>'
+          (preview/"index.html").write_text(html)
+          (site/".nojekyll").touch()
+          print("PREVIEW_STAGE_PASS: five reviewed synthetic JPEGs; no manifest, source data or credentials published")
+          PY
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Verify public HTTPS response bytes against inspected artifact
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,time,urllib.request
+          cfg=json.load(open("config/phase8_preview_review.json"))
+          base="https://arkhan752.github.io/deenflow-ai/"
+          for attempt in range(6):
+              try:
+                  def read(path,limit):
+                      with urllib.request.urlopen(base+path,timeout=12) as r:
+                          assert r.status==200 and r.url.startswith(base)
+                          raw=r.read(limit+1)
+                          assert len(raw)<=limit
+                          return raw,r.headers.get_content_type()
+                  root,_=read("",65536)
+                  assert b"PHASE2_HOSTING_OK" in root
+                  index,_=read("phase8-preview/",65536)
+                  assert b"PHASE8_SYNTHETIC_PREVIEW_ONLY" in index
+                  for i,h in enumerate(cfg["slides"],1):
+                      raw,kind=read(f"phase8-preview/slide-{i}.jpg",512000)
+                      assert kind=="image/jpeg" and hashlib.sha256(raw).hexdigest()==h
+                  print("PHASE8_PUBLIC_HTTPS_PASS: root marker retained, five exact public JPEG hashes match")
+                  break
+              except Exception:
+                  if attempt==5:raise SystemExit("Public preview verification failed")
+                  time.sleep(5)
+          PY
+# Isolated public synthetic sample only. No AI inference, Instagram, production or D1 writes.
