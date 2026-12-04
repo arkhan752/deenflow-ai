@@ -1,0 +1,26 @@
+name: Phase 9 - Private real-source carousel
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase9-private-carousel.yml'
+      - 'scripts/phase9_private_carousel.py'
+      - 'config/phase12_first_review_draft.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-hosny-amiri fonts-dejavu-core
+          python3 -m pip install -r requirements-render.txt
+          python3 scripts/phase9_private_carousel.py
+# Only hashes, dimensions and gate status logged. No source artifacts, AI, or Meta calls.
