@@ -9,6 +9,8 @@ on:
       - 'worker/phase10_store.mjs'
       - 'worker/phase10_cron.mjs'
       - 'tests/test_phase10_store.mjs'
+      - 'scripts/phase10_meta_preflight.py'
+      - 'config/publisher_config.json'
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,7 +33,7 @@ jobs:
           node --test tests/test_phase3_worker.mjs tests/test_phase9_reservation.mjs tests/test_phase10_publisher.mjs tests/test_phase10_store.mjs
           python3 scripts/phase9_archive.py verify
   meta_readonly:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
