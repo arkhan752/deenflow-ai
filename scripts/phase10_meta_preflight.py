@@ -1,4 +1,4 @@
-"""Read-only Instagram Login preflight. Never creates containers or posts."""
+"""Read-only Instagram Unified or legacy Login preflight. Never creates containers or posts."""
 import json,os,re,sys,urllib.request,urllib.error
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -11,11 +11,16 @@ def main():
         print("META_PREFLIGHT_HOLD: missing "+", ".join(k for k,v in (("META_ACCESS_TOKEN",token),("META_IG_USER_ID",expected)) if not v))
         sys.exit(1)
     if not re.fullmatch(r"[0-9]{1,32}",expected):raise ValueError("META_ID_FORMAT")
-    version=json.loads((ROOT/"config/publisher_config.json").read_text())["graph_version"]
+    config=json.loads((ROOT/"config/publisher_config.json").read_text())
+    version=config["graph_version"]
+    mode=config.get("login_mode","INSTAGRAM_LOGIN")
+    hosts={"UNIFIED_LOGIN":"https://graph.facebook.com","INSTAGRAM_LOGIN":"https://graph.instagram.com"}
+    if mode not in hosts or config["graph_host"]!=hosts[mode]:raise ValueError("META_HOST_MODE_MISMATCH")
     if not re.fullmatch(r"v[0-9]{2}\.0",version):raise ValueError("META_VERSION")
-    base="https://graph.instagram.com/"+version+"/"
+    base=hosts[mode]+"/"+version+"/"
+    print("META_LOGIN_MODE: "+mode)
     def read(path):
-        stage="ACCOUNT" if path.startswith("me?") else "LIMIT"
+        stage="LIMIT" if "/content_publishing_limit?" in path else "ACCOUNT"
         req=urllib.request.Request(base+path,headers={"Authorization":"Bearer "+token,"Accept":"application/json","User-Agent":"DeenFlow-ReadOnly/1.0"})
         try:
             with urllib.request.build_opener(NoRedirect()).open(req,timeout=20) as r:
@@ -34,8 +39,9 @@ def main():
             except Exception:pass
             finally:e.close()
             raise ValueError(f"META_{stage}_HTTP_{e.code}_CODE_{code}_SUBCODE_{subcode}") from None
-    me=read("me?fields=user_id,username")
-    if str(me.get("user_id",me.get("id","")))!=expected or not me.get("username"):raise ValueError("META_ACCOUNT_MISMATCH")
+    # Unified Login uses a system user; /me is not the Instagram account.
+    me=read(expected+"?fields=id,username" if mode=="UNIFIED_LOGIN" else "me?fields=user_id,username")
+    if str(me.get("id","") if mode=="UNIFIED_LOGIN" else me.get("user_id",me.get("id","")))!=expected or not me.get("username"):raise ValueError("META_ACCOUNT_MISMATCH")
     print("META_ACCOUNT_PASS: authenticated account ID matches; username present")
     limit=read(expected+"/content_publishing_limit?fields=config,quota_usage")
     if not isinstance(limit.get("data"),list) or not limit["data"]:raise ValueError("META_LIMIT_UNKNOWN")
