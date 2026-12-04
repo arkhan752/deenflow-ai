@@ -1,0 +1,42 @@
+{
+  "status": "REVIEW_REQUIRED",
+  "topic_id": "ibadat-06",
+  "reference": {
+    "quran": "2:153",
+    "hadith_provider_id": "3298",
+    "canonical": "Sahih Muslim 2999"
+  },
+  "relationship_kind": "THEMATIC",
+  "writer": {
+    "status": "DRAFT",
+    "title": "Sabr aur Shukr",
+    "introduction": "Mushkil waqt mein sabr aur namaz ka sahara lein. Nemat mile to Allah ka shukr ada karein.",
+    "understanding": "Ayat mein sabr aur namaz se madad talab karne ki taleem hai. Hadith mein momin ki khushi par shukr aur takleef par sabr ka zikr hai. Dono ka mushtarka pehlu Allah ki taraf ruju karna aur har haal mein behtar rawayya apnana hai.",
+    "actions": [
+      "Mushkil aaye to sabr karein aur namaz ka ehtimam rakhein.",
+      "Kisi nemat par Allah ka shukr ada karein.",
+      "Mushkil mein jaiz koshish jari rakhein aur jaldbaazi se bachein."
+    ],
+    "caption": "Har haal mein Allah ki taraf ruju karein. Mushkil mein sabr aur namaz, aur nemat par shukr ka ehtimam rakhein.",
+    "alt_text": [
+      "Sabr aur shukr ka taaruf",
+      "Surah Al-Baqarah ki ayat 153",
+      "Sahih Muslim ki hadith 2999",
+      "Sabr aur shukr ka mushtarka pehlu",
+      "Rozmarrah ke teen amali qadam"
+    ],
+    "cta": "Aaj sabr aur shukr ki aadat par amal karein.",
+    "hashtags": [
+      "#Sabr",
+      "#Shukr",
+      "#Namaz"
+    ]
+  },
+  "review": {
+    "religious": "PENDING",
+    "rights": "PENDING",
+    "visual": "PENDING",
+    "owner": "PENDING"
+  },
+  "publishable": false
+}
