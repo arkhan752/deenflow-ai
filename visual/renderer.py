@@ -117,12 +117,18 @@ def draw_slide(bg,slide):
         y=top
         for key in fields:
             value=record[key]
-            txt(labels[key]+": "+value,(110,y,970,y+45),"latin",25,23,"credit_"+key,source_id=record["id"])
+            if re.search(r"[\u0600-\u06ff]",value):
+                txt(labels[key]+": "+value,(110,y,970,y+45),"urdu",28,23,"credit_"+key,direction="rtl",align="right",source_id=record["id"])
+            else:
+                txt(labels[key]+": "+value,(110,y,970,y+45),"latin",26,23,"credit_"+key,source_id=record["id"])
+            b[-1]["source_value"]=value
+            b[-1]["source_value_sha256"]=sha(value.encode())
             y+=48
     if n==1:
         heading("Mauzu ka taaruf")
-        d.arc((330,275,750,695),180,360,fill=GOLD,width=6)
-        d.line((330,485,330,655),fill=GOLD,width=6);d.line((750,485,750,655),fill=GOLD,width=6)
+        d.arc((450,265,630,445),180,360,fill=GOLD,width=5)
+        d.line((450,355,450,425),fill=GOLD,width=5);d.line((630,355,630,425),fill=GOLD,width=5)
+        d.ellipse((532,350,548,366),fill=GOLD)
         txt(slide["title"],(140,475,940,785),"bold",82,48,"title",align="center")
         txt(slide["introduction"],(150,825,930,1115),"latin",48,34,"introduction",align="center")
     elif n==2:
@@ -137,7 +143,7 @@ def draw_slide(bg,slide):
         heading("Doosri farzi misaal")
         r=slide["record"];d.rounded_rectangle((110,258,970,700),radius=28,fill="#e9e9d9")
         evidence(r["urdu"],(145,295,935,665),"urdu",68,40,"urdu",r,"urdu")
-        credits(r,800)
+        credits(r,800,with_grade=True)
     elif n==4:
         heading("Mushtarka samajh")
         for x,label in ((125,"Pehli misaal"),(610,"Doosri misaal")):
@@ -167,7 +173,13 @@ def save_jpeg(im,path):
 def validate(out,manifest):
     names=sorted(p.name for p in out.glob("*.jpg"))
     if names!=[f"slide-{n}.jpg" for n in range(1,6)]:raise VisualError("Expected five slide JPEGs")
+    if [r["position"] for r in manifest["slides"]]!=list(range(1,6)):raise VisualError("Wrong manifest slide order")
     for row in manifest["slides"]:
+        if row["file"]!=f"slide-{row['position']}.jpg":raise VisualError("Wrong manifest file order")
+        if row["position"] in (2,3):
+            required={"credit_id","credit_version","credit_attribution","credit_source_url","credit_source_notice","urdu"}
+            required|={"arabic"} if row["position"]==2 else {"credit_reference","credit_grade"}
+            if not required<={b["field"] for b in row["blocks"]}:raise VisualError("Required evidence block missing")
         p=out/row["file"]
         with Image.open(p) as im:
             if im.format!="JPEG" or im.size!=(W,H):raise VisualError("Wrong image format or size")
@@ -177,7 +189,12 @@ def validate(out,manifest):
         for b in row["blocks"]:
             t=b["text"]
             if sha(t.encode())!=b["sha256"] or b["source_sha256"] is not None and b["source_sha256"]!=b["sha256"]:raise VisualError("Text checksum mismatch")
-            if "".join(t[x["start"]:x["end"]] for x in b["lines"])!=t:raise VisualError("Text span mismatch")
+            if "source_value" in b and (sha(b["source_value"].encode())!=b["source_value_sha256"] or not t.endswith(b["source_value"])):raise VisualError("Metadata checksum mismatch")
+            cursor=0
+            for line in b["lines"]:
+                if line["start"]!=cursor or not cursor<line["end"]<=len(t):raise VisualError("Noncontiguous text spans")
+                cursor=line["end"]
+            if cursor!=len(t):raise VisualError("Text span mismatch")
             x0,y0,x1,y1=b["region"]
             for l in b["lines"]:
                 a,c,z,k=l["ink_box"]
