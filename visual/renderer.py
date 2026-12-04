@@ -93,9 +93,18 @@ def local_background():
     return im
 def base(bg,n):
     im=ImageOps.fit(bg,(W,H),method=Image.Resampling.LANCZOS)
-    im=Image.blend(im,Image.new("RGB",(W,H),DARK),.57);d=ImageDraw.Draw(im)
-    d.rounded_rectangle((M,142,W-M,1195),radius=38,fill=CREAM)
-    d.line((104,218,976,218),fill=GOLD,width=3)
+    if n==1:
+        # Keep the subject visible; use a continuous contrast gradient rather than
+        # an opaque card over the entire photograph.
+        mask=Image.new("L",(1,H));mask.putdata([int(160+55*(1-y/180)) if y<180 else int(45+105*max(0,(y-530)/820)) for y in range(H)])
+        im=Image.composite(Image.new("RGB",(W,H),DARK),im,mask.resize((W,H)))
+        d=ImageDraw.Draw(im)
+        d.rounded_rectangle((M,610,W-M,1195),radius=36,fill=DARK)
+        d.line((116,682,310,682),fill=GOLD,width=4)
+    else:
+        im=Image.blend(im,Image.new("RGB",(W,H),DARK),.57);d=ImageDraw.Draw(im)
+        d.rounded_rectangle((M,142,W-M,1195),radius=38,fill=CREAM)
+        d.line((104,218,976,218),fill=GOLD,width=3)
     blocks=[]
     block(d,"DeenFlow AI",(M,76,760,128),"bold",34,28,blocks,"brand",fill=CREAM)
     block(d,f"{n:02d} / 05",(815,76,W-M,128),"latin",30,24,blocks,"number",fill=CREAM,align="right")
@@ -125,12 +134,9 @@ def draw_slide(bg,slide):
             b[-1]["source_value_sha256"]=sha(value.encode())
             y+=48
     if n==1:
-        heading("Mauzu ka taaruf")
-        d.arc((450,265,630,445),180,360,fill=GOLD,width=5)
-        d.line((450,355,450,425),fill=GOLD,width=5);d.line((630,355,630,425),fill=GOLD,width=5)
-        d.ellipse((532,350,548,366),fill=GOLD)
-        txt(slide["title"],(140,475,940,785),"bold",82,48,"title",align="center")
-        txt(slide["introduction"],(150,825,930,1115),"latin",48,34,"introduction",align="center")
+        txt("Mauzu ka taaruf",(116,633,964,674),"bold",28,24,"heading",fill="#e2c47c")
+        txt(slide["title"],(116,710,964,945),"bold",82,44,"title",fill=CREAM)
+        txt(slide["introduction"],(116,967,964,1158),"latin",43,32,"introduction",fill=CREAM)
     elif n==2:
         heading("Pehli farzi misaal")
         r=slide["record"]
