@@ -1,0 +1,48 @@
+name: Phase 12 - First release receipt rehearsal
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase12-receipt-rehearsal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 -m pip install -r requirements-render.txt
+      - name: Rehearse scoped receipt against exact public and reserved content
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          INTERNAL_APP_SECRET: ${{ secrets.INTERNAL_APP_SECRET }}
+        run: python3 scripts/phase12_first_live.py rehearse
+      - name: Verify cross-language receipt signature and scope
+        env:
+          INTERNAL_APP_SECRET: ${{ secrets.INTERNAL_APP_SECRET }}
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync,unlinkSync} from 'node:fs';
+          import {createHmac} from 'node:crypto';
+          import {verifyReadyReceipt} from './worker/phase9_reservation.mjs';
+          const p=process.env.RUNNER_TEMP+'/first-rehearsal-receipt.json';
+          const {candidate,receipt}=JSON.parse(readFileSync(p,'utf8'));unlinkSync(p);
+          const key=createHmac('sha256',process.env.INTERNAL_APP_SECRET).update('DEENFLOW_FIRST_SUPERVISED_V1').digest('hex');
+          if(candidate.scope!=='FIRST_SUPERVISED_REHEARSAL_ONLY'||!await verifyReadyReceipt(candidate,receipt,key)||await verifyReadyReceipt({...candidate,scope:'FIRST_SUPERVISED_ONLY'},receipt,key))throw Error('REHEARSAL_SIGNATURE');
+          console.log('FIRST_RECEIPT_REHEARSAL_PASS: exact release scope, valid signature, tampering rejected');
+          JS
+      - name: Final Meta health read only
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+        run: python3 scripts/phase10_meta_preflight.py
+# No production receipt, mutation, or publication.
