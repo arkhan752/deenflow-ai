@@ -15,6 +15,7 @@ def main():
     if not re.fullmatch(r"v[0-9]{2}\.0",version):raise ValueError("META_VERSION")
     base="https://graph.instagram.com/"+version+"/"
     def read(path):
+        stage="ACCOUNT" if path.startswith("me?") else "LIMIT"
         req=urllib.request.Request(base+path,headers={"Authorization":"Bearer "+token,"Accept":"application/json","User-Agent":"DeenFlow-ReadOnly/1.0"})
         try:
             with urllib.request.build_opener(NoRedirect()).open(req,timeout=20) as r:
@@ -24,8 +25,15 @@ def main():
                 if "error" in data:raise ValueError("META_ERROR")
                 return data
         except urllib.error.HTTPError as e:
-            # Never echo provider response, IDs, URLs or token.
-            raise ValueError("META_HTTP_"+str(e.code)) from None
+            # Only bounded numeric provider codes; never log message, URL, or credentials.
+            code=subcode="UNKNOWN"
+            try:
+                err=json.loads(e.read(32769)).get("error",{})
+                def numeric(v):return str(v) if type(v) is int and 0<=v<=9999999 else "UNKNOWN"
+                code=numeric(err.get("code"));subcode=numeric(err.get("error_subcode"))
+            except Exception:pass
+            finally:e.close()
+            raise ValueError(f"META_{stage}_HTTP_{e.code}_CODE_{code}_SUBCODE_{subcode}") from None
     me=read("me?fields=user_id,username")
     if str(me.get("user_id",me.get("id","")))!=expected or not me.get("username"):raise ValueError("META_ACCOUNT_MISMATCH")
     print("META_ACCOUNT_PASS: authenticated account ID matches; username present")
