@@ -1,7 +1,7 @@
 {
   "system": {
     "name": "DeenFlow AI",
-    "config_version": "1.2.0",
+    "config_version": "1.2.1",
     "policy_version": "1.2",
     "policy_date": "2026-12-04",
     "operating_mode": "SAFE_MODE",
@@ -355,14 +355,22 @@
     "unresolved_api_status_action": "HOLD_AND_ALERT",
     "child_item_parameter_is_carousel_item": true,
     "image_format_supported_by_current_docs": "JPEG",
-    "login_flow": "INSTAGRAM_LOGIN",
-    "api_host": "graph.instagram.com",
+    "login_flow": "UNIFIED_LOGIN",
+    "api_host": "graph.facebook.com",
     "required_permissions": [
-      "instagram_business_basic",
-      "instagram_business_content_publish"
+      "instagram_basic",
+      "instagram_content_publish"
     ],
     "uncertain_publish_action": "PUBLISH_UNCERTAIN_LOCK_AND_MANUAL_RECONCILIATION",
-    "blind_retry_allowed": false
+    "blind_retry_allowed": false,
+    "token_lifecycle": {
+      "type": "SYSTEM_USER",
+      "scheduled_expiry": "VERIFY_FROM_PROVIDER",
+      "require_live_account_and_quota_before_publish": true,
+      "on_invalid_or_revoked": "HOLD_AND_ALERT",
+      "rotate_on_exposure": true,
+      "automatic_refresh": false
+    }
   },
   "publishing": {
     "enabled": false,
