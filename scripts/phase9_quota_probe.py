@@ -11,7 +11,13 @@ QUERY="""query Usage($account: string!, $day: Date!) {
  } } }
 }"""
 def parse_usage(obj):
-    if not isinstance(obj,dict) or obj.get("errors"):raise SmokeError("AI_ANALYTICS_QUERY_REJECTED")
+    if not isinstance(obj,dict):raise SmokeError("AI_ANALYTICS_QUERY_REJECTED")
+    if obj.get("errors"):
+        # Classify provider errors without exposing raw messages/account IDs.
+        messages=" ".join(str(e.get("message","")).lower() for e in obj["errors"] if isinstance(e,dict))
+        if any(x in messages for x in ("permission","not authorized","not authorised","access denied","forbidden","authentication","not allowed")):raise SmokeError("AI_ANALYTICS_PERMISSION_REQUIRED")
+        if any(x in messages for x in ("unknown type","unknown argument","cannot query field","invalid variable","variable ","filter")):raise SmokeError("AI_ANALYTICS_SCHEMA_REJECTED")
+        raise SmokeError("AI_ANALYTICS_QUERY_REJECTED")
     try:accounts=obj["data"]["viewer"]["accounts"];rows=accounts[0]["aiInferenceAdaptiveGroups"]
     except (KeyError,TypeError,IndexError):raise SmokeError("AI_ANALYTICS_SCHEMA") from None
     if len(accounts)!=1 or not isinstance(rows,list) or not rows or len(rows)>=100:raise SmokeError("AI_ANALYTICS_INCOMPLETE")
