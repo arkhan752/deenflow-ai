@@ -18,3 +18,6 @@ Live readiness audit remains zero approved relationships and zero real critic-pa
 
 ## Verification
 Latest run https://github.com/arkhan752/deenflow-ai/actions/runs/47279530657 : 141 Python and 27 Node tests passed (168 total); live D1 read-only audit, exact Sabr source retrieval and private layout diagnostic completed; layout HOLD and missing Meta secrets remain explicit. The successful workflow conclusion does not mean all launch gates passed. Subsequent pushes run offline regressions and read-only D1 audit; external source/Meta checks manual only. No new AI inference, paid service, Instagram publication or live publisher deployment performed.
+
+## Owner confirmation and follow-up — 4 December 2026 IST
+Owner confirmed Instagram Creator account and Cloudflare Free plan and requested continued Phase 9/10 work. This authorizes the previously described dedicated dry-run cron only; it does not establish Meta API authorization or grant religious review approval. Two additional cron regression tests added in commit 1e13c3eebe00151e673c32f47c39fc4b2f3f9bf2; CI run 47281580176 initiated, outcome not yet confirmed at recording. Manual dispatch of phase10-cron.yml with free_plan_confirmation=true is required because the available integration does not expose workflow dispatch. No new Worker deployment or publication verified. All production gates remain closed.
