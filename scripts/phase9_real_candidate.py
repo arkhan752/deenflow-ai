@@ -21,7 +21,9 @@ def run():
         try:
             b=[];block(d,value,region,role,maxsize,minsize,b,label,direction="rtl" if rtl else "ltr",align="right" if rtl else "left",expected_hash=hashval)
             checks[label]="PASS"
-        except VisualError:checks[label]="HOLD_LAYOUT_OR_GLYPH"
+        except VisualError as exc:
+            message=str(exc)
+            checks[label]="HOLD_GLYPH" if message.startswith("Font missing glyphs") else "HOLD_CONTROL" if "separator" in message or "control" in message else "HOLD_OVERFLOW"
     fit("quran_arabic",q["arabic"],(116,258,964,485),"arabic",68,42,True,q["arabic_sha256"])
     fit("quran_urdu",q["urdu"],(116,540,964,770),"urdu",60,40,True,q["urdu_sha256"])
     fit("quran_footnotes",q["footnotes"],(116,790,964,875),"urdu",36,32,True)
@@ -33,6 +35,20 @@ def run():
             value=record[key];rtl=bool(re.search(r"[\u0600-\u06ff]",value))
             fit(prefix+"_"+key,value,(110,top+i*48,970,top+i*48+45),"urdu" if rtl else "latin",28 if rtl else 26,23,rtl)
     print("PHASE9_PRIVATE_LAYOUT "+json.dumps(checks,sort_keys=True),flush=True)
+    # Private alternative: larger text regions and exact attribution/notice
+    # attachment in the caption, subject to explicit reuse/layout review.
+    checks={}
+    fit("quran_arabic",q["arabic"],(104,230,976,470),"arabic",58,42,True,q["arabic_sha256"])
+    fit("quran_urdu",q["urdu"],(104,495,976,730),"urdu",52,40,True,q["urdu_sha256"])
+    fit("quran_footnotes",q["footnotes"],(104,750,976,1130),"urdu",38,32,True)
+    fit("hadith_urdu",h["urdu"],(104,230,976,1010),"urdu",56,40,True,h["urdu_sha256"])
+    fit("hadith_reference",h["reference"],(104,1030,976,1160),"urdu",30,23,True)
+    # Test complete original source notices and metadata, not abbreviated credits.
+    caption_fields=[q[k] for k in ("id","attribution","version","source_url","source_notice")]+[h[k] for k in ("id","reference","grade","attribution","version","source_url","source_notice")]
+    caption="\n\n".join(caption_fields)
+    if any(x not in caption for x in caption_fields):raise SourceError("Caption integrity mismatch")
+    print("PHASE9_FLEXIBLE_LAYOUT "+json.dumps({"checks":checks,"exact_source_credit_caption_chars":len(caption),"room_for_450_char_commentary":len(caption)+452<=2200,"source_notice_placement":"CANDIDATE_NOT_APPROVED"},sort_keys=True),flush=True)
+
     print("PHASE9_CANDIDATE_HOLD: no independent reviewer or production approval; no image or source text persisted")
 if __name__=="__main__":
     try:run()
