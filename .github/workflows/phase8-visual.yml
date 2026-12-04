@@ -1,0 +1,79 @@
+name: Phase 8 - Visual rendering
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'visual/**'
+      - 'tests/test_phase8_*.py'
+      - 'config/visual_config.json'
+      - 'requirements-render.txt'
+      - '.github/workflows/phase8-visual.yml'
+  workflow_dispatch:
+    inputs:
+      generate_flux:
+        description: Generate one new FLUX test background only if free quota is confirmed
+        type: boolean
+        default: false
+      free_plan_confirmation:
+        description: Confirm current Workers Free and available quota
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: phase8-visual
+  cancel-in-progress: false
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install rendering libraries and open fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-hosny-amiri fonts-dejavu-core
+          python3 -m pip install -r requirements-render.txt
+      - name: Run visual tests
+        run: |
+          python3 -m py_compile visual/*.py
+          python3 -m unittest discover -s tests -p 'test_phase8_*.py' -v
+      - name: Produce five watermarked synthetic sample slides
+        run: python3 visual/renderer.py output/phase8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase8-synthetic-carousel
+          path: output/phase8/
+          if-no-files-found: error
+          retention-days: 7
+  flux:
+    needs: offline
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.generate_flux && inputs.free_plan_confirmation }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install rendering libraries and open fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-hosny-amiri fonts-dejavu-core
+          python3 -m pip install -r requirements-render.txt
+      - name: Generate one test background (no automatic retries)
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          FREE_PLAN_CONFIRMED: 'true'
+        run: python3 visual/background.py output/flux
+      - name: Render unreviewed synthetic FLUX preview
+        run: python3 visual/renderer.py output/phase8-flux --background output/flux/background.jpg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase8-flux-unreviewed-preview
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
+# No actual religious source processing, public Pages deployment or Instagram calls.
