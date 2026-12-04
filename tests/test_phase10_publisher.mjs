@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {istDate,tokenStatus,sha256,publishCarousel,makeGraph} from "../worker/phase10_publisher.mjs";
+import {istDate,tokenStatus,sha256,publishCarousel,makeGraph,evaluatePilot} from "../worker/phase10_publisher.mjs";
 const now=Date.parse("2026-12-04T02:30:00Z"),date="2026-12-04",day=86400000;
 async function setup(){
  const jpg=new Uint8Array([255,216,1,2,255,217]),h=await sha256(jpg);
@@ -54,5 +54,24 @@ test("Unified revoked, wrong account and exhausted quota fail before claim",asyn
   };
   assert.equal((await publishCarousel({...input,loginMode:"UNIFIED_LOGIN"})).state,"HOLD");
   assert.deepEqual(events,[]);
+ }
+});
+
+test("AUTO requires trusted completed supervised pilot before any network or DB calls",async()=>{
+ const {input,events}=await setup();
+ assert.equal((await publishCarousel({...input,mode:"AUTO"})).state,"HOLD");
+ assert.equal((await publishCarousel({...input,mode:"AUTO",verifyPilot:async()=>false})).state,"HOLD");
+ assert.deepEqual(events,[]);
+});
+test("pilot requires 14 distinct actual reviewed daily publications and no unresolved incidents",()=>{
+ const rows=Array.from({length:14},(_,i)=>({mode:"SUPERVISED",kind:"VERIFIED_SOURCE",state:"PUBLISHED",review_status:"APPROVED",manifest_sha256:"a".repeat(64),instagram_media_id:String(100+i),post_id:"p"+i,publish_date:"2026-12-"+String(i+1).padStart(2,"0")}));
+ const conditions={cropVerified:true,unresolvedIncidents:0,ownerLaunchApproved:true};
+ assert.equal(evaluatePilot(rows,conditions),true);
+ assert.equal(evaluatePilot(rows.slice(1),conditions),false);
+ assert.equal(evaluatePilot(rows,{...conditions,cropVerified:false}),false);
+ assert.equal(evaluatePilot(rows,{...conditions,unresolvedIncidents:1}),false);
+ assert.equal(evaluatePilot(rows,{...conditions,ownerLaunchApproved:false}),false);
+ for(const patch of [{kind:"SYNTHETIC"},{review_status:"HOLD"},{state:"FAILED"},{publish_date:rows[1].publish_date},{instagram_media_id:rows[1].instagram_media_id}]){
+  assert.equal(evaluatePilot([{...rows[0],...patch},...rows.slice(1)],conditions),false);
  }
 });
