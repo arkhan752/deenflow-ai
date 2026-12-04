@@ -1,0 +1,48 @@
+name: Phase 11 - Complete system regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase11-system.yml'
+      - 'tests/**'
+      - 'worker/**'
+      - 'scripts/**'
+      - 'research/**'
+      - 'roman/**'
+      - 'editorial/**'
+      - 'topics/**'
+      - 'visual/**'
+      - 'config/**'
+      - 'db/**'
+      - 'requirements-render.txt'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase11-regression
+  cancel-in-progress: false
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install rendering dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-hosny-amiri fonts-dejavu-core
+          python3 -m pip install -r requirements-render.txt
+      - name: Run all Python and Node regressions including visual checks
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+          node --test tests/test_*.mjs
+          python3 visual/font_audit.py
+          python3 scripts/phase9_archive.py verify
+      - name: Verify exact archived JPEG dimensions and safety configuration
+        run: python3 scripts/phase11_gate.py
+# No secrets, inference, production writes, or Instagram publication.
