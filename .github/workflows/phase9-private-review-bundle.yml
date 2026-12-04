@@ -1,9 +1,5 @@
 name: Phase 9 - Encrypted reviewer package
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/phase9-private-review-bundle.yml'
   workflow_dispatch:
     inputs:
       confirm_private_review:
@@ -18,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   package:
-    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirm_private_review) }}
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm_private_review }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
