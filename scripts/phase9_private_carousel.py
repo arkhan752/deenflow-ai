@@ -1,5 +1,5 @@
 """Render the entire first real-source review candidate privately in RAM.
-No source text, images, or raw response written to disk, logs, or Pages.
+Default diagnostic retains no source assets. Explicit private export may collect bytes for encrypted review only.
 No claim of rights, editorial approval, AI critic pass or publication readiness.
 """
 import io,json,sys
@@ -40,7 +40,7 @@ def evidence_slide(bg,n,record):
             return im,b
         except r.VisualError:continue
     raise r.VisualError("Private evidence slide overflow")
-def build(q,h,draft,*,background=None):
+def build(q,h,draft,*,background=None,collect=None):
     if draft.get("status")!="REVIEW_REQUIRED" or draft.get("publishable") is not False or q["id"]!="2:153" or h["id"]!="3298" or h["grade"]!="صحيح" or not any("2999" in h[k] for k in ("reference","attribution")):raise SourceError("Candidate mismatch")
     w=ce.validate_writer(draft["writer"]);caption=make_caption(q,h,w)
     bg=r.local_background() if background is None else background
@@ -58,6 +58,7 @@ def build(q,h,draft,*,background=None):
             if check.size!=(1080,1350) or check.format!="JPEG":raise r.VisualError("Image format")
             check.load()
         if len(raw)>512000:raise r.VisualError("Image size")
+        if collect is not None:collect(n,raw)
         images.append({"position":n,"sha256":r.sha(raw),"bytes":len(raw),"evidence_fields":[b["field"] for b in blocks if b["source_sha256"] is not None]})
     return {"scope":"PRIVATE_REVIEW_ONLY","publishable":False,"status":"HOLD","review_draft_sha256":ce.digest(draft),"source_hashes":{"quran_arabic":q["arabic_sha256"],"quran_urdu":q["urdu_sha256"],"quran_notice":r.sha(q["source_notice"].encode()),"hadith_urdu":h["urdu_sha256"],"hadith_notice":r.sha(h["source_notice"].encode())},"caption_chars":len(caption),"caption_sha256":r.sha(caption.encode()),"slides":images,"credit_placement":"CAPTION_REVIEW_REQUIRED","background":"LOCAL_PLACEHOLDER" if background is None else "FLUX_UNREVIEWED","independent_review":"PENDING"}
 def main():
