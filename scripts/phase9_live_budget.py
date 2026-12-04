@@ -7,7 +7,9 @@ from phase9_daily import SmokeError
 from phase9_inference import MODELS,budgeted_invoker
 from phase9_quota_probe import read_usage
 from phase3_cloudflare import api,secret
-APP_CAP=5000
+PROVIDER_FREE_CAP=10000
+# Keep 25% provider headroom; retain conservative double accounting.
+APP_CAP=7500
 # Padded admission estimates, not vendor hard upper bounds. Pin restricted payloads.
 # Pricing reference: https://developers.cloudflare.com/workers-ai/platform/pricing/
 RATES={MODELS["writer"]:(18182,27273),MODELS["critic"]:(24545,77273)}
