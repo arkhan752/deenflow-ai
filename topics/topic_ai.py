@@ -10,11 +10,12 @@ WRITER="@cf/openai/gpt-oss-20b"
 def quota_gate():
     if os.environ.get("FREE_PLAN_CONFIRMED","").strip().lower()!="true":
         raise Hold("Confirm Workers Free and quota before AI calls")
-def embeddings(labels):
+def embeddings(labels,*,budget=None):
     quota_gate()
     if not isinstance(labels,list) or not 1<=len(labels)<=8 or any(not isinstance(v,str) or not v.isascii() or not v or len(v)>250 for v in labels):
         raise Hold("Only bounded original planning labels accepted")
-    r=cf.api("/ai/run/"+EMBEDDING_MODEL,cf.secret("CLOUDFLARE_API_TOKEN"),"POST",{"text":labels})
+    payload={"text":labels}
+    r=budget("embedding",EMBEDDING_MODEL,payload) if budget is not None else cf.api("/ai/run/"+EMBEDDING_MODEL,cf.secret("CLOUDFLARE_API_TOKEN"),"POST",payload)
     data=r.get("data") if isinstance(r,dict) else None
     if not isinstance(data,list) or len(data)!=len(labels):raise Hold("Unexpected embedding response schema")
     dims=len(data[0]) if isinstance(data[0],list) else 0
@@ -32,13 +33,14 @@ def parse_proposal(result,selection):
     fence=re.fullmatch(r"```(?:json)?\s*(\{[\s\S]*\})\s*```",raw,re.I)
     if fence:raw=fence.group(1)
     return validate_ai_choice(raw,selection)
-def propose(selection,library):
+def propose(selection,library,*,budget=None):
     quota_gate()
     if selection.get("status")!="SELECTED":raise Hold("No eligible pool")
     eligible={p["topic_id"] for p in selection["candidate_pool"]}
     labels=[{"topic_id":t["topic_id"],"title":t["title"],"category":t["category"]} for t in library if t["topic_id"] in eligible]
     prompt=(ROOT/"topics/topic_agent_prompt.md").read_text()
-    r=cf.api("/ai/run/"+WRITER,cf.secret("CLOUDFLARE_API_TOKEN"),"POST",{"messages":[{"role":"system","content":prompt},{"role":"user","content":json.dumps(labels)}],"max_tokens":1024,"stream":False,"reasoning_effort":"low"})
+    payload={"messages":[{"role":"system","content":prompt},{"role":"user","content":json.dumps(labels)}],"max_tokens":1024,"stream":False,"reasoning_effort":"low"}
+    r=budget("writer",WRITER,payload) if budget is not None else cf.api("/ai/run/"+WRITER,cf.secret("CLOUDFLARE_API_TOKEN"),"POST",payload)
     return parse_proposal(r,selection)
 def smoke():
     from topic_engine import select_daily,load_library
