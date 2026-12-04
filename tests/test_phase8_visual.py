@@ -8,6 +8,18 @@ sys.path.insert(0,str(ROOT/"visual"))
 import renderer as r
 import background as b
 class BackgroundTests(unittest.TestCase):
+    def test_all_topics_have_distinct_visuals(self):
+        topics=json.loads((ROOT/"data/topics/seed_topics.json").read_text())["topics"]
+        prompts=[b.build_prompt(t["topic_id"]) for t in topics]
+        self.assertEqual(len(prompts),50)
+        self.assertEqual(len(set(prompts)),50)
+        for t,prompt in zip(topics,prompts):
+            self.assertIn(t["title"],prompt)
+            self.assertNotIn("{{",prompt)
+    def test_unknown_topic_blocks_before_inference(self):
+        with patch.dict(os.environ,{"FREE_PLAN_CONFIRMED":"true"},clear=True),patch.object(b.cf,"api") as api:
+            with self.assertRaises(b.VisualError):b.generate("unused",topic_id="unknown")
+            api.assert_not_called()
     def test_invalid_images(self):
         for value in ("invalid",base64.b64encode(b"not image").decode(),None):
             with self.assertRaises(b.VisualError):b.decode_image({"image":value})
