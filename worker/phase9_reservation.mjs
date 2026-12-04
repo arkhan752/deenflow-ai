@@ -54,7 +54,7 @@ export async function readyReceiptDigest(candidate){
 }
 export async function verifyReadyReceipt(candidate,receipt,key,now=Date.now()){
   try{
-    if(typeof key!=="string"||utf8(key).length<32||!receipt||receipt.version!==1||receipt.purpose!=="DEENFLOW_READY"||!hex(receipt.payload_sha256)||!hex(receipt.signature)||!Number.isSafeInteger(now)||!Number.isSafeInteger(receipt.issued_at)||!Number.isSafeInteger(receipt.expires_at)||receipt.issued_at>now||receipt.expires_at<=now||receipt.expires_at-receipt.issued_at>900000||receipt.expires_at<=receipt.issued_at)return false;
+    if(typeof key!=="string"||utf8(key).length<32||!receipt||receipt.version!==1||receipt.purpose!=="DEENFLOW_READY"||!hash(receipt.payload_sha256)||!hash(receipt.signature)||!Number.isSafeInteger(now)||!Number.isSafeInteger(receipt.issued_at)||!Number.isSafeInteger(receipt.expires_at)||receipt.issued_at>now||receipt.expires_at<=now||receipt.expires_at-receipt.issued_at>900000||receipt.expires_at<=receipt.issued_at)return false;
     if(await readyReceiptDigest(candidate)!==receipt.payload_sha256)return false;
     const message=["DEENFLOW_READY_V1",receipt.payload_sha256,String(receipt.issued_at),String(receipt.expires_at)].join("\n");
     const imported=await crypto.subtle.importKey("raw",utf8(key),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
