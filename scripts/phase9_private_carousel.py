@@ -22,7 +22,7 @@ def evidence_slide(bg,n,record):
     # Full evidence and readable exact references; long notices are retained in
     # companion caption for review, not deemed sufficient for final reuse rights.
     for reduction in range(0,18,2):
-        im,d,b=r.base(bg,n)
+        im,d,b=r.base(bg,n,review_preview=True)
         title="Surah Al-Baqarah 2:153" if n==2 else "Sahih Muslim 2999"
         r.block(d,title,(104,160,976,212),"bold",32,28,b,"heading")
         y=236
@@ -49,7 +49,7 @@ def build(q,h,draft,*,background=None,collect=None):
     ordinary={s["position"]:s for s in slides}
     for n in range(1,6):
         if n in (2,3):im,blocks=evidence_slide(bg,n,q if n==2 else h)
-        else:im,blocks=r.draw_slide(bg,ordinary[n])
+        else:im,blocks=r.draw_slide(bg,ordinary[n],review_preview=True)
         for b in blocks:
             if r.sha(b["text"].encode())!=b["sha256"] or b["source_sha256"] is not None and b["source_sha256"]!=b["sha256"]:raise r.VisualError("Text integrity")
         out=io.BytesIO();im.save(out,format="JPEG",quality=90,optimize=True)
