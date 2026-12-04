@@ -34,3 +34,36 @@ export async function reserveReady(db,p,verifyTrustedReceipt){
   if(!Array.isArray(result)||result.length!==batch.length||result.some(r=>r.success!==true))throw Error("RESERVATION_UNCONFIRMED");
   return {post_id:p.post_id,state:"READY"};
 }
+
+// Receipt binds the entire READY candidate, not a caller-supplied PASS boolean.
+// A separate trusted approval service must hold the HMAC key and issue receipts
+// only after independent source, editorial, visual and owner verification.
+const utf8=x=>new TextEncoder().encode(x);
+const toHex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).join("");
+function canonical(value){
+  if(value===null||typeof value==="string"||typeof value==="boolean")return JSON.stringify(value);
+  if(typeof value==="number"&&Number.isFinite(value))return JSON.stringify(value);
+  if(Array.isArray(value))return "["+value.map(canonical).join(",")+"]";
+  if(value&&typeof value==="object"&&Object.getPrototypeOf(value)===Object.prototype)return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+canonical(value[k])).join(",")+"}";
+  throw Error("RECEIPT_CANONICAL");
+}
+export async function readyReceiptDigest(candidate){
+  const encoded=utf8(canonical(candidate));
+  if(encoded.length>131072)throw Error("RECEIPT_SIZE");
+  return toHex(await crypto.subtle.digest("SHA-256",encoded));
+}
+export async function verifyReadyReceipt(candidate,receipt,key,now=Date.now()){
+  try{
+    if(typeof key!=="string"||utf8(key).length<32||!receipt||receipt.version!==1||receipt.purpose!=="DEENFLOW_READY"||!hex(receipt.payload_sha256)||!hex(receipt.signature)||!Number.isSafeInteger(now)||!Number.isSafeInteger(receipt.issued_at)||!Number.isSafeInteger(receipt.expires_at)||receipt.issued_at>now||receipt.expires_at<=now||receipt.expires_at-receipt.issued_at>900000||receipt.expires_at<=receipt.issued_at)return false;
+    if(await readyReceiptDigest(candidate)!==receipt.payload_sha256)return false;
+    const message=["DEENFLOW_READY_V1",receipt.payload_sha256,String(receipt.issued_at),String(receipt.expires_at)].join("\n");
+    const imported=await crypto.subtle.importKey("raw",utf8(key),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+    const signature=Uint8Array.from(receipt.signature.match(/../g),x=>parseInt(x,16));
+    return await crypto.subtle.verify("HMAC",imported,signature,utf8(message));
+  }catch{return false;}
+}
+export async function reserveWithReceipt(db,candidate,receipt,serverKey,now=Date.now()){
+  // This function is not routed or deployed until an independent trusted signer
+  // is configured. DB uniqueness and current approvals still apply in reserveReady.
+  return reserveReady(db,candidate,p=>verifyReadyReceipt(p,receipt,serverKey,now));
+}
