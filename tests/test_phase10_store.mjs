@@ -17,3 +17,25 @@ test("atomic claim and durable unique publish intent",async()=>{const {sql,store
 test("failure after intent cannot become retryable",async()=>{const {sql,store}=setup();await prepare(store);await store.publishIntent("p","9");await store.failure("p","FAILED");assert.equal(sql.prepare("SELECT state FROM posts").get().state,"PUBLISH_UNCERTAIN");assert.equal(await store.claim("p","fixturehash"),false);sql.close();});
 test("cannot record publish without intent or five distinct children",async()=>{const {sql,store}=setup();await store.claim("p","fixturehash");await store.container("p","child","1");await assert.rejects(store.container("p","child","1"));await store.container("p","parent","9");await assert.rejects(store.publishIntent("p","9"));await assert.rejects(store.published("p","10"));sql.close();});
 test("dry-run cron reads READY but cannot publish or claim",async()=>{const {sql,db}=setup();const result=await auditSchedule({DB:db},Date.parse("2026-12-04T02:30:00Z"));assert.equal(result.state,"READY");assert.equal(result.publishing,false);assert.equal(result.token_status,"UNKNOWN");assert.equal(sql.prepare("SELECT state FROM posts").get().state,"READY");const res=await cron.fetch(new Request("https://example.invalid/health"),{});assert.equal((await res.json()).publishing,false);sql.close();});
+
+test("dry-run cron holds with no reservation and never writes",async()=>{
+ const {sql,db}=setup();
+ const result=await auditSchedule({DB:db},Date.parse("2026-12-05T02:30:00Z"));
+ assert.equal(result.date,"2026-12-05");
+ assert.equal(result.state,"NO_READY_POST");
+ assert.equal(result.publishing,false);
+ assert.equal(sql.prepare("SELECT state FROM posts").get().state,"READY");
+ sql.close();
+});
+test("dry-run cron uses IST date boundary and fails closed without DB",async()=>{
+ const {sql,db}=setup();
+ const result=await auditSchedule({DB:db},Date.parse("2026-12-03T18:30:00Z"));
+ assert.equal(result.date,"2026-12-04");
+ assert.equal(result.state,"READY");
+ await assert.rejects(auditSchedule({},Date.parse("2026-12-04T02:30:00Z")),/DB_NOT_BOUND/);
+ for(const [method,path] of [["POST","/health"],["GET","/publish"],["POST","/publish"]]){
+  const res=await cron.fetch(new Request("https://example.invalid"+path,{method}),{});
+  assert.equal(res.status,404);
+ }
+ sql.close();
+});
