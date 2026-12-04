@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {istDate,tokenStatus,sha256,publishCarousel,makeGraph} from "../worker/phase10_publisher.mjs";
+const now=Date.parse("2026-12-04T02:30:00Z"),date="2026-12-04",day=86400000;
+async function setup(){
+ const jpg=new Uint8Array([255,216,1,2,255,217]),h=await sha256(jpg);
+ const m={kind:"VERIFIED_SOURCE",status:"READY",verification_status:"PASS",publishable:true,post_date:date,post_id:"fixture",caption:"Fictional protocol test",source_ids:["test-a","test-b"],slides:Array.from({length:5},(_,i)=>({position:i+1,url:"https://arkhan752.github.io/deenflow-ai/media/"+date+"/slide-"+(i+1)+".jpg",sha256:h,dimensions:[1080,1350]}))};
+ const bytes=new TextEncoder().encode(JSON.stringify(m));
+ const post={post_id:"fixture",state:"READY",publish_date:date,manifest_sha256:await sha256(bytes)};
+ const events=[];let n=100;
+ const store={claim:async()=>{events.push("claim");return true;},container:async(_,kind)=>events.push(kind),publishIntent:async()=>events.push("intent"),published:async()=>events.push("published"),failure:async(_,state)=>events.push(state)};
+ const graph=async(method,path,params)=>{events.push(method+" "+path);if(method==="GET")return {status_code:"FINISHED"};return {id:String(++n)};};
+ const input={mode:"SUPERVISED",enabled:true,post,date,read:async url=>({type:url.endsWith(".jpg")?"image/jpeg":"application/json",bytes:url.endsWith(".jpg")?jpg:bytes}),graph,store,igId:"123",verifyApproval:async()=>true,now,issued:now-day,expires:now+59*day};
+ return {input,events,m};
+}
+test("IST clock and token renewal threshold",()=>{assert.equal(istDate(now),date);assert.equal(tokenStatus(now,now-45*day,now+15*day),"RENEWAL_DUE");assert.equal(tokenStatus(now,now-day,now),"EXPIRED");assert.equal(tokenStatus(now,undefined,undefined),"UNKNOWN");});
+test("dry run makes no network or store calls",async()=>{const {input,events}=await setup();assert.equal((await publishCarousel({...input,mode:"DRY_RUN",read:()=>{throw Error("network")}})).state,"DRY_RUN");assert.deepEqual(events,[]);});
+test("five children, one parent and only one publish after durable intent",async()=>{const {input,events}=await setup();assert.equal((await publishCarousel(input)).state,"PUBLISHED");assert.equal(events.filter(x=>x==="child").length,5);assert.equal(events.filter(x=>x==="parent").length,1);assert.equal(events.filter(x=>x==="POST 123/media_publish").length,1);assert.ok(events.indexOf("intent")<events.indexOf("POST 123/media_publish"));});
+test("duplicate claim cannot call Meta",async()=>{const {input,events}=await setup();input.store.claim=async()=>false;assert.equal((await publishCarousel(input)).state,"SKIP_DUPLICATE");assert.deepEqual(events,[]);});
+test("timeout after publish intent is uncertain and never replayed",async()=>{const {input,events}=await setup();const g=input.graph;input.graph=async(...args)=>{if(args[1].endsWith("/media_publish")){events.push("publish-timeout");throw Error("timeout");}return g(...args);};assert.equal((await publishCarousel(input)).state,"PUBLISH_UNCERTAIN");assert.equal(events.filter(x=>x==="publish-timeout").length,1);});
+test("processing error fails without publish",async()=>{const {input,events}=await setup();const g=input.graph;input.graph=async(...args)=>args[0]==="GET"?{status_code:"ERROR"}:g(...args);assert.equal((await publishCarousel(input)).state,"FAILED");assert.ok(!events.includes("intent"));});
+test("manifest hash or media mutation blocks before claim",async()=>{const {input,events}=await setup();input.post.manifest_sha256="0".repeat(64);await assert.rejects(publishCarousel(input),/MANIFEST_HASH/);assert.deepEqual(events,[]);const v=await setup();const read=v.input.read;v.input.read=async url=>url.endsWith(".jpg")?{type:"image/jpeg",bytes:new Uint8Array([255,216,0,0])}:read(url);await assert.rejects(publishCarousel(v.input),/MEDIA_HASH/);assert.deepEqual(v.events,[]);});
+test("approval or expired token fails closed",async()=>{const {input,events}=await setup();assert.equal((await publishCarousel({...input,verifyApproval:async()=>false})).state,"HOLD");assert.equal((await publishCarousel({...input,expires:now})).state,"HOLD");assert.deepEqual(events,[]);});
+test("graph client restricts host and keeps token out of URL",async()=>{let seen;const g=makeGraph({META_GRAPH_VERSION:"v27.0",META_IG_USER_ID:"123",META_ACCESS_TOKEN:"fictional-token"},async(url,opts)=>{seen={url,opts};return new Response('{"id":"123"}');});await g("POST","123/media",{image_url:"https://example.invalid/fixture.jpg"});assert.ok(seen.url.startsWith("https://graph.instagram.com/"));assert.ok(!seen.url.includes("fictional-token"));assert.equal(seen.opts.redirect,"error");await assert.rejects(g("GET","https://example.invalid"),/META_PATH/);});
