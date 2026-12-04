@@ -183,9 +183,16 @@ def validate(out,manifest):
                 a,c,z,k=l["ink_box"]
                 if not (x0<=a<=z<=x1 and y0<=c<=k<=y1):raise VisualError("Text region overflow")
     return True
-def render(out,background=None):
+def render(out,background=None,input_path=None):
     if not features.check_feature("raqm"):raise VisualError("Pillow RAQM shaping required")
-    e,w=fixture();draft=ce.assemble(e,w,synthetic=True)
+    if input_path:
+        p=Path(input_path)
+        if p.stat().st_size>256*1024:raise VisualError("Input JSON too large")
+        data=ce.strict_json(p.read_text(encoding="utf-8"))
+        if set(data)!={"evidence","writer","draft"}:raise VisualError("Unexpected input envelope")
+        e,w,draft=data["evidence"],data["writer"],data["draft"]
+    else:
+        e,w=fixture();draft=ce.assemble(e,w,synthetic=True)
     ce.verify_draft(e,w,draft,synthetic=True)
     out=Path(out);out.mkdir(parents=True,exist_ok=False)
     if background:
@@ -205,6 +212,6 @@ def render(out,background=None):
     print("PHASE8_JPEG_BYTES "+json.dumps([r["bytes"] for r in manifest["slides"]]))
     return manifest
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("out");p.add_argument("--background");a=p.parse_args()
-    try:render(a.out,a.background)
+    p=argparse.ArgumentParser();p.add_argument("out");p.add_argument("--background");p.add_argument("--input");a=p.parse_args()
+    try:render(a.out,a.background,a.input)
     except (VisualError,ce.EditorialError,OSError) as e:sys.exit("BLOCKED: "+str(e))
