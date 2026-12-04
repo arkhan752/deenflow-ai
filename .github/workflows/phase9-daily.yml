@@ -2,10 +2,6 @@ name: Phase 9 - Daily generation orchestration
 on:
   schedule:
     - cron: '17 13 * * *'
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/phase9-daily.yml'
   workflow_dispatch:
     inputs:
       synthetic_https_test:
@@ -55,7 +51,7 @@ jobs:
         run: python3 scripts/phase9_daily.py plan
   preview:
     needs: plan
-    if: ${{ needs.plan.outputs.state == 'HOLD' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.synthetic_https_test)) }}
+    if: ${{ needs.plan.outputs.state == 'HOLD' && github.event_name == 'workflow_dispatch' && inputs.synthetic_https_test }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
