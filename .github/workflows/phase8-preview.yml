@@ -35,7 +35,7 @@ jobs:
       - name: Stage only hash-pinned inspected synthetic JPEGs
         run: |
           python3 - <<'PY'
-          import hashlib,json,shutil
+          import hashlib,json,shutil,re
           from pathlib import Path
           root=Path("_preview")
           cfg=json.loads(Path("config/phase8_preview_review.json").read_text())
@@ -54,10 +54,11 @@ jobs:
           shutil.copytree("site",site)
           preview=site/"phase8-preview"
           preview.mkdir(exist_ok=False)
+          assert len(cfg["slides"])==5 and all(re.fullmatch("[0-9a-f]{64}",h) for h in cfg["slides"]), "Invalid review hash list"
           for i,expected in enumerate(cfg["slides"],1):
               name=f"slide-{i}.jpg"
               p=root/"phase8-flux"/name
-              assert manifest["slides"][i-1]["file"]==name and sha(p)==expected==manifest["slides"][i-1]["sha256"]
+              assert manifest["slides"][i-1]["file"]==name and sha(p)==expected==manifest["slides"][i-1]["sha256"], "Inspected image mismatch: "+name
               shutil.copyfile(p,preview/name)
           html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>DeenFlow AI synthetic test preview</title><style>body{font:16px system-ui;max-width:760px;margin:32px auto;padding:0 16px;background:#f7f1e2;color:#18382d}img{width:100%;height:auto;display:block;margin:24px 0}</style><h1>DeenFlow AI — synthetic rendering test</h1><p>PHASE8_SYNTHETIC_PREVIEW_ONLY. Fictional nonreligious examples. Not Quran or Hadith, not approved for Instagram publication.</p>'+''.join(f'<img src="slide-{i}.jpg" alt="Synthetic test slide {i}">' for i in range(1,6))+'</html>'
           (preview/"index.html").write_text(html)
