@@ -1,0 +1,110 @@
+name: Phase 12 - First supervised Instagram release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase12-first-live.yml'
+  schedule:
+    - cron: '30 2 5 12 *'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Stage approved first release, or publish on approved date only
+        type: choice
+        options: [stage, publish]
+        default: stage
+permissions:
+  contents: read
+concurrency:
+  group: phase12-first-live
+  cancel-in-progress: false
+jobs:
+  host:
+    if: ${{ github.ref == 'refs/heads/main' && github.event.repository.private == false && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'stage')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47322939621
+          name: first-release-staged
+          path: release_input
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends p7zip-full
+          python3 -m pip install -r requirements-render.txt
+      - name: Stage exact approved first release
+        env:
+          DEENFLOW_REVIEW_PASSWORD: ${{ secrets.DEENFLOW_REVIEW_PASSWORD }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase12_first_live.py stage
+      - name: Retain only approved public files
+        run: |
+          git add -- site/media/2026-12-05 site/manifest/2026-12-05.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=deenflow-release -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "archive: first owner-approved exact release"
+            git push origin HEAD:main
+          fi
+      - uses: actions/configure-pages@v5
+      - run: touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Verify public bytes and reserve first supervised post atomically
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase12_first_live.py reserve
+  publish:
+    if: ${{ github.ref == 'refs/heads/main' && github.event.repository.private == false && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.action == 'publish')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Enforce exact first release date
+        id: date
+        run: |
+          if [ "$(TZ=Asia/Kolkata date +%F)" = "2026-12-05" ]; then
+            echo "eligible=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "eligible=false" >> "$GITHUB_OUTPUT"
+            echo "FIRST_RELEASE_DATE_NOT_ELIGIBLE"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.date.outputs.eligible == 'true'
+        with:
+          node-version: '22'
+      - if: steps.date.outputs.eligible == 'true'
+        run: python3 -m pip install -r requirements-render.txt
+      - name: Recheck exact sources, public assets, reservation and issue receipt
+        if: steps.date.outputs.eligible == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          INTERNAL_APP_SECRET: ${{ secrets.INTERNAL_APP_SECRET }}
+        run: python3 scripts/phase12_first_live.py issue
+      - name: Publish one approved carousel and verify D1 readback
+        if: steps.date.outputs.eligible == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          INTERNAL_APP_SECRET: ${{ secrets.INTERNAL_APP_SECRET }}
+          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+        run: node scripts/phase12_publish_first.mjs
+# A single approved date; no paid inference or autonomous publishing.
