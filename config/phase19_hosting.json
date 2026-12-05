@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "scope": "EXACT_OWNER_AUTHORIZED_HOSTING_ONLY",
+  "date": "2026-12-06",
+  "draft_sha256": "bd1d2b6ff256d065d358049c7aad40fb7c6bc42037253e3a5daa819af6d9bcbb",
+  "archive_sha256": "462d999494922fe5b78718b7a93aa33f8c51dd6b29d19d7d5ac7bf8946aecd2d",
+  "caption_sha256": "d3810020ad8825c6571abe152290b280974a6d800b6cff982aa514b277a4908b",
+  "artifact_run_id": 47484331105,
+  "owner_hosting_requested": true,
+  "owner_release_requested": true,
+  "independent_qualified_review_verified": false,
+  "final_caption_exact_review_verified": false,
+  "production_authorized": false,
+  "regeneration": false,
+  "alias_evidence_id": "PHASE19-ALIAS-3331-BUKHARI-2766",
+  "relationship_evidence": {
+    "kind": "DIRECT",
+    "scope": "FACTUAL_SOURCE_RELEVANCE_ONLY",
+    "links": [
+      "https://quran.com/an-nisa/10",
+      "https://hadeethenc.com/ur/browse/hadith/3331?note=1",
+      "https://sunnah.com/bukhari:2766"
+    ],
+    "brief": "Both selected records directly warn against wrongfully consuming orphans' property. The draft is original practical advice on safeguarding their property; no claim of a specific legal ruling or cause of revelation."
+  }
+}

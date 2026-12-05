@@ -1,0 +1,67 @@
+name: Phase 19 - Owner-authorized exact media hosting
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase19-host.yml'
+      - 'scripts/phase19_host.py'
+      - 'config/phase19_hosting.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deenflow-pages-production
+  cancel-in-progress: false
+jobs:
+  host:
+    if: ${{ github.ref == 'refs/heads/main' && github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '47484331105'
+          name: phase17-compliance-encrypted
+          path: phase19-input
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends p7zip-full
+          python3 -m pip install -r requirements-render.txt
+          python3 -m py_compile scripts/phase19_host.py
+          python3 -m unittest discover -s tests -p 'test_phase19_host.py' -v
+      - name: Stage exact owner-authorized assets and full notices
+        env:
+          DEENFLOW_REVIEW_PASSWORD: ${{ secrets.DEENFLOW_REVIEW_PASSWORD }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase19_host.py stage
+      - name: Archive exact public review files
+        run: |
+          git add -- site/media/2026-12-06 site/review/2026-12-06
+          if ! git diff --cached --quiet; then
+            git -c user.name=deenflow-release -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "archive: owner-authorized 6 December exact review assets"
+            git push origin HEAD:main
+          fi
+      - uses: actions/configure-pages@v5
+      - run: touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Verify all public bytes and record final authorization status
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase19_host.py verify
+# Exact date-only hosting. No production manifest, signing key, READY reservation or Meta calls.
