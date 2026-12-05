@@ -75,3 +75,33 @@ test("pilot requires 14 distinct actual reviewed daily publications and no unres
   assert.equal(evaluatePilot([{...rows[0],...patch},...rows.slice(1)],conditions),false);
  }
 });
+
+test("native AI label goes on parent only and is verified on published media",async()=>{
+ const {input,events}=await setup();const base=input.graph;const creates=[];let mediaId;
+ input.graph=async(method,path,params)=>{
+   if(method==="POST"&&path==="123/media")creates.push({...params});
+   if(method==="GET"&&params.fields==="id,is_ai_generated"){assert.equal(path,mediaId);return {id:mediaId,is_ai_generated:true};}
+   const result=await base(method,path,params);
+   if(path==="123/media_publish")mediaId=result.id;
+   return result;
+ };
+ const result=await publishCarousel(input);
+ assert.equal(result.ai_label_status,"VERIFIED");assert.equal(creates.length,6);
+ for(const child of creates.slice(0,5))assert.equal(Object.hasOwn(child,"is_ai_generated"),false);
+ assert.equal(creates[5].media_type,"CAROUSEL");assert.equal(creates[5].is_ai_generated,"true");
+ assert.equal(events.filter(x=>x==="POST 123/media_publish").length,1);
+});
+test("AI label rejection on parent never calls media_publish",async()=>{
+ const {input,events}=await setup();const base=input.graph;
+ input.graph=async(method,path,params)=>{if(method==="POST"&&params.media_type==="CAROUSEL"){assert.equal(params.is_ai_generated,"true");throw Error("META_HTTP_400");}return base(method,path,params);};
+ assert.equal((await publishCarousel(input)).state,"FAILED");assert.ok(!events.includes("intent"));assert.ok(!events.includes("POST 123/media_publish"));
+});
+test("AI label readback false or unavailable never replays an already published post",async()=>{
+ for(const mode of ["false","error"]){
+  const {input,events}=await setup();const base=input.graph;
+  input.graph=async(method,path,params)=>{if(method==="GET"&&params.fields==="id,is_ai_generated"){if(mode==="error")throw Error("READBACK");return {id:path,is_ai_generated:false};}return base(method,path,params);};
+  const result=await publishCarousel(input);
+  assert.equal(result.state,"PUBLISHED");assert.equal(result.ai_label_status,mode==="false"?"NOT_APPLIED":"UNVERIFIED");
+  assert.equal(events.filter(x=>x==="POST 123/media_publish").length,1);assert.ok(!events.includes("PUBLISH_UNCERTAIN"));assert.ok(!events.includes("FAILED"));
+ }
+});

@@ -28,5 +28,14 @@
     "on_auth_failure": "HOLD_AND_ALERT",
     "rotate_on_exposure": true,
     "legacy_45_60_day_rule_applies_only_to_instagram_user_tokens": true
+  },
+  "ai_label_required": true,
+  "ai_label_policy": {
+    "parameter": "is_ai_generated",
+    "value": true,
+    "scope": "CAROUSEL_PARENT_ONLY",
+    "on_create_rejection": "FAIL_NO_UNLABELED_RETRY",
+    "post_publish_readback": "is_ai_generated",
+    "on_readback_mismatch": "REVIEW_REQUIRED_NO_REPUBLISH"
   }
 }

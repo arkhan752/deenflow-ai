@@ -82,13 +82,25 @@ export async function publishCarousel({mode,enabled,post,date,read,graph,store,i
     const children=[];
     for(const s of m.slides){const id=await create({image_url:s.url,is_carousel_item:"true"});await store.container(post.post_id,"child",id);await ready(id);children.push(id);}
     if(new Set(children).size!==5)throw Error("DUPLICATE_CHILD");
-    const parent=await create({media_type:"CAROUSEL",children:children.join(","),caption:m.caption});
+    // Native Instagram AI disclosure belongs on the carousel parent only.
+    const parent=await create({media_type:"CAROUSEL",children:children.join(","),caption:m.caption,is_ai_generated:"true"});
     await store.container(post.post_id,"parent",parent);await ready(parent);
     // Durable intent is recorded BEFORE the one and only media_publish request.
     await store.publishIntent(post.post_id,parent);publishing=true;
     const result=await graph("POST",igId+"/media_publish",{creation_id:parent});
     if(!numeric(result.id))throw Error("PUBLISH_RESPONSE");
-    await store.published(post.post_id,result.id);return {state:"PUBLISHED",media_id:result.id};
+    await store.published(post.post_id,result.id);
+    // Publication is already durable. Disclosure readback must never cause a replay.
+    let aiLabelStatus="UNVERIFIED";
+    try{
+      const media=await graph("GET",result.id,{fields:"id,is_ai_generated"});
+      if(String(media?.id)===result.id){
+        if(media.is_ai_generated===true)aiLabelStatus="VERIFIED";
+        else if(media.is_ai_generated===false)aiLabelStatus="NOT_APPLIED";
+      }
+    }catch{/* Readback may be unavailable; never send a second publish. */}
+    if(aiLabelStatus!=="VERIFIED")console.warn("AI_LABEL_REVIEW_REQUIRED "+aiLabelStatus);
+    return {state:"PUBLISHED",media_id:result.id,ai_label_status:aiLabelStatus};
   }catch{
     // Any ambiguity after intent requires reconciliation, never automatic replay.
     await store.failure(post.post_id,publishing?"PUBLISH_UNCERTAIN":"FAILED");

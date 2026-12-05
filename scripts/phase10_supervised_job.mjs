@@ -31,7 +31,7 @@ async function main(){
  must(state.ready_today===1&&state.uncertain===0&&state.meta_health,"RELEASE_NOT_READY");
  must(env.DEENFLOW_READY_SIGNING_KEY&&env.DEENFLOW_READY_CANDIDATE_JSON&&env.DEENFLOW_READY_RECEIPT_JSON,"TRUSTED_RECEIPT_REQUIRED");
  const result=await runSupervised({config:cfg,env,db,candidate:JSON.parse(env.DEENFLOW_READY_CANDIDATE_JSON),receipt:JSON.parse(env.DEENFLOW_READY_RECEIPT_JSON),confirmed:true});
- console.log("SUPERVISED_RESULT "+JSON.stringify({state:result.state,reason:result.reason??null}));
+ console.log("SUPERVISED_RESULT "+JSON.stringify({state:result.state,reason:result.reason??null,ai_label_status:result.ai_label_status??null}));
  must(result.state==="PUBLISHED","PUBLISH_NOT_CONFIRMED");
 }
 main().catch(()=>{console.error("SUPERVISED_JOB_HOLD: inspect prior sanitized stage; no blind retry");process.exitCode=1;});
