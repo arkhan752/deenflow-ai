@@ -26,7 +26,18 @@
     "heldout_distinct_false_rejects": 0,
     "heldout_distinct_count": 2,
     "production_status": "HOLD_FULL_POST_CALIBRATION",
-    "input_representation": "Reviewed internal English planning glosses; not public content"
+    "input_representation": "Reviewed internal English planning glosses; not public content",
+    "supervised_policy": {
+      "status": "CANDIDATE_SCREENING_ONLY",
+      "review_threshold": 0.658876,
+      "hard_reject": 0.82,
+      "gray_zone": "HOLD_FOR_DISTINCTNESS_REVIEW_NO_AUTOMATIC_REGENERATION",
+      "calibration_dataset": "Phase 16 seven original editorial prose pairs",
+      "heldout_duplicate_misses": 0,
+      "heldout_distinct_holds": 1,
+      "global_calibrated": false,
+      "production_auto_pass": false
+    }
   },
   "selection": {
     "method": "weighted_random",

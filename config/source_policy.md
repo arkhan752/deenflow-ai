@@ -1,3 +1,7 @@
+# Active amendment — 5 December 2026: public terms route
+
+Conditional unchanged non-commercial republication under the published terms is documented in config/phase17_public_terms.json. A separate provider reply is not required for that scope. Full notices must remain in the same post; linked-only placement is not authorized. Source conversion, monetization, and live release without exact per-post checks remain prohibited. Earlier permission-request language below is historical for broader rights, not a new requirement for the unchanged scope.
+
 # Active policy amendment — 4 December 2026 IST
 
 Owner-directed VERBATIM_URDU mode supersedes earlier mandatory Roman Urdu transliteration provisions. Slides 2 and 3 reproduce complete selected source records in their original Arabic/Urdu scripts, without rewriting, shortening, normalization or transliteration. Roman Urdu remains the language for original introductions, explanations, applications, captions and labels. Source fields, footnotes, attribution, version and provider notices must remain attached. No commercial/affiliate promotion. Existing public republication terms are conditional; do not confuse them with unrestricted rights. Roman conversion candidates and dictionary workflow are inactive, not approved. All publication remains DRY_RUN; rendering, source notices and editorial review gates still apply. See config/verbatim_evidence.json and docs/verbatim-mode-audit.md for the active scope and verified status.

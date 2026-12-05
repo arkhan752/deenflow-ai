@@ -15,11 +15,12 @@
     "quranenc-urdu-junagarhi-1.1.3",
     "hadeethenc-urdu-v1.36.0"
   ],
-  "permission_intake_status": "AWAITING_PROVIDER_EVIDENCE",
+  "permission_intake_status": "PUBLIC_TERMS_CONDITIONAL_REUSE_DOCUMENTED",
   "visual_summaries": {
     "huqooq-04": {
       "quran": "Yateem ke maal mein na-insafi se bachein.",
       "hadith": "Yateem ka maal na-haq khana sakht gunah hai."
     }
-  }
+  },
+  "final_notice_placement": "FULL_NOTICES_IN_POST_CAPTION"
 }

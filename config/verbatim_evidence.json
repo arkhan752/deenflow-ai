@@ -14,7 +14,7 @@
   "sources": {
     "quranenc": {
       "terms_status": "CONDITIONAL_VERBATIM_REPUBLICATION",
-      "terms_url": "https://quranenc.com/en/home/about/conditions",
+      "terms_url": "https://quranenc.com/en/home",
       "translation_key": "urdu_junagarhi",
       "version": "1.1.3",
       "last_update": "1755085049",
@@ -33,7 +33,7 @@
     },
     "hadeethenc": {
       "terms_status": "CONDITIONAL_VERBATIM_REPUBLICATION",
-      "terms_url": "https://hadeethenc.com/en/home",
+      "terms_url": "https://hadeethenc.com/en",
       "source_url": "https://hadeethenc.com/ur",
       "official_export_url": "https://hadeethenc.com/browse/download/ur",
       "version": "v1.36.0",
@@ -47,5 +47,7 @@
       "version_notice_required_at_render": true
     }
   },
-  "fallbacks_active": false
+  "fallbacks_active": false,
+  "public_terms_basis": "PUBLIC_TERMS_VERBATIM_2026-12-05",
+  "require_notices_in_same_post": true
 }

@@ -1,3 +1,5 @@
+# Update 5 December 2026: a separate provider response is no longer required for the documented public-terms unchanged noncommercial scope. The request below is retained for optional linked-only notice placement or broader permission; do not use that placement without clarification. Full notices in the post are the active route.
+
 # General source permission intake — pending actual provider evidence
 Do not use the first-release scoped permission for subsequent posts. The current content mode is original Arabic Quran and unchanged Urdu translations on slides, with original Roman Urdu editorial commentary only. No monetization or affiliate advertising until separate rights approval.
 

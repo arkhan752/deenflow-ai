@@ -1,0 +1,49 @@
+name: Phase 17 - Public terms compliance preflight
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase17-compliance.yml'
+      - 'scripts/phase17_compliance.py'
+      - 'config/phase17_public_terms.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: phase17-compliance
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase15-encrypted-review
+          path: phase17-input
+          run-id: '47483225547'
+          github-token: ${{ github.token }}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-hosny-amiri fonts-dejavu-core p7zip-full
+          python3 -m pip install -r requirements-render.txt
+          python3 -m py_compile scripts/phase17_compliance.py
+          python3 -m unittest discover -s tests -p 'test_phase17_compliance.py' -v
+      - name: Verify exact sources and existing archive, fit full in-post notices
+        env:
+          DEENFLOW_REVIEW_PASSWORD: ${{ secrets.DEENFLOW_REVIEW_PASSWORD }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase17_compliance.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('phase17-compliance-encrypted.7z') != '' }}
+        with:
+          name: phase17-compliance-encrypted
+          path: phase17-compliance-encrypted.7z
+          if-no-files-found: error
+          retention-days: 3
+# Current exact archive only; no new images, no public hosting or publication.

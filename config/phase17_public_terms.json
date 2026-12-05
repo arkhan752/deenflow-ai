@@ -1,0 +1,27 @@
+{
+  "id": "PUBLIC_TERMS_VERBATIM_2026-12-05",
+  "reviewed_on": "2026-12-05",
+  "basis": "PUBLIC_CONDITIONAL_REPUBLICATION_TERMS",
+  "provider_reply_received": false,
+  "scope": "NONCOMMERCIAL_VERBATIM_URDU_EDUCATIONAL_CAROUSEL",
+  "source_text_modification": false,
+  "roman_transliteration": false,
+  "commercial": false,
+  "notices": "FULL_VERBATIM_NOTICES_IN_SAME_POST_CAPTION",
+  "require_fresh_versions": true,
+  "require_no_ads": true,
+  "source_urls": {
+    "Tanzil": "https://tanzil.net/docs/Text_License",
+    "QuranEnc": "https://quranenc.com/en/home",
+    "HadeethEnc": "https://hadeethenc.com/en"
+  },
+  "conditions": [
+    "No source text change, addition or deletion",
+    "Publisher and source credit",
+    "Version information",
+    "Complete transcript and copyright notices inside the post",
+    "Notify source of translation issues",
+    "Current official edition",
+    "No inappropriate advertising"
+  ]
+}
