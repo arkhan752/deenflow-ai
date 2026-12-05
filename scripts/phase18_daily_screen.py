@@ -1,0 +1,80 @@
+"""Daily supervised semantic screening using a pinned real-model benchmark.
+No publish/approval writes; no regeneration; unknown history or evidence HOLD."""
+import datetime as dt,json,os,sys
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+for f in ("scripts","topics","editorial","research","visual"):sys.path.insert(0,str(ROOT/f))
+from phase9_daily import canonical,sha,target_date,SmokeError
+from phase9_live_budget import build
+from phase9_inference import MODELS
+from phase3_cloudflare import secret
+from phase6_seed_d1 import find_db,remote
+from phase6_registry_plan import history
+from phase16_semantic import full_prose,validate_vectors
+from supervised_semantic import classify
+from topic_engine import cosine
+STAGE="PHASE18_DAILY_SEMANTIC"
+def verify_benchmark(report,cfg):
+    if report.get("supervised_benchmark")!="PASS" or report.get("benchmark_sha256")!=cfg["benchmark_sha256"] or report.get("model")!=MODELS["embedding"] or report.get("review_threshold")!=cfg["review_threshold"] or report.get("hard_threshold")!=cfg["hard_reject"] or report.get("duplicate_misses")!=0 or report.get("distinct_hard_rejects")!=0 or report.get("production_autonomous_calibrated") is not False:raise SmokeError("BENCHMARK_EVIDENCE")
+def compare(vector,rows,expected,review,hard):
+    if len(rows)!=len(expected) or {r["post_id"] for r in rows}!={r["post_id"] for r in expected}:raise SmokeError("INCOMPLETE_HISTORY")
+    results=[]
+    for r in rows:
+        if r["embedding_model"]!=MODELS["embedding"]:raise SmokeError("HISTORY_MODEL")
+        h=validate_vectors({"data":[json.loads(r["embedding_json"])]},1)[0]
+        score=round(cosine(vector,h),6)
+        results.append({"post_id":r["post_id"],"score":score,"decision":classify(score,review,hard)})
+    return results
+def one(query,sql,params):
+    rows=query(sql,params)
+    if len(rows)!=1:raise SmokeError("MISSING_OR_AMBIGUOUS_EVIDENCE")
+    return json.loads(rows[0]["detail"])
+def run(query,date,budget):
+    cfg=json.loads((ROOT/"config/topic_engine_config.json").read_text())["similarity"]["supervised_policy"]
+    if cfg["daily_screening_enabled"] is not True:raise SmokeError("SCREENING_DISABLED")
+    benchmark=one(query,"SELECT detail FROM execution_logs WHERE stage='PHASE18_SEMANTIC_CALIBRATION' AND outcome='BENCHMARK_PASS' AND json_extract(detail,'$.benchmark_sha256')=?",[cfg["benchmark_sha256"]])
+    verify_benchmark(benchmark,cfg)
+    draft=one(query,"SELECT detail FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION' AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=?",[date])
+    digest=sha(canonical(draft).encode())
+    critic=one(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_CRITIC' AND outcome='PROSE_PASS'",["PHASE15-"+date])
+    render=one(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_RENDER' AND outcome='ENCRYPTED_REVIEW_READY'",["PHASE15-"+date])
+    if critic["draft_sha256"]!=digest or render["draft_sha256"]!=digest:raise SmokeError("DRAFT_HASH")
+    notes=json.loads((ROOT/"config/phase15_review.json").read_text())["visual_summaries"].get(draft["topic_id"],{"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."})
+    prose=full_prose(draft["writer"],notes);ph=sha(prose.encode())
+    hist=history(query)
+    if any(h["state"]!="PUBLISHED" for h in hist):raise SmokeError("HISTORY_UNCERTAIN")
+    if len(hist)>10000:raise SmokeError("HISTORY_LIMIT")
+    history_ids=[h["post_id"] for h in hist]
+    key="PHASE18-DAILY-"+date+"-"+digest[:16]
+    if query("SELECT outcome FROM execution_logs WHERE run_id=? AND stage=?",[key,STAGE]):print("PHASE18 DAILY SKIP_EXISTING");return
+    if query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) RETURNING run_id",[key,STAGE,canonical({"draft_sha256":digest,"history_ids":history_ids}),key,STAGE])!=[{"run_id":key}]:raise SmokeError("SCREENING_LOCK")
+    try:
+        old=query("SELECT detail FROM execution_logs WHERE stage='PHASE16_SEMANTIC' AND outcome='SCREENING_COMPLETE' AND run_id=? AND json_extract(detail,'$.draft_sha256')=?",["PHASE16-"+date,digest])
+        cached=json.loads(old[0]["detail"]) if len(old)==1 else {}
+        if cached.get("model")==MODELS["embedding"] and cached.get("semantic_text_sha256")==ph:
+            vector=validate_vectors({"data":[cached["candidate_embedding"]]},1)[0];origin="EXISTING_VERIFIED_EMBEDDING"
+        else:
+            vector=validate_vectors(budget("embedding",MODELS["embedding"],{"text":[prose]}),1)[0];origin="BUDGETED_NEW_EMBEDDING"
+        scores=[]
+        for h in hist:
+            rows=query("SELECT post_id,embedding_model,embedding_json FROM post_topic_metadata WHERE post_id=?",[h["post_id"]])
+            scores.extend(compare(vector,rows,[h],cfg["review_threshold"],cfg["hard_reject"]))
+        if history(query)!=hist:raise SmokeError("HISTORY_CHANGED")
+        m=draft["source_metadata"]
+        if not m.get("canonical_candidate"):decision="HOLD_ALIAS_UNVERIFIED"
+        elif query("SELECT ayah_id FROM used_ayahs WHERE ayah_id=?",[m["ayah_id"]]) or query("SELECT canonical_id FROM used_hadiths WHERE canonical_id=? OR source_record_id=?",[m["canonical_candidate"],m["hadith_provider_id"]]):decision="REJECT_REFERENCE_REUSED"
+        else:decision="REJECT" if any(s["decision"]=="REJECT" for s in scores) else "HOLD" if any(s["decision"]=="HOLD" for s in scores) else "PASS"
+        report={"date":date,"draft_sha256":digest,"semantic_text_sha256":ph,"model":MODELS["embedding"],"embedding":vector,"embedding_origin":origin,"history_ids":history_ids,"comparisons":scores,"benchmark_sha256":cfg["benchmark_sha256"],"decision":decision,"scope":"SUPERVISED_ORIGINAL_PROSE_SCREEN_ONLY","production_autonomous_calibrated":False,"publishable":False}
+        outcome="SCREEN_"+decision
+    except Exception as e:
+        report={"date":date,"draft_sha256":digest,"reason":type(e).__name__,"publishable":False};outcome="HOLD"
+    query("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,?,?,?)",[key,STAGE,outcome,canonical(report)])
+    print("PHASE18 DAILY "+outcome,flush=True)
+def main():
+    token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token)
+    query=lambda sql,params=None:remote(db,token,sql,params)
+    date=target_date(dt.datetime.now(dt.timezone.utc))
+    run(query,date,build(query,date))
+if __name__=="__main__":
+    try:main()
+    except Exception as e:sys.exit("PHASE18 DAILY HOLD "+(str(e) if isinstance(e,SmokeError) and str(e).isupper() and len(str(e))<80 else type(e).__name__))

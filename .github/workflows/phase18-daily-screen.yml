@@ -1,0 +1,41 @@
+name: Phase 18 - Daily supervised semantic screen
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase18-daily-screen.yml'
+      - 'scripts/phase18_daily_screen.py'
+  workflow_run:
+    workflows: ["Phase 15 - Critic and one-shot private carousel"]
+    branches: [main]
+    types: [completed]
+  schedule:
+    - cron: '17 14 * * *' # 19:47 IST
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase18-daily-semantic
+  cancel-in-progress: false
+jobs:
+  screen:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - run: |
+          python3 -m py_compile scripts/phase18_daily_screen.py
+          python3 -m unittest discover -s tests -p 'test_phase18_daily_screen.py' -v
+      - name: Compare next-day reviewed draft against complete published history
+        env:
+          FREE_PLAN_CONFIRMED: 'true'
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase18_daily_screen.py
+# No source text to AI; no publication or regeneration.
