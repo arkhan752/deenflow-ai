@@ -83,17 +83,19 @@ def verify(query,date):
     meta=d["source_metadata"]
     seed=generation_settings()["candidate_seeds"].get(d["topic_id"])
     q,h=exact_sources(d,seed)
-    caption,_=full_caption(d,q,h,tanzil_notice().decode("utf-8"))
+    alias=one(query,"SELECT canonical_id,status FROM hadith_alias_registry WHERE source_id=? AND source_record_id=?",[IDS[2],meta["hadith_provider_id"]])
+    canonical_id=a.get("canonical_id",meta["canonical_candidate"])
+    need(alias=={"canonical_id":canonical_id,"status":"VERIFIED"} and bool(canonical_id),"CURRENT_ALIAS")
+    caption_d={**d,"source_metadata":{**meta,"canonical_candidate":canonical_id}}
+    caption,_=full_caption(caption_d,q,h,tanzil_notice().decode("utf-8"))
     need(caption==m["caption"] and sha(caption.encode())==a["caption_sha256"]==m["caption_sha256"] and len(caption)<=2200,"CURRENT_CAPTION")
     for sid,version in zip(IDS,("1.1",q["version"],h["version"])):
         r=one(query,"SELECT rights_status,social_media_allowed,commercial_allowed,roman_script_allowed,source_version FROM source_registry WHERE source_id=?",[sid])
         need(r=={"rights_status":"APPROVED","social_media_allowed":1,"commercial_allowed":0,"roman_script_allowed":0,"source_version":version},"CURRENT_RIGHTS")
     rel=one(query,"SELECT status,topic_id,ayah_id,canonical_hadith_id FROM editorial_relationships WHERE relationship_id=?",[relid])
-    need(rel=={"status":"APPROVED","topic_id":d["topic_id"],"ayah_id":meta["ayah_id"],"canonical_hadith_id":meta["canonical_candidate"]},"CURRENT_RELATIONSHIP")
-    alias=one(query,"SELECT canonical_id,status FROM hadith_alias_registry WHERE source_id=? AND source_record_id=?",[IDS[2],meta["hadith_provider_id"]])
-    need(alias=={"canonical_id":meta["canonical_candidate"],"status":"VERIFIED"},"CURRENT_ALIAS")
+    need(rel=={"status":"APPROVED","topic_id":d["topic_id"],"ayah_id":meta["ayah_id"],"canonical_hadith_id":canonical_id},"CURRENT_RELATIONSHIP")
     need(one(query,"SELECT post_id,text_sha256 FROM used_ayahs WHERE ayah_id=?",[meta["ayah_id"]])=={"post_id":p["post_id"],"text_sha256":meta["quran_arabic_sha256"]},"AYAH_LOCK")
-    need(one(query,"SELECT post_id,text_sha256 FROM used_hadiths WHERE canonical_id=?",[meta["canonical_candidate"]])=={"post_id":p["post_id"],"text_sha256":meta["hadith_urdu_sha256"]},"HADITH_LOCK")
+    need(one(query,"SELECT post_id,text_sha256 FROM used_hadiths WHERE canonical_id=?",[canonical_id])=={"post_id":p["post_id"],"text_sha256":meta["hadith_urdu_sha256"]},"HADITH_LOCK")
     sem=one(query,"SELECT embedding_model,embedding_json,similarity_status FROM post_topic_metadata WHERE post_id=?",[p["post_id"]])
     need(sem["embedding_model"]=="@cf/baai/bge-m3" and sem["similarity_status"]=="PASS","SEMANTIC_MODEL")
     vector=validate_vectors({"data":[json.loads(sem["embedding_json"])]},1)[0]
