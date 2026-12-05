@@ -37,5 +37,19 @@
     "on_create_rejection": "FAIL_NO_UNLABELED_RETRY",
     "post_publish_readback": "is_ai_generated",
     "on_readback_mismatch": "REVIEW_REQUIRED_NO_REPUBLISH"
+  },
+  "scheduled_supervised_enabled": true,
+  "scheduled_supervised_policy": {
+    "preflight_ist": "07:43",
+    "primary_ist": "08:00",
+    "fallback_ist": "08:17",
+    "not_before_ist": "08:00",
+    "not_after_ist": "12:00",
+    "requires_existing_ready_reservation": true,
+    "requires_independent_fresh_receipt": true,
+    "requires_production_mode": true,
+    "on_failed_or_uncertain": "HOLD_NO_BLIND_RETRY",
+    "on_no_ready": "AUDIT_ONLY",
+    "on_already_published": "SKIP_DUPLICATE"
   }
 }

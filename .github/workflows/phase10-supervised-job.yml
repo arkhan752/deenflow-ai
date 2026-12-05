@@ -6,6 +6,10 @@ on:
       - '.github/workflows/phase10-supervised-job.yml'
       - 'worker/phase10_runtime.mjs'
       - 'scripts/phase10_supervised_job.mjs'
+  schedule:
+    - cron: '13 2 * * *' # 07:43 IST readiness audit
+    - cron: '30 2 * * *' # 08:00 IST primary supervised release
+    - cron: '47 2 * * *' # 08:17 IST guarded catch-up
   workflow_dispatch:
     inputs:
       publish_approved:
@@ -28,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/test_phase10_runtime.mjs tests/test_phase10_publisher.mjs tests/test_phase10_store.mjs
+      - run: node --test tests/test_phase10_runtime.mjs tests/test_phase10_publisher.mjs tests/test_phase10_store.mjs tests/test_phase13_schedule.mjs
   runtime:
     needs: test
     if: ${{ github.ref == 'refs/heads/main' }}
@@ -44,6 +48,7 @@ jobs:
       - name: Audit or explicitly requested supervised publish
         env:
           REQUEST_SUPERVISED_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_approved }}
+          REQUEST_SCHEDULED_PUBLISH: ${{ github.event_name == 'schedule' && (github.event.schedule == '30 2 * * *' || github.event.schedule == '47 2 * * *') }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
@@ -52,4 +57,4 @@ jobs:
           DEENFLOW_READY_CANDIDATE_JSON: ${{ secrets.DEENFLOW_READY_CANDIDATE_JSON }}
           DEENFLOW_READY_RECEIPT_JSON: ${{ secrets.DEENFLOW_READY_RECEIPT_JSON }}
         run: node scripts/phase10_supervised_job.mjs
-# No scheduled live publication. DRY_RUN and trusted receipt remain mandatory gates.
+# Scheduled supervised execution only. Global DRY_RUN and trusted receipt remain mandatory gates.
