@@ -32,7 +32,13 @@ class PrivateGeneration(unittest.TestCase):
             calls.append(sql)
             return []
         g.generate(query,{"topic_id":"huqooq-04"},"2026-12-06",budget=lambda *args:self.fail("no AI on failed lock"))
-        self.assertEqual(len(calls),2)
+        self.assertEqual(len(calls),3)
+    def test_seed_recovery_requires_zero_admissions(self):
+        self.assertTrue(g.fallback_allowed(lambda *a:[{"n":0}],"2026-12-06",self.seed))
+        self.assertFalse(g.fallback_allowed(lambda *a:[{"n":1}],"2026-12-06",self.seed))
+        self.assertFalse(g.fallback_allowed(lambda *a:[{"n":0}],"2026-12-06",None))
+        w=self.seed["fallback_writer"]
+        self.assertEqual(g.proposal({"ayah_id":"4:10","hadith_provider_id":"3331","writer":w},self.seed)[0],"4:10")
     def test_private_policy(self):
         c=g.settings()
         self.assertFalse(c["publishable"]);self.assertFalse(c["paid_fallback"]);self.assertFalse(c["source_text_to_ai"])

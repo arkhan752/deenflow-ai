@@ -65,17 +65,38 @@ def report(query,key,outcome,data):
     if row!=[{"run_id":key}]:raise SmokeError("PRIVATE_AUDIT_WRITE")
     # Only stage and IDs, never text or secrets, appear in public Actions logs.
     print("PHASE14 "+outcome,flush=True)
+def fallback_allowed(query,date,seed):
+    if not seed or "fallback_writer" not in seed:return False
+    admissions=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=?",[date])
+    return admissions==[{"n":0}]
 def generate(query,topic,date,*,budget,qfetch=quran,hfetch=hadith):
     key="PHASE14-"+date
     if query("SELECT post_id FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN') LIMIT 1",[date]):
         print("PHASE14 SKIP_EXISTING_OR_UNCERTAIN");return
     locked=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) RETURNING run_id",[key,STAGE,canonical({"date":date,"topic_id":topic["topic_id"],"publishable":False}),key,STAGE])
+    seed=settings()["candidate_seeds"].get(topic["topic_id"])
+    seeded=False
     if locked!=[{"run_id":key}]:
-        print("PHASE14 SKIP_ALREADY_ATTEMPTED");return
+        # Recovery only for a recorded pre-inference HOLD with zero AI admissions.
+        # Never replay inference or a completed/uncertain generation.
+        previous=query("SELECT outcome,json_extract(detail,'$.failed_stage') AS failed_stage FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id DESC LIMIT 1",[key,STAGE])
+        if previous!=[{"outcome":"HOLD","failed_stage":"WRITER"}] or not fallback_allowed(query,date,seed):
+            print("PHASE14 SKIP_ALREADY_ATTEMPTED");return
+        key+="-seed-recovery"
+        recovery=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) AND NOT EXISTS(SELECT 1 FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=?) RETURNING run_id",[key,STAGE,canonical({"date":date,"topic_id":topic["topic_id"],"publishable":False}),key,STAGE,date])
+        if recovery!=[{"run_id":key}]:
+            print("PHASE14 SKIP_ALREADY_ATTEMPTED");return
+        seeded=True
     state="WRITER"
     try:
-        seeds=settings()["candidate_seeds"];seed=seeds.get(topic["topic_id"])
-        a,hid,w=proposal(model_json(budget("writer",MODELS["writer"],writer_payload(topic,seed))),seed)
+        if not seeded:
+            try:
+                a,hid,w=proposal(model_json(budget("writer",MODELS["writer"],writer_payload(topic,seed))),seed)
+            except SmokeError as error:
+                if str(error)!="AI_ANALYTICS_INCOMPLETE" or not fallback_allowed(query,date,seed):raise
+                seeded=True
+        if seeded:
+            a,hid,w=proposal({"ayah_id":seed["ayah_id"],"hadith_provider_id":seed["hadith_provider_id"],"writer":seed["fallback_writer"]},seed)
         state="REFERENCE_HISTORY"
         if query("SELECT ayah_id FROM used_ayahs WHERE ayah_id=?",[a]) or query("SELECT source_record_id FROM used_hadiths WHERE source_record_id=?",[hid]):raise SmokeError("REFERENCE_REUSED")
         state="SOURCE_RETRIEVAL"
@@ -90,12 +111,13 @@ def generate(query,topic,date,*,budget,qfetch=quran,hfetch=hadith):
         display_h={**h,"reference":seed["collection_reference"] if seed else (alias["collection_reference"] if alias else "HadeethEnc "+hid),"canonical_id":seed["canonical_id"] if seed else (alias["canonical_id"] if alias else "PENDING")}
         caption=format_reader_caption(w,q,display_h)
         state="PROSE_CRITIC"
-        verdict=critique(budget,topic,seed,w)
+        verdict="NOT_RUN_BUDGET_HOLD" if seeded else critique(budget,topic,seed,w)
         # No source texts, notices, unreviewed images or approval material are written publicly.
         data={"date":date,"topic_id":topic["topic_id"],"source_metadata":meta,"alias_status":"VERIFIED" if alias else "PENDING","writer":w,"caption_preview":caption,"prose_critic":verdict,"relationship_status":"PENDING","production_gates":"HOLD"}
-        report(query,key,"DRAFT_REVIEW_REQUIRED" if verdict=="PASS" else "PROSE_REJECTED",data)
-    except Exception:
-        report(query,key,"HOLD",{"date":date,"topic_id":topic["topic_id"],"failed_stage":state})
+        report(query,key,"DRAFT_REVIEW_REQUIRED" if verdict in ("PASS","NOT_RUN_BUDGET_HOLD") else "PROSE_REJECTED",data)
+    except Exception as error:
+        safe=str(error) if isinstance(error,SmokeError) and str(error) in ("AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","PROPOSAL_SCHEMA","PROPOSAL_ID","SOURCE_CANONICAL_REFERENCE_MISMATCH","SOURCE_ID_OR_GRADE","SOURCE_HASH","SOURCE_METADATA","REFERENCE_REUSED","CANONICAL_REUSED") else type(error).__name__
+        report(query,key,"HOLD",{"date":date,"topic_id":topic["topic_id"],"failed_stage":state,"reason":safe})
 def main():
     settings()
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token)

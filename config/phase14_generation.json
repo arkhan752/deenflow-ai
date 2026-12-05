@@ -19,7 +19,41 @@
       "evidence_links": [
         "https://quran.com/an-nisa/10",
         "https://hadeethenc.com/ar/browse/hadith/3331"
-      ]
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Yateem ka haq, hamari zimmedari",
+        "introduction": "Yateem ki dekhbhal sirf madad tak mahdood nahi. Uske maal aur huqooq ka bhi khayal rakhein.",
+        "understanding": "Yateem ke maal mein imandari aur amanat ka khayal zaroori hai. Uske haq ko apne faide ke liye istemal na karein.",
+        "actions": [
+          "Yateem ka maal apne maal se alag rakhein.",
+          "Uske kharch ka saaf hisab rakhein.",
+          "Uske haq aur zaroorat ko nazarandaz na karein."
+        ],
+        "caption": "Yateem ke haq ka khayal rakhna hamari zimmedari hai. Madad ke saath imandari bhi zaroori hai. Kisi ki kamzori ka faida na uthayein.",
+        "alt_text": [
+          "Yateem ke huqooq ka mauzu",
+          "Asal Quran ka matn aur tarjuma",
+          "Asal hadith aur hawala",
+          "Yateem ke maal ki hifazat",
+          "Rozmarrah ke teen amali qadam"
+        ],
+        "cta": "Kya hum doosron ki amanat ka bhi apne maal jaisa khayal rakhte hain?",
+        "hashtags": [
+          "#Yateem",
+          "#Amanat",
+          "#Huqooq",
+          "#IslamicReminder",
+          "#DeenFlowAI"
+        ]
+      }
     }
+  },
+  "pre_inference_recovery": {
+    "enabled": true,
+    "max_attempts_per_date": 1,
+    "only_if_zero_admitted_inference": true,
+    "scope": "PRIVATE_SOURCE_CHECK_AND_SEEDED_DRAFT",
+    "paid_fallback": false
   }
 }
