@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "enabled": true,
+  "scope": "ENCRYPTED_PRIVATE_REVIEW",
+  "publishable": false,
+  "automatic_regeneration": false,
+  "max_image_attempts_per_date": 1,
+  "source_text_to_ai": false,
+  "paid_fallback": false,
+  "requires_critic_pass": true,
+  "requires_exact_source_recheck": true,
+  "requires_general_rights_before_publication": true,
+  "source_ids": [
+    "tanzil-uthmani-1.1",
+    "quranenc-urdu-junagarhi-1.1.3",
+    "hadeethenc-urdu-v1.36.0"
+  ],
+  "permission_intake_status": "AWAITING_PROVIDER_EVIDENCE",
+  "visual_summaries": {
+    "huqooq-04": {
+      "quran": "Yateem ke maal mein na-insafi se bachein.",
+      "hadith": "Yateem ka maal na-haq khana sakht gunah hai."
+    }
+  }
+}

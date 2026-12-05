@@ -33,7 +33,7 @@ def build_prompt(topic_id):
 
 def generate(out,attempt=0,topic_id="ibadat-10",*,budget=None):
     if os.environ.get("FREE_PLAN_CONFIRMED")!="true":raise VisualError("Confirm current free plan and remaining quota first")
-    if type(attempt) is not int or not 0<=attempt<=2:raise VisualError("Attempt must be 0, 1 or 2")
+    if type(attempt) is not int or attempt!=0:raise VisualError("Attempt must be 0, 1 or 2")
     out=Path(out)
     if out.exists():raise VisualError("Output already exists; no overwrite")
     prompt=build_prompt(topic_id)

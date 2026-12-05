@@ -1,0 +1,158 @@
+"""Phase 15: independently critique an immutable draft, then render once.
+No source text to AI, no public plaintext, no production state changes.
+"""
+import datetime as dt, hashlib, io, json, math, os, sys, tempfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+for folder in ("research","editorial","topics","visual"):
+    sys.path.insert(0,str(ROOT/folder))
+from phase9_daily import config, target_date, canonical, sha, SmokeError
+from phase14_generation import metadata, settings as generation_settings, model_json
+from phase9_live_budget import build
+from phase9_inference import MODELS
+from phase6_seed_d1 import find_db, remote
+from phase3_cloudflare import secret
+from phase9_review_bundle import validate_password, encrypt
+from phase10_release_preflight import tanzil_notice
+from verbatim_source import quran, hadith
+from PIL import Image
+import content_engine as ce
+import background, premium, renderer
+from topic_engine import cosine
+CRITIC="PHASE15_CRITIC"
+RENDER="PHASE15_RENDER"
+CHECKS=("clear_roman_urdu","consistent_with_candidate_brief","practical_actions_supported","no_unsupported_ruling","no_unsupported_tafsir","summary_not_presented_as_quote")
+def settings():
+    c=json.loads((ROOT/"config/phase15_review.json").read_text())
+    if c["enabled"] is not True or c["publishable"] is not False or c["automatic_regeneration"] is not False or c["max_image_attempts_per_date"]!=1 or c["paid_fallback"] is not False or c["source_text_to_ai"] is not False:
+        raise SmokeError("REVIEW_POLICY")
+    return c
+def load_candidate(query,date):
+    rows=query("SELECT detail FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION' AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=? ORDER BY log_id DESC LIMIT 2",[date])
+    if len(rows)!=1:raise SmokeError("NO_UNIQUE_PRIVATE_DRAFT")
+    d=json.loads(rows[0]["detail"])
+    if d["publishable"] is not False or d["scope"]!="PRIVATE_REVIEW_ONLY" or d["date"]!=date or d["production_gates"]!="HOLD":raise SmokeError("DRAFT_SCOPE")
+    ce.validate_writer(d["writer"])
+    return d,sha(canonical(d).encode())
+def claim(query,key,stage,detail):
+    return query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) RETURNING run_id",[key,stage,canonical(detail),key,stage])==[{"run_id":key}]
+def record(query,key,stage,outcome,detail):
+    report={**detail,"publishable":False,"scope":"ENCRYPTED_PRIVATE_REVIEW"}
+    if query("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,?,?,?) RETURNING run_id",[key,stage,outcome,canonical(report)])!=[{"run_id":key}]:raise SmokeError("AUDIT_WRITE")
+    print("PHASE15 "+stage+" "+outcome,flush=True)
+    return report
+def parse_critic(result):
+    v=model_json(result)
+    if set(v)!={"decision","checks","issues"} or v["decision"] not in ("PASS","REJECT") or not isinstance(v["checks"],dict) or set(v["checks"])!=set(CHECKS) or any(type(x) is not bool for x in v["checks"].values()) or not isinstance(v["issues"],list) or len(v["issues"])>10 or any(not isinstance(x,str) or not x.strip() or len(x)>300 for x in v["issues"]):raise SmokeError("CRITIC_SCHEMA")
+    return v,v["decision"]=="PASS" and all(v["checks"].values()) and not v["issues"]
+def rights(query):
+    status={}
+    for sid in settings()["source_ids"]:
+        rows=query("SELECT rights_status,social_media_allowed,evidence_id,source_version FROM source_registry WHERE source_id=?",[sid])
+        status[sid]="APPROVED" if len(rows)==1 and rows[0]["rights_status"]=="APPROVED" and rows[0]["social_media_allowed"]==1 and rows[0]["evidence_id"] and rows[0]["source_version"] else "PENDING"
+    return status
+def exact_sources(d,seed):
+    m=d["source_metadata"];a,hid=m["ayah_id"],m["hadith_provider_id"]
+    s,v=map(int,a.split(":"));q=quran(s,v);h=hadith(hid)
+    if metadata(q,h,a,hid,seed)!=m:raise SmokeError("SOURCE_CHANGED")
+    return q,h
+def summaries(d,seed):
+    notes=settings()["visual_summaries"].get(d["topic_id"]) if seed else None
+    notes=notes or {"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."}
+    return {k:ce.roman(v,110,k) for k,v in notes.items()}
+def critic_payload(d,seed,notes):
+    w=ce.validate_writer(d["writer"])
+    data={"topic_id":d["topic_id"],"candidate_brief":seed["brief"] if seed else None,"writer":w,"visual_summaries":notes}
+    if not canonical(data).isascii():raise SmokeError("PROSE_SCOPE")
+    instruction="Review only original Roman Urdu editorial prose against the supplied candidate brief; it is not independently approved. Do not authenticate sources or invent religious rulings. Reject unsupported specifics, bad language, invented quotations or misleading summaries. General practical advice must be grounded in the brief, not asserted as an obligation unless supported. If a brief is missing, reject religious claims that cannot be assessed. Output exactly one JSON object with decision PASS or REJECT, checks object with six exact boolean keys, and issues array of short strings. PASS only when all six are true and issues empty. Keys: "+",".join(CHECKS)
+    return {"messages":[{"role":"system","content":instruction},{"role":"user","content":canonical(data)}],"max_tokens":500,"stream":False}
+def review_critic(query,key,d,digest,seed,notes,budget):
+    prior=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id DESC LIMIT 1",[key,CRITIC])
+    if prior:
+        row=prior[0];detail=json.loads(row["detail"])
+        if row["outcome"]=="PROSE_PASS" and detail.get("draft_sha256")==digest:
+            return detail
+        raise SmokeError("CRITIC_ALREADY_ATTEMPTED_OR_REJECTED")
+    if not claim(query,key,CRITIC,{"draft_sha256":digest}):raise SmokeError("CRITIC_LOCK")
+    try:
+        payload=critic_payload(d,seed,notes)
+        v,passed=parse_critic(budget("critic",MODELS["critic"],payload))
+        result=record(query,key,CRITIC,"PROSE_PASS" if passed else "REJECT",{"draft_sha256":digest,"critic_model":MODELS["critic"],"prompt_sha256":sha(canonical(payload).encode()),"critic_result":v,"full_source_ai_review":False,"religious_review":"PENDING"})
+    except Exception as e:
+        record(query,key,CRITIC,"HOLD",{"draft_sha256":digest,"reason":safe(e)})
+        raise
+    if not passed:raise SmokeError("CRITIC_REJECTED_NO_REGENERATION")
+    return result
+def safe(error):
+    msg=str(error)
+    return msg if isinstance(error,SmokeError) and msg in {"SOURCE_CHANGED","AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","CRITIC_SCHEMA","REVIEW_PASSWORD_MISSING","CRITIC_REJECTED_NO_REGENERATION","IMAGE_ATTEMPT_ALREADY_ADMITTED","RENDER_LOCK","PROSE_SCOPE"} else type(error).__name__
+def render_once(q,h,d,notes,bg,folder):
+    w=ce.validate_writer(d["writer"])
+    meta=d["source_metadata"]
+    # No source text from the model. The complete provider reference remains on the evidence slide.
+    ordinary={1:{"position":1,"title":w["title"],"introduction":w["introduction"]},4:{"position":4,"text":w["understanding"]},5:{"position":5,"actions":w["actions"],"cta":w["cta"]}}
+    images=[]
+    for n in range(1,6):
+        if n==2:im,blocks=premium.evidence(bg,n,q,"Quran "+meta["ayah_id"],notes["quran"])
+        elif n==3:im,blocks=premium.evidence(bg,n,h,"HadeethEnc "+meta["hadith_provider_id"],notes["hadith"])
+        else:im,blocks=premium.ordinary(bg,ordinary[n],notes)
+        for b in blocks:
+            if renderer.sha(b["text"].encode())!=b["sha256"] or b["source_sha256"] is not None and b["source_sha256"]!=b["sha256"]:raise SmokeError("VISUAL_TEXT_INTEGRITY")
+        out=io.BytesIO();im.save(out,format="JPEG",quality=90,optimize=True);raw=out.getvalue()
+        if len(raw)>512000:raise SmokeError("IMAGE_SIZE")
+        with Image.open(io.BytesIO(raw)) as check:
+            if check.size!=(1080,1350) or check.format!="JPEG":raise SmokeError("IMAGE_FORMAT")
+            check.load()
+        (folder/f"slide-{n}.jpg").write_bytes(raw)
+        fields=[b["field"] for b in blocks if b["source_sha256"] is not None]
+        if n==2 and not {"arabic","urdu"}.issubset(fields):raise SmokeError("QURAN_FIELDS")
+        if n==3 and not {"urdu","reference","grade"}.issubset(fields):raise SmokeError("HADITH_FIELDS")
+        images.append({"position":n,"sha256":sha(raw),"dimensions":[1080,1350],"bytes":len(raw),"evidence_fields":fields})
+    return images
+def main():
+    settings();config()
+    date=target_date(dt.datetime.now(dt.timezone.utc))
+    token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token)
+    query=lambda sql,params=None:remote(db,token,sql,params)
+    key="PHASE15-"+date
+    if query("SELECT post_id FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN') LIMIT 1",[date]):
+        print("PHASE15 SKIP_EXISTING_OR_UNCERTAIN");return
+    try:d,digest=load_candidate(query,date)
+    except SmokeError:
+        print("PHASE15 HOLD_NO_UNIQUE_PRIVATE_DRAFT");return
+    seed=generation_settings()["candidate_seeds"].get(d["topic_id"])
+    if seed and (seed["ayah_id"]!=d["source_metadata"]["ayah_id"] or seed["hadith_provider_id"]!=d["source_metadata"]["hadith_provider_id"]):raise SmokeError("SEED_MISMATCH")
+    q,h=exact_sources(d,seed);notes=summaries(d,seed)
+    budget=build(query,date)
+    try:critic=review_critic(query,key,d,digest,seed,notes,budget)
+    except Exception as e:
+        print("PHASE15 CRITIC_HOLD "+safe(e));return
+    # The exact existing draft is used. No rewrite/regeneration on rejection.
+    if query("SELECT outcome FROM execution_logs WHERE run_id=? AND stage=? LIMIT 1",[key,RENDER]):
+        print("PHASE15 SKIP_RENDER_ALREADY_ATTEMPTED");return
+    admitted=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? AND json_extract(detail,'$.role')='image'",[date])
+    if admitted!=[{"n":0}]:raise SmokeError("IMAGE_ATTEMPT_ALREADY_ADMITTED")
+    password=validate_password(os.environ.get("DEENFLOW_REVIEW_PASSWORD",""))
+    if not claim(query,key,RENDER,{"draft_sha256":digest}):raise SmokeError("RENDER_LOCK")
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)/"private";folder.mkdir(mode=0o700)
+            bgpath=Path(tmp)/"background"
+            background.generate(bgpath,attempt=0,topic_id=d["topic_id"],budget=budget)
+            with Image.open(bgpath/"background.jpg") as im:
+                images=render_once(q,h,d,notes,im.convert("RGB"),folder)
+            # Full exact notices remain in the encrypted package; placement not yet approved.
+            (folder/"caption-preview.txt").write_text(d["caption_preview"],encoding="utf-8")
+            (folder/"source-notices.txt").write_bytes(q["source_notice"].encode()+b"\n\n"+h["source_notice"].encode()+b"\n\n"+tanzil_notice())
+            report={"date":date,"topic_id":d["topic_id"],"draft_sha256":digest,"critic_sha256":sha(canonical(critic).encode()),"source_metadata":d["source_metadata"],"slides":images,"caption_sha256":sha(d["caption_preview"].encode()),"notice_sha256":sha((folder/"source-notices.txt").read_bytes()),"background_sha256":sha((bgpath/"background.jpg").read_bytes()),"rights":rights(query),"source_notice_placement":"PENDING","alias_status":d["alias_status"],"relationship_status":"PENDING","visual_review":"PENDING","semantic_status":"HOLD_UNCALIBRATED","production_receipt":"PENDING","ai_label_required":True,"automatic_regeneration":False,"publishable":False}
+            (folder/"review.json").write_text(canonical(report),encoding="utf-8")
+            dest=ROOT/"phase15-review-encrypted.7z"
+            encrypt(folder,dest,password)
+            report["archive_sha256"]=sha(dest.read_bytes())
+            record(query,key,RENDER,"ENCRYPTED_REVIEW_READY",report)
+    except Exception as e:
+        record(query,key,RENDER,"HOLD",{"draft_sha256":digest,"reason":safe(e)})
+        raise
+if __name__=="__main__":
+    try:main()
+    except Exception as e:sys.exit("PHASE15 HOLD "+safe(e))

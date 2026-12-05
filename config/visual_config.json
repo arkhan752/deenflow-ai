@@ -15,10 +15,11 @@
     "model": "@cf/black-forest-labs/flux-1-schnell",
     "steps": 4,
     "count": 1,
-    "max_regenerations": 2,
+    "max_regenerations": 0,
     "manual_quota_confirmation": true,
     "require_visual_review": true,
-    "no_paid_fallback": true
+    "no_paid_fallback": true,
+    "automatic_regeneration": false
   },
   "font_files": {
     "latin": "DejaVuSans.ttf",

@@ -27,19 +27,42 @@ def parse_usage(obj):
         if type(n) not in (int,float) or not math.isfinite(n) or n<0:raise SmokeError("AI_ANALYTICS_SCHEMA")
         total+=n
     return math.ceil(total)
+RANGE_QUERY="""query UsageRange($account: string!, $start: Date!, $end: Date!) {
+ viewer { accounts(filter: {accountTag: $account}) {
+ aiInferenceAdaptiveGroups(limit: 100, filter: {date_geq: $start, date_leq: $end}) {
+ count sum { totalNeurons }
+ } } }
+}"""
+def usage_with_range(request,account,day):
+    """If the daily dataset is explicitly empty, use a nonempty two-day sum.
+    Previous-day usage is counted against today's cap (conservative overcount).
+    Permission, malformed, truncated or empty range results still fail closed.
+    """
+    date=day.isoformat()
+    daily=request(QUERY,{"account":account,"day":date})
+    try:return parse_usage(daily),"CURRENT_UTC_DAY"
+    except SmokeError as error:
+        if str(error)!="AI_ANALYTICS_INCOMPLETE":raise
+        accounts=daily.get("data",{}).get("viewer",{}).get("accounts")
+        if not isinstance(accounts,list) or len(accounts)!=1 or accounts[0].get("aiInferenceAdaptiveGroups")!=[]:raise
+    previous=(day-dt.timedelta(days=1)).isoformat()
+    both=request(RANGE_QUERY,{"account":account,"start":previous,"end":date})
+    return parse_usage(both),"CURRENT_AND_PREVIOUS_UTC_DAY"
 def read_usage():
     token=secret("CLOUDFLARE_ANALYTICS_API_TOKEN")
     start=dt.datetime.now(dt.timezone.utc)
     day=start.date().isoformat()
-    req=urllib.request.Request("https://api.cloudflare.com/client/v4/graphql",data=json.dumps({"query":QUERY,"variables":{"account":account_id(),"day":day}}).encode(),headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},method="POST")
-    try:
-        with urllib.request.build_opener(NoRedirect()).open(req,timeout=20) as r: raw=r.read(262145)
-        if len(raw)>262144:raise SmokeError("AI_ANALYTICS_RESPONSE_LIMIT")
-        used=parse_usage(json.loads(raw))
-    except urllib.error.HTTPError as e:raise SmokeError("AI_ANALYTICS_HTTP_"+str(e.code)) from None
+    def request(query,variables):
+        req=urllib.request.Request("https://api.cloudflare.com/client/v4/graphql",data=json.dumps({"query":query,"variables":variables}).encode(),headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"},method="POST")
+        try:
+            with urllib.request.build_opener(NoRedirect()).open(req,timeout=20) as r: raw=r.read(262145)
+            if len(raw)>262144:raise SmokeError("AI_ANALYTICS_RESPONSE_LIMIT")
+            return json.loads(raw)
+        except urllib.error.HTTPError as e:raise SmokeError("AI_ANALYTICS_HTTP_"+str(e.code)) from None
+    used,scope=usage_with_range(request,account_id(),start.date())
     checked=dt.datetime.now(dt.timezone.utc)
     if checked.date()!=start.date():raise SmokeError("AI_ANALYTICS_DAY_CHANGED")
-    return {"utc_day":day,"measured_neurons":used,"checked_at":checked}
+    return {"utc_day":day,"measured_neurons":used,"checked_at":checked,"measurement_scope":scope}
 def main():
     result=read_usage()
     print("AI_ANALYTICS_PASS: utc_day="+result["utc_day"]+" measured_neurons="+str(result["measured_neurons"])+"; diagnostic only, not a current available-quota guarantee")

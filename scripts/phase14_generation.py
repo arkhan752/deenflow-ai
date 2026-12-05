@@ -111,10 +111,10 @@ def generate(query,topic,date,*,budget,qfetch=quran,hfetch=hadith):
         display_h={**h,"reference":seed["collection_reference"] if seed else (alias["collection_reference"] if alias else "HadeethEnc "+hid),"canonical_id":seed["canonical_id"] if seed else (alias["canonical_id"] if alias else "PENDING")}
         caption=format_reader_caption(w,q,display_h)
         state="PROSE_CRITIC"
-        verdict="NOT_RUN_BUDGET_HOLD" if seeded else critique(budget,topic,seed,w)
+        verdict="PENDING_PHASE15"
         # No source texts, notices, unreviewed images or approval material are written publicly.
         data={"date":date,"topic_id":topic["topic_id"],"source_metadata":meta,"alias_status":"VERIFIED" if alias else "PENDING","writer":w,"caption_preview":caption,"prose_critic":verdict,"relationship_status":"PENDING","production_gates":"HOLD"}
-        report(query,key,"DRAFT_REVIEW_REQUIRED" if verdict in ("PASS","NOT_RUN_BUDGET_HOLD") else "PROSE_REJECTED",data)
+        report(query,key,"DRAFT_REVIEW_REQUIRED" if verdict in ("PASS","NOT_RUN_BUDGET_HOLD","PENDING_PHASE15") else "PROSE_REJECTED",data)
     except Exception as error:
         safe=str(error) if isinstance(error,SmokeError) and str(error) in ("AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","PROPOSAL_SCHEMA","PROPOSAL_ID","SOURCE_CANONICAL_REFERENCE_MISMATCH","SOURCE_ID_OR_GRADE","SOURCE_HASH","SOURCE_METADATA","REFERENCE_REUSED","CANONICAL_REUSED") else type(error).__name__
         report(query,key,"HOLD",{"date":date,"topic_id":topic["topic_id"],"failed_stage":state,"reason":safe})

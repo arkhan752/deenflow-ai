@@ -17,9 +17,9 @@ class Hardening(unittest.TestCase):
         args=dict(ticket=ticket,post_date="2026-12-05",role=role,utc_day="2026-12-04",upper_neurons=upper,remaining_neurons=remain,confirmed_at=self.now,now=self.now,free_confirmed=True)
         args.update(kwargs)
         return claim(self.query,**args)
-    def test_three_image_attempts_across_runs(self):
-        for i in range(3):self.assertTrue(self.budget("r"+str(i))["admitted"])
-        with self.assertRaises(SmokeError):self.budget("r3")
+    def test_one_image_attempt_across_runs_no_regeneration(self):
+        self.assertTrue(self.budget("r0")["admitted"])
+        with self.assertRaises(SmokeError):self.budget("r1")
     def test_ticket_replay_denied(self):
         self.budget("same")
         with self.assertRaises(SmokeError):self.budget("same")

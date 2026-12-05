@@ -1,0 +1,54 @@
+name: Phase 15 - Critic and one-shot private carousel
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase15-review.yml'
+      - 'scripts/phase15_review.py'
+      - 'config/phase15_review.json'
+  workflow_run:
+    workflows: ["Phase 14 - Daily private content generation"]
+    branches: [main]
+    types: [completed]
+  schedule:
+    - cron: '47 13 * * *' # 19:17 IST, next-day preparation
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase15-private-review
+  cancel-in-progress: false
+jobs:
+  review:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Install renderer and run tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-hosny-amiri fonts-dejavu-core p7zip-full
+          python3 -m pip install -r requirements-render.txt
+          python3 -m unittest discover -s tests -p 'test_phase15_review.py' -v
+          python3 -m unittest discover -s tests -p 'test_phase9_quota_probe.py' -v
+      - name: Critic and single image generation
+        env:
+          FREE_PLAN_CONFIRMED: 'true'
+          DEENFLOW_REVIEW_PASSWORD: ${{ secrets.DEENFLOW_REVIEW_PASSWORD }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase15_review.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('phase15-review-encrypted.7z') != '' }}
+        with:
+          name: phase15-encrypted-review
+          path: phase15-review-encrypted.7z
+          if-no-files-found: error
+          retention-days: 3
+# Trusted main only, encrypted artifact, no public hosting, no publishing, no regeneration.
