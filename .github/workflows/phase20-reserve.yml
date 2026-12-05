@@ -1,0 +1,63 @@
+name: Phase 20 - Exact supervised reservation and receipt rehearsal
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase20-reserve.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deenflow-pages-production
+  cancel-in-progress: false
+jobs:
+  reserve:
+    if: ${{ github.ref == 'refs/heads/main' && github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python3 -m pip install -r requirements-render.txt
+          python3 -m py_compile scripts/phase20_reserve.py
+          node --check scripts/phase20_rehearse.mjs
+      - name: Verify exact owner attestation, current source, caption and history
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase20_reserve.py preflight
+      - uses: actions/configure-pages@v5
+      - run: touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Verify public media and atomically reserve exact approved candidate
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase20_reserve.py reserve
+      - name: Rehearse short-lived signed receipt and read-only Meta health
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          INTERNAL_APP_SECRET: ${{ secrets.INTERNAL_APP_SECRET }}
+          META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+        run: |
+          python3 scripts/phase20_reserve.py rehearse
+          node scripts/phase20_rehearse.mjs
+# Exact supervised candidate only. Rehearsal receipt cannot authorize a live release.

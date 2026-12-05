@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "scope": "EXACT_SUPERVISED_RELEASE_ONLY",
+  "date": "2026-12-06",
+  "post_id": "SUPERVISED-2026-12-06-HUQOOQ-04",
+  "topic_id": "huqooq-04",
+  "draft_sha256": "bd1d2b6ff256d065d358049c7aad40fb7c6bc42037253e3a5daa819af6d9bcbb",
+  "caption_sha256": "d3810020ad8825c6571abe152290b280974a6d800b6cff982aa514b277a4908b",
+  "public_review_manifest_sha256": "b7fae5be512574fc23f9a0eb877fd6e9edff076cc7bf30dae5b5247ef34873ff",
+  "relationship_id": "REL-2026-12-06-4-10-3331",
+  "relationship_evidence_sha256": "c90d29fcd7bbe415ee73980bd134b1478611d879ffe82d254c0bdc7b30b563f0",
+  "owner_statement": "Owner confirms independent religious approval completed and requests final caption approval and reservation; keep daily upload off.",
+  "religious_review": "COMPLETED_AS_ATTESTED_BY_OWNER",
+  "reviewer_identity_independently_verified": false,
+  "final_caption_review": "DELEGATED_REVIEW_OF_EXACT_HOSTED_CAPTION",
+  "owner_release_authorized_for_reservation": true,
+  "live_upload_enabled": false,
+  "automatic_regeneration": false,
+  "global_autonomous_calibrated": false,
+  "full_source_ai_review": false
+}

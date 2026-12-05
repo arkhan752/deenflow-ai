@@ -1,0 +1,13 @@
+import {readFileSync,unlinkSync} from "node:fs";
+import {createHmac} from "node:crypto";
+import {verifyReadyReceipt} from "../worker/phase9_reservation.mjs";
+import {makeGraph,verifyUnifiedHealth} from "../worker/phase10_publisher.mjs";
+const env=process.env,p=env.RUNNER_TEMP+"/phase20-rehearsal.json";
+const {candidate,receipt}=JSON.parse(readFileSync(p,"utf8"));unlinkSync(p);
+const key=createHmac("sha256",env.INTERNAL_APP_SECRET).update("DEENFLOW_SCOPED_SUPERVISED_V2").digest("hex");
+if(candidate.scope!=="SUPERVISED_REHEARSAL_ONLY"||!await verifyReadyReceipt(candidate,receipt,key))throw Error("REHEARSAL_INVALID");
+const cfg=JSON.parse(readFileSync(new URL("../config/publisher_config.json",import.meta.url)));
+if(cfg.publishing_enabled!==false||cfg.live_transport_enabled!==false)throw Error("UPLOAD_ENABLED");
+const graph=makeGraph({...env,META_LOGIN_MODE:cfg.login_mode,META_GRAPH_VERSION:cfg.graph_version},(url,opts)=>{if(opts.method!=="GET")throw Error("READ_ONLY");return fetch(url,{...opts,signal:AbortSignal.timeout(20000)})});
+if(!await verifyUnifiedHealth(graph,env.META_IG_USER_ID))throw Error("META_HEALTH");
+console.log("PHASE20 SIGNATURE_AND_META_READ_ONLY_PASS; no Meta publication");
