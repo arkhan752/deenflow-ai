@@ -62,7 +62,10 @@ export function evaluatePilot(records,{cropVerified=false,unresolvedIncidents=1,
     if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==r.publish_date||dates.has(r.publish_date)||ids.has(r.post_id)||media.has(r.instagram_media_id))return false;
     dates.add(r.publish_date);ids.add(r.post_id);media.add(r.instagram_media_id);
   }
-  return dates.size>=14;
+  const ordered=[...dates].sort();
+  let streak=0,previous=null;
+  for(const d of ordered){const t=Date.parse(d+"T00:00:00Z");streak=previous!==null&&t-previous===86400000?streak+1:1;previous=t;}
+  return streak>=7;
 }
 // All storage methods must be atomic CAS with durable receipts; mock implementations
 // are used in tests. No production store/transport wiring is enabled yet.

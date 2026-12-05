@@ -393,14 +393,15 @@
     ],
     "on_any_critical_failure": "DO_NOT_PUBLISH",
     "mode": "DRY_RUN",
-    "min_successful_supervised_daily_posts": 14,
+    "min_successful_supervised_daily_posts": 7,
     "initial_human_roman_urdu_review_required": false,
     "user_launch_approval_required": true,
     "monetization_enabled": false,
     "atomic_reservation_required": true,
     "source_policy_file": "source_policy.md",
     "public_unapproved_material_allowed": false,
-    "initial_human_verbatim_and_editorial_review_required": true
+    "initial_human_verbatim_and_editorial_review_required": true,
+    "require_consecutive_supervised_days": true
   },
   "audit": {
     "store_source_payload_hashes": true,

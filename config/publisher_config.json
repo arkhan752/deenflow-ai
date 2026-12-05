@@ -15,7 +15,7 @@
   "token_expiry_days_expected": null,
   "require_trusted_manifest": true,
   "require_owner_launch": true,
-  "min_supervised_posts": 14,
+  "min_supervised_posts": 7,
   "live_transport_enabled": false,
   "cron_deployed": true,
   "login_mode": "UNIFIED_LOGIN",
@@ -51,5 +51,15 @@
     "on_failed_or_uncertain": "HOLD_NO_BLIND_RETRY",
     "on_no_ready": "AUDIT_ONLY",
     "on_already_published": "SKIP_DUPLICATE"
+  },
+  "supervised_pilot": {
+    "enabled": true,
+    "min_consecutive_days": 7,
+    "first_credited_date": "2026-12-05",
+    "require_actual_media_id": true,
+    "require_daily_review": true,
+    "review_missing": "HOLD",
+    "after_pilot": "DECLARE_PILOT_PASSED_RECHECK_AUTONOMOUS_GATES",
+    "no_regeneration": true
   }
 }

@@ -63,11 +63,12 @@ test("AUTO requires trusted completed supervised pilot before any network or DB 
  assert.equal((await publishCarousel({...input,mode:"AUTO",verifyPilot:async()=>false})).state,"HOLD");
  assert.deepEqual(events,[]);
 });
-test("pilot requires 14 distinct actual reviewed daily publications and no unresolved incidents",()=>{
- const rows=Array.from({length:14},(_,i)=>({mode:"SUPERVISED",kind:"VERIFIED_SOURCE",state:"PUBLISHED",review_status:"APPROVED",manifest_sha256:"a".repeat(64),instagram_media_id:String(100+i),post_id:"p"+i,publish_date:"2026-12-"+String(i+1).padStart(2,"0")}));
+test("pilot requires 7 consecutive actual reviewed daily publications and no unresolved incidents",()=>{
+ const rows=Array.from({length:7},(_,i)=>({mode:"SUPERVISED",kind:"VERIFIED_SOURCE",state:"PUBLISHED",review_status:"APPROVED",manifest_sha256:"a".repeat(64),instagram_media_id:String(100+i),post_id:"p"+i,publish_date:"2026-12-"+String(i+1).padStart(2,"0")}));
  const conditions={cropVerified:true,unresolvedIncidents:0,ownerLaunchApproved:true};
  assert.equal(evaluatePilot(rows,conditions),true);
  assert.equal(evaluatePilot(rows.slice(1),conditions),false);
+ assert.equal(evaluatePilot([...rows.slice(0,6),{...rows[6],publish_date:"2026-12-09"}],conditions),false);
  assert.equal(evaluatePilot(rows,{...conditions,cropVerified:false}),false);
  assert.equal(evaluatePilot(rows,{...conditions,unresolvedIncidents:1}),false);
  assert.equal(evaluatePilot(rows,{...conditions,ownerLaunchApproved:false}),false);

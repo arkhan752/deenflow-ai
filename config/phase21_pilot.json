@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "enabled": true,
+  "mode": "SUPERVISED_PILOT",
+  "allow_daily_upload": true,
+  "minimum_consecutive_reviewed_publications": 7,
+  "pilot_start_date": "2026-12-05",
+  "first_post_id": "FIRST-2026-12-05-IBADAT-06",
+  "first_media_id": "18417683188094089",
+  "first_review_basis": "OWNER_APPROVED_FIRST_RELEASE_AND_CONFIRMED_DAY_ONE",
+  "timezone": "Asia/Kolkata",
+  "window_start": "08:00",
+  "window_end_exclusive": "12:00",
+  "paid_fallback": false,
+  "automatic_regeneration": false,
+  "require_previous_post_review": true,
+  "require_exact_per_post_approval": true,
+  "automatic_unrestricted_mode": false,
+  "first_day_ai_label_grandfathered": true
+}
