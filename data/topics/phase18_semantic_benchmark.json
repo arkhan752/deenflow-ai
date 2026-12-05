@@ -1,0 +1,173 @@
+{
+  "scope": "NEW_DEVELOPER_AUTHORED_ORIGINAL_ROMAN_URDU",
+  "pairs": [
+    {
+      "id": "p01",
+      "split": "train",
+      "label": "similar",
+      "a": "Amanat ki hifazat. Udhar li hui cheez sambhal kar rakhein. Malik ki ijazat ke baghair use na dein. Waqt par wapas karein aur nuqsan ki khabar dein.",
+      "b": "Amanat ka khayal. Kisi ki cheez aapke paas ho to uski dekhbhal karein. Bina pooche doosre ko na dein. Tay waqt par lotayein aur kharabi ho to bata dein."
+    },
+    {
+      "id": "p02",
+      "split": "train",
+      "label": "similar",
+      "a": "Gheebat se bachna. Kisi ki gair maujoodgi mein uski burai se bachein. Guftagu ka mauzu badlein aur doosron ki izzat ka khayal rakhein.",
+      "b": "Peeth peeche burai na karein. Jab kisi ke baare mein buri baat shuru ho to us mein hissa na lein. Baat ko kisi mufeed mauzu ki taraf le jayein."
+    },
+    {
+      "id": "p03",
+      "split": "train",
+      "label": "similar",
+      "a": "Fuzool kharchi. Kharidari se pehle zaroorat aur budget dekhein. Dikhawa karne ke liye paise na kharch karein. Jo cheez hai uska sahi istemal karein.",
+      "b": "Paise ka samajhdari se istemal. Ghair zaroori kharidari se rukein. Apni aamdani ke mutabiq kharch ka plan banayein aur numaish ke liye samaan na lein."
+    },
+    {
+      "id": "p04",
+      "split": "train",
+      "label": "similar",
+      "a": "Dua ki aadat. Apni zaroorat Allah ke saamne rakhein. Aaram ke waqt bhi dua karein aur jaldi nateeja maangne ke bajaye umeed rakhein.",
+      "b": "Allah se dua maangna. Sirf mushkil mein nahi, achhe waqt mein bhi Allah ki taraf ruju karein. Apne dil ki baat dua mein rakhein aur umeed na chhorein."
+    },
+    {
+      "id": "p05",
+      "split": "train",
+      "label": "distinct",
+      "a": "Padosiyon ka khayal. Aas paas ke gharon mein shor se bachein. Unki zaroorat poochein aur achhi guftagu karein.",
+      "b": "Waqt ki pabandi. Apne kaam ka waqt likhein. Mulaqat ke liye pehle niklein aur der ho to khabar dein."
+    },
+    {
+      "id": "p06",
+      "split": "train",
+      "label": "distinct",
+      "a": "Roze ki tayyari. Sehri aur iftar ka waqt pehle maloom karein. Roz ka kaam apni taqat ke mutabiq rakhein.",
+      "b": "Karobar mein imandari. Khareedne wale ko maal ki kharabi batayein. Qeemat saaf rakhein aur hisab likhein."
+    },
+    {
+      "id": "p07",
+      "split": "train",
+      "label": "distinct",
+      "a": "Bachon ki tarbiyat. Bachon ki baat sunein aur unko umar ke mutabiq zimmedari dein. Ghar mein achhi misaal banein.",
+      "b": "Taharat. Kapron aur jagah ki safai ka khayal rakhein. Pani ko zaroorat ke mutabiq istemal karein."
+    },
+    {
+      "id": "p08",
+      "split": "train",
+      "label": "related",
+      "a": "Ghussa sambhalna. Gusse mein foran jawab na dein. Jab sukoon ho to apni baat wazeh karein.",
+      "b": "Narmi se guftagu. Roz ke mamlaat mein lehja halka rakhein. Kisi ki baat ka mazaq na banayein aur tawajjoh se sunein."
+    },
+    {
+      "id": "p09",
+      "split": "test",
+      "label": "similar",
+      "a": "Wada poora karna. Kisi se kaam ka wada karein to waqt note karein. Mushkil ho to pehle se bata dein. Apne alfaaz ki zimmedari lein.",
+      "b": "Apne waade nibhana. Jo zimmedari qabool ki hai usko yaad rakhein. Agar waqt par poora na kar sakein to saamne wale ko pehle ittila dein."
+    },
+    {
+      "id": "p10",
+      "split": "test",
+      "label": "similar",
+      "a": "Hasad se bachna. Doosron ki kamyabi par apne dil ko saaf rakhein. Apni nematon ki qadr karein. Muqabla karne ke bajaye apni mehnat par tawajjoh dein.",
+      "b": "Jalan ko kam karein. Kisi aur ki taraqqi dekh kar bura na chahein. Apne paas maujood achhaiyon ko yaad karein aur apni koshish jari rakhein."
+    },
+    {
+      "id": "p11",
+      "split": "test",
+      "label": "similar",
+      "a": "Mehman ka ehtiram. Aane wale ka khushi se isteqbal karein. Uske baithne aur aaram ka khayal rakhein. Apni haisiyat ke mutabiq khidmat karein.",
+      "b": "Mehman nawazi. Ghar aaye hue shakhs ko izzat dein. Uske liye munasib jagah aur sahulat ka intezam karein. Dikhawa ki jagah narmi se pesh aayein."
+    },
+    {
+      "id": "p12",
+      "split": "test",
+      "label": "similar",
+      "a": "Maafi maangna. Apni galti par bahana na banayein. Jise takleef di hai usse maafi chahein aur mumkin ho to nuqsan durust karein.",
+      "b": "Galti tasleem karna. Agar aapki wajah se kisi ko takleef hui ho to apni zimmedari qabool karein. Sachai se maafi maangein aur islah ki koshish karein."
+    },
+    {
+      "id": "p13",
+      "split": "test",
+      "label": "distinct",
+      "a": "Quran ki tilawat. Roz padhne ke liye waqt rakhein. Tawajjoh ke saath parhein aur samajhne ki koshish karein.",
+      "b": "Mehnat ki aadat. Kaam ko chhote hisso mein baantein. Aaj ka kaam aaj karein aur apni zimmedari poori karein."
+    },
+    {
+      "id": "p14",
+      "split": "test",
+      "label": "distinct",
+      "a": "Musafir ki madad. Raasta poochne wale ko sahi maloomat dein. Zaroorat par pani ya munasib sahulat pesh karein.",
+      "b": "Qarz ki zimmedari. Li hui raqam aur wapsi ki tareekh likhein. Waqt par adaigi ke liye kharch ka plan banayein."
+    },
+    {
+      "id": "p15",
+      "split": "test",
+      "label": "distinct",
+      "a": "Masjid ke adab. Masjid mein sukoon ka khayal rakhein. Safai rakhein aur doosron ki ibadat mein khalal na dalein.",
+      "b": "Rishtedari nibhana. Apne rishtedaron se rabta rakhein. Unki khairiyat poochein aur zaroorat ke waqt saath dein."
+    },
+    {
+      "id": "p16",
+      "split": "test",
+      "label": "related",
+      "a": "Ikhlas. Nek kaam mein dikhawa karne ki aadat se bachein. Apne maqsad par tawajjoh rakhein.",
+      "b": "Niyyat ki ahmiyat. Kisi kaam se pehle apna maqsad soch lein. Apne irade ko durust rakhne ki koshish karein."
+    },
+    {
+      "id": "p17",
+      "split": "test",
+      "label": "distinct",
+      "a": "Buzurgon ka ehtiram. Unki baat dhyan se sunein. Chalne ya baithne mein zaroorat par madad dein.",
+      "b": "Naap tol ka khayal. Tarazu ko durust rakhein. Grahak ko poora maal dein aur qeemat pehle batayein."
+    },
+    {
+      "id": "p18",
+      "split": "test",
+      "label": "similar",
+      "a": "Ghareebon ki madad. Zarooratmand ko izzat se madad dein. Apni haisiyat ke mutabiq khana ya zaroori samaan dein.",
+      "b": "Zarooratmand ka saath. Kisi ki tangdasti dekh kar usko zaleel na karein. Mumkin ho to uski buniyadi zaroorat poori karne mein madad karein."
+    },
+    {
+      "id": "p19",
+      "split": "test",
+      "label": "exact",
+      "a": "Safai ka khayal. Apni jagah saaf rakhein aur kachra munasib jagah par daalein.",
+      "b": "Safai ka khayal. Apni jagah saaf rakhein aur kachra munasib jagah par daalein."
+    },
+    {
+      "id": "p20",
+      "split": "test",
+      "label": "exact",
+      "a": "Sabr. Mushkil waqt mein jaldbaazi se bachein aur apni jaiz koshish jari rakhein.",
+      "b": "Sabr. Mushkil waqt mein jaldbaazi se bachein aur apni jaiz koshish jari rakhein."
+    },
+    {
+      "id": "p21",
+      "split": "test",
+      "label": "distinct",
+      "a": "Aakhirat ki yaad. Apne kaamon ka hisab soch kar aaj ke rawayye ko behtar banayein.",
+      "b": "Halal rizq. Kamai ke zariye ko jaanchein aur len den mein dhoke se bachein."
+    },
+    {
+      "id": "p22",
+      "split": "test",
+      "label": "related",
+      "a": "Allah par bharosa. Apni jaiz koshish ke baad nateeje ke liye Allah par bharosa rakhein.",
+      "b": "Dua. Apni zaroorat Allah ke saamne rakhein aur mushkil ke waqt umeed banaye rakhein."
+    },
+    {
+      "id": "p23",
+      "split": "test",
+      "label": "similar",
+      "a": "Zaban ki hifazat. Baat karne se pehle soch lein. Gali aur takleef dene wale alfaaz se bachein.",
+      "b": "Alfaaz ka khayal. Bolne se pehle apne lehje aur baat ka asar soch lein. Kisi ko buri zaban se takleef na dein."
+    },
+    {
+      "id": "p24",
+      "split": "test",
+      "label": "distinct",
+      "a": "Shukr. Apni zindagi ki nematon ko yaad karein aur Allah ka shukr ada karein.",
+      "b": "Bimar ki ayadat. Bimar shakhs ki khairiyat lein aur uske aaram ka khayal rakhein."
+    }
+  ]
+}

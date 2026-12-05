@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "model": "@cf/baai/bge-m3",
+  "scope": "SUPERVISED_ORIGINAL_EDITORIAL_PROSE",
+  "train_review_margin": 0.05,
+  "maximum_review_threshold": 0.658876,
+  "hard_reject_threshold": 0.82,
+  "acceptance": {
+    "duplicate_misses": 0,
+    "distinct_hard_rejects": 0,
+    "exact_copy_reject_rate": 1,
+    "min_distinct_auto_pass_rate": 0.25,
+    "min_test_similar": 6,
+    "min_test_distinct": 6,
+    "min_test_exact": 2
+  },
+  "independent_dataset_review": false,
+  "production_autonomous_calibrated": false,
+  "automatic_regeneration": false,
+  "calibration_only_max_calls": 8
+}
