@@ -35,21 +35,31 @@ def review_ok(query,post):
     rows=query("SELECT detail FROM execution_logs WHERE run_id=? AND stage='PILOT_POST_REVIEW' ORDER BY log_id DESC LIMIT 1",[post["post_id"]])
     if len(rows)!=1:return False
     r=json.loads(rows[0]["detail"])
-    return r.get("decision")=="APPROVED" and r.get("instagram_media_id")==post["instagram_media_id"] and r.get("manifest_sha256")==post["manifest_sha256"] and r.get("post_id")==post["post_id"] and r.get("owner_attested") is True
+    if not (r.get("decision")=="APPROVED" and r.get("instagram_media_id")==post["instagram_media_id"] and r.get("manifest_sha256")==post["manifest_sha256"] and r.get("post_id")==post["post_id"] and r.get("owner_attested") is True):return False
+    logs=query("SELECT detail FROM execution_logs WHERE run_id=? AND stage='PILOT_PUBLICATION' AND outcome='PUBLISHED' ORDER BY log_id DESC LIMIT 1",[post["post_id"]])
+    publication=json.loads(logs[0]["detail"]) if len(logs)==1 else {}
+    return (publication.get("media_id")==post["instagram_media_id"] and publication.get("manifest_sha256")==post["manifest_sha256"] and publication.get("ai_label_status")=="VERIFIED") or r.get("ai_label_confirmed") is True
 def history_status(query):
     rows=query("SELECT post_id,publish_date,state,instagram_media_id,published_at,manifest_sha256 FROM posts WHERE publish_date>=? ORDER BY publish_date DESC LIMIT 100",[P["pilot_start_date"]])
     published=[r for r in rows if r["state"]=="PUBLISHED"]
-    streak=0;previous=None
+    streak=0;previous=None;reviewed=[];media=set()
     for r in published:
         day=dt.date.fromisoformat(r["publish_date"])
         if not r["instagram_media_id"] or not r["published_at"] or date_local(dt.datetime.fromisoformat(r["published_at"].replace("Z","+00:00")))!=r["publish_date"] or not review_ok(query,r) or previous is not None and (previous-day).days!=1:break
+        if r["instagram_media_id"] in media:break
+        if r["post_id"]!=P["first_post_id"]:
+            try:
+                a,_=approved_reservation(query,r)
+                if a["manifest_sha256"]!=r["manifest_sha256"]:break
+            except Exception:break
+        media.add(r["instagram_media_id"]);reviewed.append({k:r[k] for k in ("post_id","publish_date","instagram_media_id","manifest_sha256")})
         streak+=1;previous=day
     uncertain=query("SELECT COUNT(*) AS n FROM posts WHERE state IN ('PUBLISHING','PUBLISH_UNCERTAIN')")[0]["n"]
     # A missed/failed date cannot be counted; qualification requires the last completed calendar day.
     today=date_local(dt.datetime.now(dt.timezone.utc))
     last=published[0]["publish_date"] if published else None
     recent=last in (today,(dt.date.fromisoformat(today)-dt.timedelta(days=1)).isoformat())
-    return {"reviewed_streak":streak,"target":7,"published":len(published),"latest_published_date":last,"previous_review_ok":bool(published and review_ok(query,published[0])),"unresolved":uncertain,"pilot_pass":streak>=7 and uncertain==0 and recent,"autonomous_enabled":False}
+    return {"reviewed_streak":streak,"target":7,"published":len(published),"latest_published_date":last,"previous_review_ok":bool(published and review_ok(query,published[0])),"unresolved":uncertain,"pilot_pass":streak>=7 and uncertain==0 and recent,"reviewed_posts":reviewed[:7],"autonomous_enabled":False}
 def approved_reservation(query,p):
     date=p["publish_date"]
     if p["post_id"]==POST and date==DATE:
@@ -64,9 +74,9 @@ def approved_reservation(query,p):
 def verify(query,date):
     policy()
     status=history_status(query)
-    need(status["unresolved"]==0 and status["previous_review_ok"],"PREVIOUS_REVIEW_OR_UNCERTAIN")
     p=current_ready(query,date)
     if p is None:return None,status
+    need(status["unresolved"]==0 and status["previous_review_ok"],"PREVIOUS_REVIEW_OR_UNCERTAIN")
     a,relid=approved_reservation(query,p)
     need(a["manifest_sha256"]==p["manifest_sha256"],"RESERVATION_HASH")
     for gate in GATES:
@@ -107,6 +117,16 @@ def verify(query,date):
 def main():
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token);query=lambda sql,params=None:remote(db,token,sql,params)
     now=dt.datetime.now(dt.timezone.utc);live=os.environ.get("PILOT_LIVE_REQUEST")=="true"
+    status=history_status(query)
+    if os.environ.get("PILOT_STATUS_ONLY")=="true":
+        policy()
+        print("PILOT_STATUS "+canonical(status),flush=True)
+        if status["pilot_pass"]:
+            detail=canonical({"scope":"SEVEN_DAY_SUPERVISED_PILOT","outcome":"PILOT_PASSED","evidence":status["reviewed_posts"],"global_autonomous_enabled":False,"per_post_review_still_required":True})
+            key="PILOT-QUALIFIED-"+sha(detail.encode())[:24]
+            query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,'PILOT_QUALIFICATION','PASS',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PILOT_QUALIFICATION')",[key,detail,key])
+            print("PILOT QUALIFIED; supervised production pilot passed",flush=True)
+        return
     date=date_local(now) if live else (dt.date.fromisoformat(date_local(now))+dt.timedelta(days=1)).isoformat()
     if live and not allowed_window(now):print("PILOT OUTSIDE_WINDOW");return
     candidate,status=verify(query,date)
