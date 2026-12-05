@@ -74,6 +74,8 @@ def validate_evidence(e,*,synthetic=False):
         if h["grade"]!="صحيح" or r["status"]!="APPROVED":raise EditorialError("Sahih or relationship gate")
         if not re.fullmatch(r"[1-9][0-9]{0,2}:[1-9][0-9]{0,2}",q["id"]):raise EditorialError("Quran reference format")
     return e
+from caption_format import format_reader_caption
+
 def assemble(e,writer,*,synthetic=False):
     validate_evidence(e,synthetic=synthetic)
     d=validate_writer(writer)
@@ -84,7 +86,7 @@ def assemble(e,writer,*,synthetic=False):
       {"position":4,"type":"UNDERSTANDING","relationship_kind":e["relationship"]["kind"],"text":d["understanding"]},
       {"position":5,"type":"APPLICATION","actions":copy.deepcopy(d["actions"]),"cta":d["cta"]}]
     source_credits=[{k:obj[k] for k in ("id","version","attribution","source_url","source_notice")} for obj in (e["quran"],e["hadith"])]
-    return {"schema_version":"1.0","mode":"DRY_RUN","kind":e["kind"],"topic_id":e["topic_id"],"evidence_sha256":digest(e),"writer_sha256":digest(d),"slides":slides,"caption":d["caption"],"source_credits":source_credits,"alt_text":copy.deepcopy(d["alt_text"]),"hashtags":copy.deepcopy(d["hashtags"]),"publishable":False}
+    return {"schema_version":"1.0","mode":"DRY_RUN","kind":e["kind"],"topic_id":e["topic_id"],"evidence_sha256":digest(e),"writer_sha256":digest(d),"slides":slides,"caption":d["caption"] if synthetic else format_reader_caption(d,e["quran"],e["hadith"]),"source_credits":source_credits,"alt_text":copy.deepcopy(d["alt_text"]),"hashtags":copy.deepcopy(d["hashtags"]),"publishable":False}
 def verify_draft(e,writer,draft,*,synthetic=False):
     expected=assemble(e,writer,synthetic=synthetic)
     if canonical(expected)!=canonical(draft):raise EditorialError("Draft source, slide, or manifest integrity mismatch")
