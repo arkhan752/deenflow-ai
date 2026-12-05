@@ -1,0 +1,54 @@
+{
+  "scope": "DEVELOPER_AUTHORED_ORIGINAL_PROSE_ONLY",
+  "pairs": [
+    {
+      "id": "train-duplicate-1",
+      "split": "train",
+      "label": "similar",
+      "a": "Waqt ki pabandi. Apne waade ka waqt yaad rakhein. Mulaqat ke liye pehle se tayyari karein. Der ho to saamne wale ko khabar dein. Dusron ke waqt ki qadr karein. Aaj ek kaam waqt par mukammal karein.",
+      "b": "Waqt ka khayal. Mulaqat ka tay waqt note kar lein. Ghar se kuch pehle niklein aur der hone par ittila dein. Kisi aur ka waqt zaya na karein. Apne roz ke kaam waqt par poore karein."
+    },
+    {
+      "id": "train-duplicate-2",
+      "split": "train",
+      "label": "similar",
+      "a": "Sachai. Baat karte waqt sach ka saath dein. Galti ho to maan lein aur jhoota bahana na banayein. Len den mein poori baat batayein. Aaj apni kisi galti ko sachai se qabool karein.",
+      "b": "Sach bolna. Apni galti chhupane ke liye kahani na banayein. Karobar aur ghar mein sach bolne ki aadat banayein. Sach mushkil lage tab bhi imandari se baat karein. Kya aap apne alfaaz mein sach ka khayal rakhte hain?"
+    },
+    {
+      "id": "train-duplicate-3",
+      "split": "train",
+      "label": "similar",
+      "a": "Maa baap ka ehtiram. Ghar mein walidain se narmi se baat karein. Unki zaroorat poochein aur waqt nikalein. Unki baat tawajjoh se sunein. Aaj unke saath kuch waqt guzarein.",
+      "b": "Walidain ki izzat. Ammi abbu ki baat dhyan se sunein. Unse adab se guftagu karein aur zaroorat ke waqt madad dein. Roz unke liye waqt rakhein. Aaj unki koi zaroorat poori karein."
+    },
+    {
+      "id": "train-distinct-1",
+      "split": "train",
+      "label": "distinct",
+      "a": "Kitab ki dekhbhal. Padhne ke baad kitab saaf jagah rakhein. Safhe na modein aur udhar li hui kitab waqt par wapas karein. Apni almari theek rakhein.",
+      "b": "Safar ki tayyari. Ghar se nikalne se pehle raasta aur mausam dekhein. Pani aur zaroori samaan saath rakhein. Manzil par pahunchne ki khabar dein."
+    },
+    {
+      "id": "test-duplicate-1",
+      "split": "test",
+      "label": "similar",
+      "a": "Padosi ka khayal. Aas paas ke logon ki zaroorat ka khayal rakhein. Shor se takleef na dein. Mushkil mein unka saath dein aur salam mein pehal karein. Aaj kisi padosi ka haal poochein.",
+      "b": "Padosiyon ke huqooq. Apne ghar ke qareeb rehne walon ko pareshan na karein. Unki zaroorat mein madad karein, khairiyat lein aur narmi se milen. Apne pados mein achha rawayya rakhein."
+    },
+    {
+      "id": "test-duplicate-2",
+      "split": "test",
+      "label": "similar",
+      "a": "Ghusse mein narmi. Baat bigarne lage to kuch der khamosh ho jayein. Sakht alfaaz se bachein aur faisla jaldi na karein. Baad mein sukoon se baat karein. Aaj ghusse mein apne lehje ka khayal rakhein.",
+      "b": "Ghussa sambhalein. Gusse ke waqt foran jawab na dein. Thodi der ruk kar apne alfaaz soch lein. Jab dil pur sukoon ho to masle par narmi se guftagu karein. Jaldi mein kisi ko takleef na dein."
+    },
+    {
+      "id": "test-distinct-1",
+      "split": "test",
+      "label": "distinct",
+      "a": "Bimar ki ayadat. Bimar shakhs ki khairiyat lein aur uski sahulat ka khayal rakhein. Mulaqat chhoti rakhein aur zaroorat ki cheez poochein. Uske aaram mein khalal na dalein.",
+      "b": "Naap tol ki imandari. Dukaan par wazan durust rakhein. Kharidar ko poori miqdar dein aur qeemat saaf batayein. Roz apne hisab aur tarazu ki jaanch karein."
+    }
+  ]
+}
