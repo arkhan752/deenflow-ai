@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "enabled": true,
+  "scope": "PRIVATE_REVIEW_ONLY",
+  "publishable": false,
+  "paid_fallback": false,
+  "source_text_to_ai": false,
+  "public_artifacts": false,
+  "candidate_seeds": {
+    "huqooq-04": {
+      "ayah_id": "4:10",
+      "hadith_provider_id": "3331",
+      "canonical_id": "bukhari:2766",
+      "collection_reference": "Sahih Al-Bukhari 2766",
+      "collection_arabic": "البخاري",
+      "collection_number": "2766",
+      "brief": "Yateem ke maal ki hifazat karein. Uske haq par qabza na karein. Rozmarrah mein amanat aur imandari ka khayal rakhein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/an-nisa/10",
+        "https://hadeethenc.com/ar/browse/hadith/3331"
+      ]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+name: Phase 14 - Daily private content generation
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase14-generation.yml'
+      - 'scripts/phase14_generation.py'
+      - 'config/phase14_generation.json'
+      - 'tests/test_phase14_generation.py'
+  schedule:
+    - cron: '17 13 * * *' # 18:47 IST; targets following date
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase14-private-generation
+  cancel-in-progress: false
+jobs:
+  private_generation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate private generation contract
+        run: |
+          python3 -m py_compile scripts/phase14_generation.py
+          python3 -m unittest discover -s tests -p 'test_phase14_generation.py' -v
+      - name: Generate one private candidate with budget and source validation
+        env:
+          FREE_PLAN_CONFIRMED: 'true'
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          INTERNAL_APP_SECRET: ${{ secrets.INTERNAL_APP_SECRET }}
+          WORKER_URL: ${{ secrets.WORKER_URL }}
+        run: python3 scripts/phase14_generation.py
+# No publication, production reservation, source text inference or public artifacts.
