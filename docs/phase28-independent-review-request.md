@@ -1,11 +1,9 @@
-# Phase 28 exact benchmark label review
-Review the 100 records in data/topics/phase28_benchmark.json **before seeing model scores**. This is a review of Roman Urdu semantic equivalence, not an Islamic source-authentication exercise. Independently assess all IDs. Exact = identical normalized text; similar = substantially identical central actionable message even with paraphrase; related = common theme but meaningfully different central instruction; distinct = genuinely different central lesson. Flag ambiguous cases, negations, scope differences, and wording that should be corrected. If any labels change, do not approve the existing digest; supply corrections by ID and freeze a new version before inference.
+# Phase 28 final sign-off for corrected benchmark v2
 
-Current dataset SHA-256: 51a1bc059205e11e3a5f2ec5e008ed1892f559bec370eeb8afc8dd2f9d8d10cd
-Current label SHA-256: b3321a1a346f51562007a0592b9f4216780c392f34b5a356d493f549a66c7b06
+The user supplied a Gemini semantic review dated 2026-12-06, attesting blind review of all 100 original pairs. It approved 95 and specified five exact label corrections. V2 applies ONLY those label changes (all text, IDs and train/holdout assignments remain unchanged), and records the conditional review separately. The original dataset and review are archived under data/topics/archive/.
 
-For unchanged labels supply a dated reviewer report with the above hashes, all reviewed IDs, verdict and a non-identifying reviewer code. Do not fabricate independence. An owner-supplied review is recorded as attested; reviewer identity is not independently verified. No real model holdout scores are generated until review is admitted. Training scores are not a held-out result.
+Corrected records: P28-similar-21 similar -> related; P28-related-07, P28-related-10, P28-related-12 and P28-related-20 related -> distinct. IDs are immutable, so the ID prefix may differ from the corrected label. The corrected distribution is 34 similar, 15 exact, 17 related, 34 distinct. No text rewrites, class balancing, threshold changes or model-score based decisions were made.
 
-Daily quota: existing eight semantic calibration calls, up to four per Phase 28 run. 25 batches total for 100 pairs; exact dates depend on remaining account quota and any competing calibration tasks. No quota bypass, paid fallback or blind retry.
+Final sign-off remains pending. Reviewer should verify the five corrected labels and confirm the 95 previously approved records still apply to v2. Review without model similarity scores. Supply explicit approval for all 100 IDs, corrected dataset SHA-256 and corrected label SHA-256 from the readiness audit, date and reviewer identifier. The owner-supplied AI review is not independently authenticated. Do not claim human review or invent approval. Real holdout inference remains locked until digest-bound final review is admitted. Training may use available quota; no paid fallback.
 
-The quota-free readiness workflow reports dataset QA and replays actual stored screens. It does not certify new model accuracy. Final shadow certification, new immutable-snapshot live validation, and controlled production promotion are separate gates. Existing production threshold and schedule remain unchanged.
+See data/topics/phase28_benchmark.json and data/topics/archive/phase28_review_v1_conditional.json.

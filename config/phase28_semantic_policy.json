@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "scope": "SHADOW_ONLY_NO_PRODUCTION_THRESHOLD_CHANGE",
   "model": "@cf/baai/bge-m3",
   "hard_reject": 0.82,
@@ -28,14 +28,14 @@
     "train": {
       "similar": 14,
       "exact": 6,
-      "related": 8,
-      "distinct": 12
+      "related": 7,
+      "distinct": 13
     },
     "holdout": {
-      "similar": 21,
+      "similar": 20,
       "exact": 9,
-      "related": 12,
-      "distinct": 18
+      "related": 10,
+      "distinct": 21
     }
   },
   "independent_review_required": true

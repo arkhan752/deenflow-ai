@@ -73,6 +73,8 @@ def stored_replay(query):
 def run(query):
     data,cfg,version,ds=load()
     result={**qa(data),**history_audit(query),**stored_replay(query),"dataset_sha256":ds,"labels_sha256":label_digest(data),"version_sha256":version,"reviewer_identity_independently_verified":False,"production_autonomous_calibrated":False,"publication_changes":False}
+    from phase28_review_remediation import verify
+    result["review_remediation"]=verify(data,cfg)
     result["independent_dataset_review"]=read(query,data,ds)
     batches=query("SELECT run_id,outcome,detail FROM execution_logs WHERE stage='PHASE28_SEMANTIC_BATCH' AND run_id LIKE ? ORDER BY log_id",["P28-"+version[:24]+"-%"])
     bykey={}

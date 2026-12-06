@@ -26,7 +26,7 @@ def digest(v):return sha(canonical(v).encode())
 def load():
     data=json.loads((ROOT/"data/topics/phase28_benchmark.json").read_text())
     cfg=json.loads((ROOT/"config/phase28_semantic_policy.json").read_text())
-    require(cfg["scope"]=="SHADOW_ONLY_NO_PRODUCTION_THRESHOLD_CHANGE" and cfg["model"]==MODELS["embedding"] and cfg["independent_review_required"] is True and data["label_review"]=="PENDING_INDEPENDENT_REVIEW","POLICY")
+    require(cfg["scope"]=="SHADOW_ONLY_NO_PRODUCTION_THRESHOLD_CHANGE" and cfg["model"]==MODELS["embedding"] and cfg["independent_review_required"] is True and data["version"]==cfg["version"]==2 and data["label_review"]=="CONDITIONAL_CORRECTIONS_APPLIED_FINAL_SIGNOFF_PENDING","POLICY")
     p=data["pairs"];require(len(p)==100 and len({x["id"] for x in p})==100,"DATASET_SIZE")
     for x in p:
         require(set(x)=={"id","split","label","a","b"} and x["split"] in ("train","holdout") and x["label"] in LABELS,"DATASET_SCHEMA")
@@ -44,7 +44,9 @@ def load():
         if not isinstance(old,dict):continue
         known={norm(x[k]) for x in old.get("pairs",[]) if isinstance(x,dict) for k in ("a","b") if isinstance(x.get(k),str)}
         require(not hold&known,"OLDER_DATASET_TEXT_LEAKAGE")
-    impl={name:sha((ROOT/name).read_bytes()) for name in ("topics/hybrid_semantic.py","topics/supervised_semantic.py","topics/topic_engine.py","scripts/phase28_semantic.py","scripts/phase28_review.py")}
+    from phase28_review_remediation import verify
+    verify(data,cfg)
+    impl={name:sha((ROOT/name).read_bytes()) for name in ("topics/hybrid_semantic.py","topics/supervised_semantic.py","topics/topic_engine.py","scripts/phase28_semantic.py","scripts/phase28_review.py","scripts/phase28_review_remediation.py")}
     return data,cfg,digest({"dataset":data,"policy":cfg,"implementation":impl}),digest(data)
 def metrics(rows,pairs,review,hard):
     byid={p["id"]:p for p in pairs}

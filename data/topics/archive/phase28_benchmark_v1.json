@@ -1,0 +1,707 @@
+{
+  "version": 1,
+  "scope": "AI_AUTHORED_ORIGINAL_ROMAN_URDU_BENCHMARK",
+  "label_review": "PENDING_INDEPENDENT_REVIEW",
+  "pairs": [
+    {
+      "id": "P28-similar-01",
+      "split": "train",
+      "label": "similar",
+      "a": "Baat karte waqt sach ko apna usool banao.",
+      "b": "Guftagu mein jhoot ke bajaye sachai ikhtiyar karo."
+    },
+    {
+      "id": "P28-similar-02",
+      "split": "train",
+      "label": "similar",
+      "a": "Padosi ki zaroorat par apni haisiyat ke mutabiq saath do.",
+      "b": "Hamsaye ko mushkil mein mumkin madad do."
+    },
+    {
+      "id": "P28-similar-03",
+      "split": "train",
+      "label": "similar",
+      "a": "Narazgi mein jawab dene se pehle khamosh ho jao.",
+      "b": "Gusse ke lamhe mein foran jawab na do."
+    },
+    {
+      "id": "P28-similar-04",
+      "split": "train",
+      "label": "similar",
+      "a": "Udhar li hui raqam waqt par wapas karne ki koshish karo.",
+      "b": "Qarz ki adaigi ki tareekh ka lihaz rakho."
+    },
+    {
+      "id": "P28-similar-05",
+      "split": "train",
+      "label": "similar",
+      "a": "Kisi ki kamyabi dekh kar dil mein jalan na paalo.",
+      "b": "Doosre ki taraqqi par hasad karne se bacho."
+    },
+    {
+      "id": "P28-similar-06",
+      "split": "train",
+      "label": "similar",
+      "a": "Nemat milne par Allah ka shukr ada karo.",
+      "b": "Allah ki di hui bhalaiyon ki qadr aur shukrguzari karo."
+    },
+    {
+      "id": "P28-similar-07",
+      "split": "train",
+      "label": "similar",
+      "a": "Rishton mein narazgi door karne ki pehel karo.",
+      "b": "Rishtedari mein sulah ki taraf pehla qadam uthao."
+    },
+    {
+      "id": "P28-similar-08",
+      "split": "train",
+      "label": "similar",
+      "a": "Wada karne se pehle apni gunjaish dekh lo.",
+      "b": "Sirf wahi waada karo jise poora kar sako."
+    },
+    {
+      "id": "P28-similar-09",
+      "split": "train",
+      "label": "similar",
+      "a": "Amanat ko uske malik tak salamat pahunchao.",
+      "b": "Jo cheez supurd hui hai use haqdar ko theek se lautao."
+    },
+    {
+      "id": "P28-similar-10",
+      "split": "train",
+      "label": "similar",
+      "a": "Kharidari mein ghair zaroori cheezon ko tarjeeh na do.",
+      "b": "Fuzool kharchi ke bajaye zaroorat ke mutabiq kharido."
+    },
+    {
+      "id": "P28-similar-11",
+      "split": "train",
+      "label": "similar",
+      "a": "Kisi ki peeth peeche uski burai se parhez karo.",
+      "b": "Gheebat aur ghair maujood shakhs ki burai se bacho."
+    },
+    {
+      "id": "P28-similar-12",
+      "split": "train",
+      "label": "similar",
+      "a": "Apni ghalati tasleem karke Allah se maafi mango.",
+      "b": "Ghalat amal par nadamat aur tauba ki taraf rujoo karo."
+    },
+    {
+      "id": "P28-similar-13",
+      "split": "train",
+      "label": "similar",
+      "a": "Mehman ka istiqbal khush ikhlaqi se karo.",
+      "b": "Ghar aaye mehman ko achhe akhlaq se milo."
+    },
+    {
+      "id": "P28-similar-14",
+      "split": "train",
+      "label": "similar",
+      "a": "Zarooratmand ko izzat ke saath sadaqah do.",
+      "b": "Tangdast ki khairat se madad karte hue izzat ka lihaz karo."
+    },
+    {
+      "id": "P28-similar-15",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Apni koshish poori kar ke nateeje ke liye Allah par bharosa rakho.",
+      "b": "Asbab ikhtiyar karo aur anjaam Allah ke hawale karo."
+    },
+    {
+      "id": "P28-similar-16",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Roz ki namazon ka waqt yaad rakhne ki aadat banao.",
+      "b": "Salah ke auqat par pabandi ki koshish karo."
+    },
+    {
+      "id": "P28-similar-17",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Akele mein ki gayi bhalai ko shohrat ka zariya na banao.",
+      "b": "Neki ko logon ki tareef hasil karne ke liye na karo."
+    },
+    {
+      "id": "P28-similar-18",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Mushkil halaat mein jaldbazi ke bajaye tahammul apnao.",
+      "b": "Pareshani mein beqarari ko apne faisle par haavi na hone do."
+    },
+    {
+      "id": "P28-similar-19",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Nazar aane wali kamiyon par kisi ka mazaq mat udao.",
+      "b": "Logon ki kamzori ko hansne ka mauzu na banao."
+    },
+    {
+      "id": "P28-similar-20",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Dua mein apni zaroorat ke saath hidayat bhi mango.",
+      "b": "Allah se darkhwast karo ke tumhein sahi raah dikhaye."
+    },
+    {
+      "id": "P28-similar-21",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Apni ghalat fehmi door karne ke liye khabar ki tasdeeq karo.",
+      "b": "Kisi baat ko aage bhejne se pehle uski sachai jaano."
+    },
+    {
+      "id": "P28-similar-22",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Walidain se adab ke saath baat karne ka khayal rakho.",
+      "b": "Maa baap ke samne apna lehja mohtaram rakho."
+    },
+    {
+      "id": "P28-similar-23",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Apne se chhote logon ki baat bhi tawajjoh se suno.",
+      "b": "Kam umar afrad ki guftagu ko bhi ahmiyat do."
+    },
+    {
+      "id": "P28-similar-24",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Nafrat ki bajaye sulah ki gunjaish dhoondo.",
+      "b": "Dushmani barhane ke bajaye mel milaap ka raasta nikalo."
+    },
+    {
+      "id": "P28-similar-25",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Karobar mein maal ka nuqs khareedar ko batao.",
+      "b": "Bikne wali cheez ki kami grahak se mat chupao."
+    },
+    {
+      "id": "P28-similar-26",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Neki ke kaam mein doosron ka sahyog hasil karo.",
+      "b": "Bhale kaam mil jul kar anjam dene ki koshish karo."
+    },
+    {
+      "id": "P28-similar-27",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Quran ki tilawat ke liye rozana kuch waqt rakho.",
+      "b": "Har din kalam e ilahi parhne ka mamool banao."
+    },
+    {
+      "id": "P28-similar-28",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Apne haq mein bhi ghalat gawahi dene se bacho.",
+      "b": "Apne faide ke liye jhooti shahadat na do."
+    },
+    {
+      "id": "P28-similar-29",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Kisi ko madad de kar us par ehsan na jatao.",
+      "b": "Bhalai ke baad lene wale ko zaleel mat karo."
+    },
+    {
+      "id": "P28-similar-30",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Musafir ko raasta samjhane mein narmi se madad do.",
+      "b": "Raah bhatke hue safar karne wale ko achhe lehje mein manzil batao."
+    },
+    {
+      "id": "P28-similar-31",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Jis ka haq baqi ho uski adaigi mein taal matol na karo.",
+      "b": "Doosron ki wajib raqam ko jaan boojh kar rokna chhor do."
+    },
+    {
+      "id": "P28-similar-32",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Apne din ke kaamon ko zaroorat ke hisab se tarteeb do.",
+      "b": "Rozmarrah zimmedariyon ki munasib planning karo."
+    },
+    {
+      "id": "P28-similar-33",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Naseehat dete hue shakhs ki izzat ka lihaz rakho.",
+      "b": "Samjhate waqt tauheen se bach kar mohtaram lehja rakho."
+    },
+    {
+      "id": "P28-similar-34",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Aapas mein mulaqat par salam se guftagu shuru karo.",
+      "b": "Milne ke waqt salam kehne ki aadat apnao."
+    },
+    {
+      "id": "P28-similar-35",
+      "split": "holdout",
+      "label": "similar",
+      "a": "Apne jism ki safai ka rozana khayal rakho.",
+      "b": "Roz ki zindagi mein zaati taharat ko nazarandaz na karo."
+    },
+    {
+      "id": "P28-exact-01",
+      "split": "train",
+      "label": "exact",
+      "a": "Dua mein apne liye aur doosron ke liye khair mango.",
+      "b": "Dua mein apne liye aur doosron ke liye khair mango."
+    },
+    {
+      "id": "P28-exact-02",
+      "split": "train",
+      "label": "exact",
+      "a": "Aaj kisi ka haq ada karne par tawajjoh do.",
+      "b": "Aaj kisi ka haq ada karne par tawajjoh do."
+    },
+    {
+      "id": "P28-exact-03",
+      "split": "train",
+      "label": "exact",
+      "a": "Apne zimme li hui zimmedari ka lihaz rakho.",
+      "b": "Apne zimme li hui zimmedari ka lihaz rakho."
+    },
+    {
+      "id": "P28-exact-04",
+      "split": "train",
+      "label": "exact",
+      "a": "Namaz ke liye waqt nikalne ka mamool banao.",
+      "b": "Namaz ke liye waqt nikalne ka mamool banao."
+    },
+    {
+      "id": "P28-exact-05",
+      "split": "train",
+      "label": "exact",
+      "a": "Baat ko samajhne ke baad hi jawab do.",
+      "b": "Baat ko samajhne ke baad hi jawab do."
+    },
+    {
+      "id": "P28-exact-06",
+      "split": "train",
+      "label": "exact",
+      "a": "Apne rozana kharch ka hisab likho.",
+      "b": "Apne rozana kharch ka hisab likho."
+    },
+    {
+      "id": "P28-exact-07",
+      "split": "holdout",
+      "label": "exact",
+      "a": "Nek kaam mein kisi ki beizzati na ho.",
+      "b": "Nek kaam mein kisi ki beizzati na ho."
+    },
+    {
+      "id": "P28-exact-08",
+      "split": "holdout",
+      "label": "exact",
+      "a": "Kisi ki khushi mein shareek hone ki koshish karo.",
+      "b": "Kisi ki khushi mein shareek hone ki koshish karo."
+    },
+    {
+      "id": "P28-exact-09",
+      "split": "holdout",
+      "label": "exact",
+      "a": "Safar se pehle zaroori cheezen taiyar rakho.",
+      "b": "Safar se pehle zaroori cheezen taiyar rakho."
+    },
+    {
+      "id": "P28-exact-10",
+      "split": "holdout",
+      "label": "exact",
+      "a": "Buzurg ki guftagu adab se suno.",
+      "b": "Buzurg ki guftagu adab se suno."
+    },
+    {
+      "id": "P28-exact-11",
+      "split": "holdout",
+      "label": "exact",
+      "a": "Ghalati par sachai se maazrat karo.",
+      "b": "Ghalati par sachai se maazrat karo."
+    },
+    {
+      "id": "P28-exact-12",
+      "split": "holdout",
+      "label": "exact",
+      "a": "Ghar walon se muskurahat aur narmi se milo.",
+      "b": "Ghar walon se muskurahat aur narmi se milo."
+    },
+    {
+      "id": "P28-exact-13",
+      "split": "holdout",
+      "label": "exact",
+      "a": "Mehman ko apni haisiyat ke mutabiq khana pesh karo.",
+      "b": "Mehman ko apni haisiyat ke mutabiq khana pesh karo."
+    },
+    {
+      "id": "P28-exact-14",
+      "split": "holdout",
+      "label": "exact",
+      "a": "Neki ke liye niyyat ko saaf rakho.",
+      "b": "Neki ke liye niyyat ko saaf rakho."
+    },
+    {
+      "id": "P28-exact-15",
+      "split": "holdout",
+      "label": "exact",
+      "a": "Pani istemal karte hue zaya hone se bachao.",
+      "b": "Pani istemal karte hue zaya hone se bachao."
+    },
+    {
+      "id": "P28-related-01",
+      "split": "train",
+      "label": "related",
+      "a": "Namaz ki pabandi ke liye waqt par taiyari karo.",
+      "b": "Masjid mein doosron ke sukoon aur safai ka khayal rakho."
+    },
+    {
+      "id": "P28-related-02",
+      "split": "train",
+      "label": "related",
+      "a": "Zarooratmand ke liye apni raqam se madad nikalo.",
+      "b": "Qarz ki wapsi mein munasib mohlat ka khayal rakho."
+    },
+    {
+      "id": "P28-related-03",
+      "split": "train",
+      "label": "related",
+      "a": "Gusse ko qabu karne ke liye khamoshi ikhtiyar karo.",
+      "b": "Purani narazgi mein maafi aur sulah ki koshish karo."
+    },
+    {
+      "id": "P28-related-04",
+      "split": "train",
+      "label": "related",
+      "a": "Gheebat se apni guftagu ko mehfooz rakho.",
+      "b": "Suni hui khabar ko bhejne se pehle tasdeeq karo."
+    },
+    {
+      "id": "P28-related-05",
+      "split": "train",
+      "label": "related",
+      "a": "Walidain ki zaroorat ka poochna mamool banao.",
+      "b": "Door ke rishtedaron se talluq qaim rakho."
+    },
+    {
+      "id": "P28-related-06",
+      "split": "train",
+      "label": "related",
+      "a": "Roze ke waqt sehri ka intizam kar lo.",
+      "b": "Iftar par zarooratmand ko khane mein shareek karo."
+    },
+    {
+      "id": "P28-related-07",
+      "split": "train",
+      "label": "related",
+      "a": "Nemat ki qadr ka izhar Allah ke shukr se karo.",
+      "b": "Apni kharidari ko zaroorat ke mutabiq mahdood rakho."
+    },
+    {
+      "id": "P28-related-08",
+      "split": "train",
+      "label": "related",
+      "a": "Karobar mein khareedar se qeemat saaf rakho.",
+      "b": "Wazan karte waqt naap tol ki durusti par tawajjoh do."
+    },
+    {
+      "id": "P28-related-09",
+      "split": "holdout",
+      "label": "related",
+      "a": "Allah se apni mushkil mein asani ki dua karo.",
+      "b": "Mushkil ko hal karne ke liye munasib koshish jaari rakho."
+    },
+    {
+      "id": "P28-related-10",
+      "split": "holdout",
+      "label": "related",
+      "a": "Neki karne mein tareef ki talab se bachne ki fikr karo.",
+      "b": "Apni ghalati ke baad tauba aur islaah karo."
+    },
+    {
+      "id": "P28-related-11",
+      "split": "holdout",
+      "label": "related",
+      "a": "Padosi ko shor se pareshan na karo.",
+      "b": "Mehman ki zaroorat ke mutabiq aaram ka intizam karo."
+    },
+    {
+      "id": "P28-related-12",
+      "split": "holdout",
+      "label": "related",
+      "a": "Bhai ki kamyabi par khushi ka izhar karo.",
+      "b": "Aapas ke jhagre mein insaf se baat suno."
+    },
+    {
+      "id": "P28-related-13",
+      "split": "holdout",
+      "label": "related",
+      "a": "Zaban se nikalne wale alfaaz par nazar rakho.",
+      "b": "Ghalat wada karne ke bajaye apni gunjaish saaf batao."
+    },
+    {
+      "id": "P28-related-14",
+      "split": "holdout",
+      "label": "related",
+      "a": "Tilawat ke alfaaz ko tawajjoh se parho.",
+      "b": "Quran samajhne ke liye mustanad tafsir se seekho."
+    },
+    {
+      "id": "P28-related-15",
+      "split": "holdout",
+      "label": "related",
+      "a": "Bimari mein Allah se shifa ki dua karo.",
+      "b": "Bimar ki zaroorat pooch kar mumkin sahara do."
+    },
+    {
+      "id": "P28-related-16",
+      "split": "holdout",
+      "label": "related",
+      "a": "Amanat ke taur par di gayi cheez mehfooz rakho.",
+      "b": "Tijarat mein maal ki kami zahir karo."
+    },
+    {
+      "id": "P28-related-17",
+      "split": "holdout",
+      "label": "related",
+      "a": "Aakhirat ki jawabdehi ko apne faislon mein yaad rakho.",
+      "b": "Maut ki yaad se waqt ki qadr karna seekho."
+    },
+    {
+      "id": "P28-related-18",
+      "split": "holdout",
+      "label": "related",
+      "a": "Dil mein hasad aaye to khair ki dua karo.",
+      "b": "Apni kamyabi par takabbur karne se bacho."
+    },
+    {
+      "id": "P28-related-19",
+      "split": "holdout",
+      "label": "related",
+      "a": "Safai ka khayal rakh kar namaz ke liye taiyar ho.",
+      "b": "Wuzu ke waqt pani zaya na karne ki aadat apnao."
+    },
+    {
+      "id": "P28-related-20",
+      "split": "holdout",
+      "label": "related",
+      "a": "Dosti mein mushkil ke waqt saath dene ki koshish karo.",
+      "b": "Logon ke darmiyan salam ko aam karne ki fikr karo."
+    },
+    {
+      "id": "P28-distinct-01",
+      "split": "train",
+      "label": "distinct",
+      "a": "Apne qarz ka likha hua record sambhal kar rakho.",
+      "b": "Quran parhne ke liye pur sukoon jagah chuno."
+    },
+    {
+      "id": "P28-distinct-02",
+      "split": "train",
+      "label": "distinct",
+      "a": "Mehman se pani ya chai ki zaroorat pooch lo.",
+      "b": "Naap tol ke alat ki durusti check karo."
+    },
+    {
+      "id": "P28-distinct-03",
+      "split": "train",
+      "label": "distinct",
+      "a": "Hasad ko apne dil mein jagah na do.",
+      "b": "Safar mein waqt par zaroori saman bandho."
+    },
+    {
+      "id": "P28-distinct-04",
+      "split": "train",
+      "label": "distinct",
+      "a": "Bimar ki khairiyat pooch kar uska haal suno.",
+      "b": "Bikri ke waqt maal ka nuqs zahir karo."
+    },
+    {
+      "id": "P28-distinct-05",
+      "split": "train",
+      "label": "distinct",
+      "a": "Roze ke liye sehri ka waqt maloom karo.",
+      "b": "Purane dost se sulah ki pehel karo."
+    },
+    {
+      "id": "P28-distinct-06",
+      "split": "train",
+      "label": "distinct",
+      "a": "Apni zaban ko gheebat se bachane ki koshish karo.",
+      "b": "Kamai ka kuch hissa zaroori kharch ke liye alag rakho."
+    },
+    {
+      "id": "P28-distinct-07",
+      "split": "train",
+      "label": "distinct",
+      "a": "Walidain ki baat tawajjoh se suno.",
+      "b": "Kisi ka qarz wapas milne par hisab durust karo."
+    },
+    {
+      "id": "P28-distinct-08",
+      "split": "train",
+      "label": "distinct",
+      "a": "Masjid ki jagah ko saaf suthra rakhne mein madad do.",
+      "b": "Karobari wada likhne se pehle sharaait samjho."
+    },
+    {
+      "id": "P28-distinct-09",
+      "split": "train",
+      "label": "distinct",
+      "a": "Sadaqah dete waqt lene wale ki izzat ka lihaz karo.",
+      "b": "Ilm hasil karne ke liye roz ek safha parho."
+    },
+    {
+      "id": "P28-distinct-10",
+      "split": "train",
+      "label": "distinct",
+      "a": "Rozana namaz ke liye reminder lagao.",
+      "b": "Buzurg mehman ke baithne ka munasib intizam karo."
+    },
+    {
+      "id": "P28-distinct-11",
+      "split": "train",
+      "label": "distinct",
+      "a": "Gusse mein sakht alfaaz kehne se ruk jao.",
+      "b": "Apni tijarat mein sahi wazan istemal karo."
+    },
+    {
+      "id": "P28-distinct-12",
+      "split": "train",
+      "label": "distinct",
+      "a": "Allah ki nematon par shukrguzar raho.",
+      "b": "Safar mein apni manzil ka sahi pata maloom karo."
+    },
+    {
+      "id": "P28-distinct-13",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Niyyat ko logon ki tareef se azaad rakho.",
+      "b": "Kisi doosre ke maal ko bina ijazat istemal na karo."
+    },
+    {
+      "id": "P28-distinct-14",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Ghar ki safai mein apna hissa ada karo.",
+      "b": "Qarzdar ki adaigi mein sachai ka lihaz karo."
+    },
+    {
+      "id": "P28-distinct-15",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Neki mein Allah se qabooliyat ki dua karo.",
+      "b": "Kisi ko afwah bhejne se pehle uski tasdeeq karo."
+    },
+    {
+      "id": "P28-distinct-16",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Rishtedaron ki khairiyat maloom karne ki aadat rakho.",
+      "b": "Roze ke iftar ki ghiza waqt par taiyar karo."
+    },
+    {
+      "id": "P28-distinct-17",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Musafir ko sahi raaste ki maloomat do.",
+      "b": "Apni ghalati par Allah se maafi mango."
+    },
+    {
+      "id": "P28-distinct-18",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Dost ki khushi mein usko mubarakbad do.",
+      "b": "Namaz ke liye paak jagah ka khayal rakho."
+    },
+    {
+      "id": "P28-distinct-19",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Kaam ki ajrat pehle saaf taur par tay kar lo.",
+      "b": "Kisi ki bimari mein uski zaroorat ka lihaz karo."
+    },
+    {
+      "id": "P28-distinct-20",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Apne din mein tilawat ka waqt muqarrar karo.",
+      "b": "Do logon ke jhagre mein kisi par jhoota ilzam na lagao."
+    },
+    {
+      "id": "P28-distinct-21",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Padosiyon ki aaram ki ghari mein awaaz dheemi rakho.",
+      "b": "Dua mein ilm aur hidayat ki khair mango."
+    },
+    {
+      "id": "P28-distinct-22",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Khana khate waqt zaya karne se bachne ki fikr karo.",
+      "b": "Naseehat ke liye kisi ki izzat ko mehfooz rakho."
+    },
+    {
+      "id": "P28-distinct-23",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Amanat ka tala aur hifazat ka intizam karo.",
+      "b": "Mushkil waqt mein umeed ke saath tahammul rakho."
+    },
+    {
+      "id": "P28-distinct-24",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Apne rozmarrah ke kharch ki fehrist taiyar karo.",
+      "b": "Maa baap ke saath waqt guzarna mamool banao."
+    },
+    {
+      "id": "P28-distinct-25",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Buzurgon ko chalne mein zaroorat par sahara do.",
+      "b": "Kisi ne wada kiya ho to uski sharaait ko samjho."
+    },
+    {
+      "id": "P28-distinct-26",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Mehnat ke kaam ko mukammal karne ka waqt tay karo.",
+      "b": "Allah ki wahdaniyat par apne ilm ko durust rakho."
+    },
+    {
+      "id": "P28-distinct-27",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Kharidari mein zaroorat aur khwahish ka farq samjho.",
+      "b": "Mulaqat ke waqt salam karna yaad rakho."
+    },
+    {
+      "id": "P28-distinct-28",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Suni hui baat ko jhoota sabit hone par aage na badhao.",
+      "b": "Wuzu mein istemal hone wale pani ki miqdaar ka lihaz karo."
+    },
+    {
+      "id": "P28-distinct-29",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Kisi ke haath ka hunar seekhne ki qadr karo.",
+      "b": "Qarz ki adaigi ka likha hua saboot sambhalo."
+    },
+    {
+      "id": "P28-distinct-30",
+      "split": "holdout",
+      "label": "distinct",
+      "a": "Maafi mangte waqt apni ghalati ko wazeh karo.",
+      "b": "Mehman ke liye baithne ki jagah munasib rakho."
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "scope": "AI_AUTHORED_ORIGINAL_ROMAN_URDU_BENCHMARK",
-  "label_review": "PENDING_INDEPENDENT_REVIEW",
+  "label_review": "CONDITIONAL_CORRECTIONS_APPLIED_FINAL_SIGNOFF_PENDING",
   "pairs": [
     {
       "id": "P28-similar-01",
@@ -146,7 +146,7 @@
     {
       "id": "P28-similar-21",
       "split": "holdout",
-      "label": "similar",
+      "label": "related",
       "a": "Apni ghalat fehmi door karne ke liye khabar ki tasdeeq karo.",
       "b": "Kisi baat ko aage bhejne se pehle uski sachai jaano."
     },
@@ -398,7 +398,7 @@
     {
       "id": "P28-related-07",
       "split": "train",
-      "label": "related",
+      "label": "distinct",
       "a": "Nemat ki qadr ka izhar Allah ke shukr se karo.",
       "b": "Apni kharidari ko zaroorat ke mutabiq mahdood rakho."
     },
@@ -419,7 +419,7 @@
     {
       "id": "P28-related-10",
       "split": "holdout",
-      "label": "related",
+      "label": "distinct",
       "a": "Neki karne mein tareef ki talab se bachne ki fikr karo.",
       "b": "Apni ghalati ke baad tauba aur islaah karo."
     },
@@ -433,7 +433,7 @@
     {
       "id": "P28-related-12",
       "split": "holdout",
-      "label": "related",
+      "label": "distinct",
       "a": "Bhai ki kamyabi par khushi ka izhar karo.",
       "b": "Aapas ke jhagre mein insaf se baat suno."
     },
@@ -489,7 +489,7 @@
     {
       "id": "P28-related-20",
       "split": "holdout",
-      "label": "related",
+      "label": "distinct",
       "a": "Dosti mein mushkil ke waqt saath dene ki koshish karo.",
       "b": "Logon ke darmiyan salam ko aam karne ki fikr karo."
     },
