@@ -1,0 +1,158 @@
+{
+  "scope": "NEW_AI_AUTHORED_FIXED_THRESHOLD_HOLDOUT_NOT_INDEPENDENT_HUMAN_REVIEWED",
+  "model": "@cf/baai/bge-m3",
+  "review_threshold": 0.658876,
+  "hard_threshold": 0.82,
+  "acceptance": {
+    "duplicate_misses": 0,
+    "distinct_hard_rejects": 0,
+    "exact_copy_rejects": 4,
+    "min_distinct_pass": 2
+  },
+  "pairs": [
+    {
+      "id": "similar-1",
+      "label": "similar",
+      "a": "Sach bolne ki aadat. Apni ghalti chhupane ke liye kahani na banayein. Agar kisi baat ka ilm nahi to saaf keh dein. Khabar share karne se pehle uski tasdeeq karein.",
+      "b": "Imaandaar guftagu. Jab yaqeen na ho to andaza ko sach na batayein. Apni bhool maan lein aur bina jaanch ki maloomat na phailayein."
+    },
+    {
+      "id": "similar-2",
+      "label": "similar",
+      "a": "Narmi se samjhana. Kisi ki bhool par uski beizzati na karein. Pehle uski baat sunein aur phir tanhai mein izzat se mashwara dein.",
+      "b": "Kisi ko durust karna ho to sab ke samne zaleel karne ke bajaye alag baat karein. Uska nazariya samjhein aur aahista lehje mein samjhayein."
+    },
+    {
+      "id": "similar-3",
+      "label": "similar",
+      "a": "Padosi ke aaram ka khayal. Raat mein awaz kam rakhein. Mushtarka jagah saaf rakhein aur zaroorat mein aas paas ke logon ka saath dein.",
+      "b": "Hamsaye ko takleef se bachayein. Der raat shor na karein, mil jul kar istemal hone wali jagah ki dekhbhal karein aur mushkil mein madad pesh karein."
+    },
+    {
+      "id": "similar-4",
+      "label": "similar",
+      "a": "Tauba aur islah. Apni buri aadat pehchanein. Allah se maghfirat maangein aur us aadat ko chhorne ke liye aaj ek qadam uthayein.",
+      "b": "Ghalati par ruju. Jo rawayya durust nahi usko tasleem karein, Allah se maafi chahein aur dobara us kaam se bachne ka amali intezam karein."
+    },
+    {
+      "id": "similar-5",
+      "label": "similar",
+      "a": "Rishton mein rabta. Door rehne wale rishtedaron ki khairiyat maloom karein. Ikhtilaf ke bawajood salam aur khairkhwahi jari rakhein.",
+      "b": "Khandani talluq ko joriye. Fasle ya purani narazgi ko bahana na banayein. Rishtedar ka haal pooch kar uske liye achha chahein."
+    },
+    {
+      "id": "similar-6",
+      "label": "similar",
+      "a": "Gusse mein faisla. Jab jazbaat tez hon to paigham bhejne se pehle waqt lein. Sukoon ke baad baat karein aur nuqsan se bachein.",
+      "b": "Narazgi ke lamhe mein foran message send na karein. Thora ruk kar dil sambhalein, phir puraman andaaz mein jawab dein."
+    },
+    {
+      "id": "similar-7",
+      "label": "similar",
+      "a": "Madad mein izzat. Zarooratmand ki tasveer ya naam bina ijazat share na karein. Uski zaroorat samajh kar khamoshi se sahara dein.",
+      "b": "Khairat karte waqt logon ki privacy ka ehtiram rakhein. Numaish ke liye unki pehchan zahir na karein aur adab se unki madad karein."
+    },
+    {
+      "id": "similar-8",
+      "label": "similar",
+      "a": "Zaban se dil na dukhayein. Mazahiya baat bhi kisi ki tauheen na bane. Ghalat jumla nikal jaye to maafi maangein.",
+      "b": "Mazaq mein bhi kisi ko neecha dikhane se bachein. Agar alfaaz se takleef ho jaye to apni bhool maan kar uzr karein."
+    },
+    {
+      "id": "similar-9",
+      "label": "similar",
+      "a": "Len den ka hisab. Udhar ki raqam aur adaigi ki tareekh likh lein. Waqt par adaigi mumkin na ho to qarz dene wale se pehle baat karein.",
+      "b": "Qarz ka record rakhein aur wapsi ka waqt yaad rakhein. Der ka andesha ho to malik ko waqt se pehle ittila dein."
+    },
+    {
+      "id": "similar-10",
+      "label": "similar",
+      "a": "Mehman ke liye sahulat. Ghar aane wale ko munasib jagah dein aur uski zaroorat poochhein. Apni haisiyat se barh kar dikhawa na karein.",
+      "b": "Ghar ke musafir ko aaram se bithayein aur zaroorat maloom karein. Khidmat saadgi se karein, numaish ke liye zyada kharch na karein."
+    },
+    {
+      "id": "similar-11",
+      "label": "similar",
+      "a": "Salah ka waqt. Apne roz ke kaam is tarah munazzam karein ke namaz ke waqt ki gunjaish rahe. Yaad dilane ke liye calendar istemal karein.",
+      "b": "Namaz ko rozana routine mein jagah dein. Masroofiyat ke darmiyan waqt pehle tay karein aur reminder laga lein."
+    },
+    {
+      "id": "similar-12",
+      "label": "similar",
+      "a": "Amanat mein diyanat. Kisi ki di hui cheez apne faide ke liye istemal na karein. Wapas karte waqt uski halat saaf batayein.",
+      "b": "Doosre ka samaan apni milkiyat na samjhein. Bina raza ke use na karein aur lautate waqt agar koi kharabi ho to bata dein."
+    },
+    {
+      "id": "distinct-1",
+      "label": "distinct",
+      "a": "Salah ke liye apne kaam ka waqt munazzam karein. Namaz ke liye saaf jagah aur waqt ki gunjaish rakhein.",
+      "b": "Grahak ko maal ki asal halat batayein. Qeemat aur wapsi ki sharaait wazeh rakhein."
+    },
+    {
+      "id": "distinct-2",
+      "label": "distinct",
+      "a": "Qarz ki raqam likhein aur adaigi ka plan banayein. Mushkil ho to qarz dene wale ko pehle bata dein.",
+      "b": "Bimar ki ayadat mein uske aaram ka khayal karein. Mulaqat chhoti rakhein aur zaroorat poochhein."
+    },
+    {
+      "id": "distinct-3",
+      "label": "distinct",
+      "a": "Allah se maghfirat maang kar ghalat aadat ko chhorne ka irada karein. Roz apne rawayye ka jaiza lein.",
+      "b": "Mushtarka raaste mein rukawat na rakhein. Kachra munasib jagah dalein aur pani zaya na karein."
+    },
+    {
+      "id": "distinct-4",
+      "label": "distinct",
+      "a": "Walidain ki baat tawajjoh se sunein. Unki zaroorat aur aaram ka khayal rakhein.",
+      "b": "Roze ke dauran apna routine munasib rakhein. Sehri aur iftar ka waqt maloom karein."
+    },
+    {
+      "id": "distinct-5",
+      "label": "distinct",
+      "a": "Kharidari mein budget dekhein. Ghair zaroori cheez lene se pehle apne kharch ka jaiza lein.",
+      "b": "Quran padhne ke liye roz waqt rakhein. Samajhne ke liye bharosemand tarjuma se madad lein."
+    },
+    {
+      "id": "distinct-6",
+      "label": "distinct",
+      "a": "Rishtedar ko khairiyat ka paigham bhejein. Narazgi ke bawajood adab se rabta rakhein.",
+      "b": "Naap tol mein durustgi rakhein. Grahak ko tay shuda miqdaar dein."
+    },
+    {
+      "id": "distinct-7",
+      "label": "distinct",
+      "a": "Nek kaam mein dikhawa karne se bachein. Apne irade ka jaiza lein aur shohrat ko maqsad na banayein.",
+      "b": "Safar ke waqt zaroori saman tayyar rakhein. Raaste ki maloomat pehle hasil karein."
+    },
+    {
+      "id": "distinct-8",
+      "label": "distinct",
+      "a": "Kisi ke bare mein afwah sun kar bina tasdeeq aage na bhejein. Apne alfaaz mein ehtiyat rakhein.",
+      "b": "Zarooratmand ke liye khana ya munasib samaan muhayya karein. Madad uski izzat ke saath karein."
+    },
+    {
+      "id": "exact-1",
+      "label": "exact",
+      "a": "Roz apne waqt ka hisab rakhein aur zaroori kaam pehle mukammal karein.",
+      "b": "Roz apne waqt ka hisab rakhein aur zaroori kaam pehle mukammal karein."
+    },
+    {
+      "id": "exact-2",
+      "label": "exact",
+      "a": "Kisi ki baat sunte waqt darmiyan mein na tokein aur adab se jawab dein.",
+      "b": "Kisi ki baat sunte waqt darmiyan mein na tokein aur adab se jawab dein."
+    },
+    {
+      "id": "exact-3",
+      "label": "exact",
+      "a": "Apni zaroorat se zyada samaan jama karne ke bajaye soch samajh kar khareedein.",
+      "b": "Apni zaroorat se zyada samaan jama karne ke bajaye soch samajh kar khareedein."
+    },
+    {
+      "id": "exact-4",
+      "label": "exact",
+      "a": "Mushkil mein kisi bharosemand shakhs se mashwara karein aur apni koshish jari rakhein.",
+      "b": "Mushkil mein kisi bharosemand shakhs se mashwara karein aur apni koshish jari rakhein."
+    }
+  ]
+}
