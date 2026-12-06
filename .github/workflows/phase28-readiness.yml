@@ -1,0 +1,31 @@
+name: Phase 28 - Quota-free live semantic readiness audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/phase28_readiness.py'
+      - 'scripts/phase28_semantic.py'
+      - 'tests/test_phase28_readiness.py'
+      - '.github/workflows/phase28-readiness.yml'
+  schedule:
+    - cron: '25 3 * * *' # 08:55 IST, read-only audit independent of calibration quota
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase28-readiness
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_phase28_readiness.py' -v
+      - name: Audit benchmark uniqueness and replay actual stored production evidence
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase28_readiness.py

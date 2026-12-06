@@ -44,7 +44,7 @@ def load():
         if not isinstance(old,dict):continue
         known={norm(x[k]) for x in old.get("pairs",[]) if isinstance(x,dict) for k in ("a","b") if isinstance(x.get(k),str)}
         require(not hold&known,"OLDER_DATASET_TEXT_LEAKAGE")
-    impl={name:sha((ROOT/name).read_bytes()) for name in ("topics/hybrid_semantic.py","topics/supervised_semantic.py","topics/topic_engine.py","scripts/phase28_semantic.py")}
+    impl={name:sha((ROOT/name).read_bytes()) for name in ("topics/hybrid_semantic.py","topics/supervised_semantic.py","topics/topic_engine.py","scripts/phase28_semantic.py","scripts/phase28_review.py")}
     return data,cfg,digest({"dataset":data,"policy":cfg,"implementation":impl}),digest(data)
 def metrics(rows,pairs,review,hard):
     byid={p["id"]:p for p in pairs}
@@ -122,6 +122,9 @@ def run(query,invoke,date):
     report["frozen_calibration"]=frozen
     if frozen["status"]!="FROZEN":
         report["status"]=frozen["status"];return report
+    # Independent labels must be reviewed before any holdout model scores are produced.
+    if not reviewed:
+        report["status"]="HOLD_INDEPENDENT_LABEL_REVIEW";return report
     hrows,n=batches(query,ho,"holdout",version,remaining-calls,invoke,cfg["max_calls_per_run"]-calls)
     report.update(holdout_evaluated=len(hrows),new_calls=calls+n)
     if len(hrows)!=len(ho):
