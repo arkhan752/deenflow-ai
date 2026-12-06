@@ -42,4 +42,14 @@ class PrivateGeneration(unittest.TestCase):
     def test_private_policy(self):
         c=g.settings()
         self.assertFalse(c["publishable"]);self.assertFalse(c["paid_fallback"]);self.assertFalse(c["source_text_to_ai"])
+    def test_verified_library_filters_used_revoked_and_unknown_pairs(self):
+        from phase23_source_library import eligible_topics
+        seeds=g.settings()["candidate_seeds"]
+        def query(sql,params=None):
+            if "hadith_alias_registry" in sql:
+                return [{"source_record_id":seeds[k]["hadith_provider_id"],"canonical_id":seeds[k]["canonical_id"],"status":status} for k,status in [("akhlaq-01","VERIFIED"),("iman-07","VERIFIED"),("huqooq-05","REVOKED"),("akhlaq-10","VERIFIED")]]
+            if "used_ayahs" in sql:return [{"ayah_id":seeds["iman-07"]["ayah_id"]}]
+            if "used_hadiths" in sql:return [{"source_record_id":"other","canonical_id":seeds["akhlaq-10"]["canonical_id"]}]
+            self.fail("unexpected query")
+        self.assertEqual(eligible_topics(query,seeds),{"akhlaq-01"})
 if __name__=="__main__":unittest.main()
