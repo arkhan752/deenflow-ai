@@ -112,7 +112,9 @@ def run(query,invoke,date):
     remaining=max(0,LIMITS["semantic_calibration"]-admission[0]["n"])
     tr=[p for p in data["pairs"] if p["split"]=="train"];ho=[p for p in data["pairs"] if p["split"]=="holdout"]
     rows,calls=batches(query,tr,"train",version,remaining,invoke,cfg["max_calls_per_run"])
-    report={"dataset_sha256":dataset_sha,"version_sha256":version,"model":cfg["model"],"training_evaluated":len(rows),"training_total":len(tr),"holdout_evaluated":0,"holdout_total":len(ho),"remaining_daily_calls_before_run":remaining,"new_calls":calls,"independent_dataset_review":False,"production_autonomous_calibrated":False,"publication_changes":False,**hist}
+    from phase28_review import read as read_review,label_digest
+    reviewed=read_review(query,data,dataset_sha)
+    report={"labels_sha256":label_digest(data),"dataset_sha256":dataset_sha,"version_sha256":version,"model":cfg["model"],"training_evaluated":len(rows),"training_total":len(tr),"holdout_evaluated":0,"holdout_total":len(ho),"remaining_daily_calls_before_run":remaining,"new_calls":calls,"independent_dataset_review":reviewed,"reviewer_identity_independently_verified":False,"production_autonomous_calibrated":False,"publication_changes":False,**hist}
     if len(rows)!=len(tr):
         report["status"]="INCOMPLETE_TRAINING";return report
     frozen=train(rows,tr,cfg)
@@ -128,8 +130,8 @@ def run(query,invoke,date):
     a=cfg["acceptance"]
     technical=m["duplicate_misses"]==a["duplicate_misses"] and m["distinct_hard_rejects"]==a["distinct_hard_rejects"] and m["distinct_pass_rate"]>=a["min_distinct_pass_rate"] and m["exact_rejects"]==m["counts"]["exact"]
     # Independent label review must bind to this exact dataset; no fabricated attestation.
-    report.update(status="TECHNICAL_PASS_REVIEW_PENDING" if technical else "TECHNICAL_HOLD",holdout_metrics={k:v for k,v in m.items() if k!="rows"})
-    append_once(query,key,REPORT,report["status"],{"dataset_sha256":dataset_sha,"version_sha256":version,"frozen":frozen,"holdout":m,"independent_dataset_review":False,"production_autonomous_calibrated":False})
+    report.update(status=("SHADOW_CERTIFIED_OWNER_ATTESTED" if reviewed else "TECHNICAL_PASS_REVIEW_PENDING") if technical else "TECHNICAL_HOLD",holdout_metrics={k:v for k,v in m.items() if k!="rows"})
+    append_once(query,key,REPORT,report["status"],{"dataset_sha256":dataset_sha,"version_sha256":version,"frozen":frozen,"holdout":m,"independent_dataset_review":reviewed,"reviewer_identity_independently_verified":False,"production_autonomous_calibrated":False})
     return report
 def main():
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token)

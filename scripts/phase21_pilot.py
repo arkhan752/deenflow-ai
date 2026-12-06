@@ -123,6 +123,15 @@ def verify(query,date):
     need([r["post_id"] for r in hist]==sorted(a["history_ids"]),"HISTORY_CHANGED")
     for r in hist:
         need(r["embedding_model"]==sem["embedding_model"] and cosine(vector,validate_vectors({"data":[json.loads(r["embedding_json"])]},1)[0])<.658876,"SEMANTIC_RECHECK")
+    screens=query("SELECT detail FROM execution_logs WHERE stage='PHASE18_DAILY_SEMANTIC' AND outcome='SCREEN_PASS' AND json_extract(detail,'$.date')=? LIMIT 2",[date])
+    need(len(screens)<=1,"SCREEN_EVIDENCE_AMBIGUOUS")
+    if screens:
+        screen=json.loads(screens[0]["detail"])
+        if "semantic_snapshot" in screen:
+            from phase28_memory import recheck
+            from phase6_registry_plan import history
+            need(screen["embedding"]==vector,"RESERVATION_EMBEDDING_CHANGED")
+            recheck(query,d,screen,[r for r in history(query) if r["state"]=="PUBLISHED"],vector)
     return {"kind":"VERIFIED_SOURCE","status":"READY","scope":"DAILY_SUPERVISED_PILOT","post_id":p["post_id"],"publish_date":date,"manifest_sha256":p["manifest_sha256"],"quran_source_id":IDS[0],"translation_source_id":IDS[1],"hadith":{"source_id":IDS[2]},"gates":dict.fromkeys(GATES,"PASS")},status
 def main():
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token);query=lambda sql,params=None:remote(db,token,sql,params)

@@ -83,6 +83,8 @@ def run(query,date,budget):
         elif query("SELECT ayah_id FROM used_ayahs WHERE ayah_id=?",[m["ayah_id"]]) or query("SELECT canonical_id FROM used_hadiths WHERE canonical_id=? OR source_record_id=?",[m["canonical_candidate"],m["hadith_provider_id"]]):decision="REJECT_REFERENCE_REUSED"
         else:decision="REJECT" if any(s["decision"]=="REJECT" for s in scores) else "HOLD" if any(s["decision"]=="HOLD" for s in scores) else "PASS"
         report={"date":date,"draft_sha256":digest,"semantic_text_sha256":ph,"model":MODELS["embedding"],"embedding":vector,"embedding_origin":origin,"history_ids":history_ids,"comparisons":scores,"benchmark_sha256":cfg["benchmark_sha256"],"decision":decision,"scope":"SUPERVISED_ORIGINAL_PROSE_SCREEN_ONLY","production_autonomous_calibrated":False,"publishable":False}
+        from phase28_memory import notes_snapshot
+        report["semantic_snapshot"]=notes_snapshot(draft,notes)
         outcome="SCREEN_"+decision
     except Exception as e:
         report={"date":date,"draft_sha256":digest,"reason":type(e).__name__,"publishable":False};outcome="HOLD"

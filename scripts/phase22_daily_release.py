@@ -81,6 +81,8 @@ def context(query,date,a):
     for r in hist:
         stored=one(query,"SELECT embedding_model,embedding_json FROM post_topic_metadata WHERE post_id=?",[r["post_id"]])
         need(stored["embedding_model"]==sem["model"] and cosine(v,validate_vectors({"data":[json.loads(stored["embedding_json"])]},1)[0])<.658876,"SEMANTIC_HOLD")
+    from phase28_memory import recheck
+    recheck(query,d,sem,hist,v)
     roles={r["role"]:r["n"] for r in query("SELECT json_extract(detail,'$.role') AS role,COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? GROUP BY role",[date])}
     need(roles.get("image")==1 and roles.get("critic")==1 and 0<=roles.get("writer",0)<=1 and 0<=roles.get("embedding",0)<=2,"BUDGET_LEDGER")
     post="SUPERVISED-"+date+"-"+d["topic_id"].upper()
