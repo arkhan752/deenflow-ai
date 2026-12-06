@@ -362,6 +362,216 @@
         "cta": "Aaj in amali qadmon mein se ek ko apnayein.",
         "hashtags": []
       }
+    },
+    "ibadat-04": {
+      "ayah_id": "73:4",
+      "hadith_provider_id": "5913",
+      "canonical_id": "bukhari:5027",
+      "collection_reference": "Sahih Al-Bukhari 5027",
+      "collection_arabic": "البخاري",
+      "collection_number": "5027",
+      "brief": "Quran padhne aur seekhne ke liye waqt muqarrar karein. Samajh aur durust tilawat par tawajjoh dein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/73/4",
+        "https://hadeethenc.com/ar/browse/hadith/5913"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Quran seekhna",
+        "introduction": "Quran padhne aur seekhne ke liye waqt muqarrar karein. Samajh aur durust tilawat par tawajjoh dein.",
+        "understanding": "Quran padhne aur seekhne ke liye waqt muqarrar karein. Samajh aur durust tilawat par tawajjoh dein.",
+        "actions": [
+          "Roz thoda waqt Quran seekhne ke liye rakhein.",
+          "Durust tilawat ke liye bharosemand ustad se rehnumai lein.",
+          "Jo durust seekha hai us par amal ki koshish karein."
+        ],
+        "caption": "Quran padhne aur seekhne ke liye waqt muqarrar karein. Samajh aur durust tilawat par tawajjoh dein.",
+        "alt_text": [
+          "Quran seekhna",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj ek amali qadam uthayein.",
+        "hashtags": []
+      }
+    },
+    "iman-03": {
+      "ayah_id": "3:159",
+      "hadith_provider_id": "5493",
+      "canonical_id": "muslim:2664",
+      "collection_reference": "Sahih Muslim 2664",
+      "collection_arabic": "مسلم",
+      "collection_number": "2664",
+      "brief": "Apni jaiz koshish karein aur nateeje ke liye Allah par bharosa rakhein. Mushkil mein mayoosi se bachein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/3/159",
+        "https://hadeethenc.com/ar/browse/hadith/5493"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Tawakkul aur koshish",
+        "introduction": "Apni jaiz koshish karein aur nateeje ke liye Allah par bharosa rakhein. Mushkil mein mayoosi se bachein.",
+        "understanding": "Apni jaiz koshish karein aur nateeje ke liye Allah par bharosa rakhein. Mushkil mein mayoosi se bachein.",
+        "actions": [
+          "Apne kaam ka munasib plan banayein.",
+          "Allah se madad maangein aur koshish jari rakhein.",
+          "Nateeje par beja afsos karne ke bajaye apne agle qadam par gaur karein."
+        ],
+        "caption": "Apni jaiz koshish karein aur nateeje ke liye Allah par bharosa rakhein. Mushkil mein mayoosi se bachein.",
+        "alt_text": [
+          "Tawakkul aur koshish",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj ek amali qadam uthayein.",
+        "hashtags": []
+      }
+    },
+    "ibadat-08": {
+      "ayah_id": "5:6",
+      "hadith_provider_id": "65004",
+      "canonical_id": "muslim:223",
+      "collection_reference": "Sahih Muslim 223",
+      "collection_arabic": "مسلم",
+      "collection_number": "223",
+      "brief": "Ibadat ke liye taharat ka khayal rakhein. Safai aur paaki ke mamlaat durust tareeqe se seekhein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/5/6",
+        "https://hadeethenc.com/ar/browse/hadith/65004"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Taharat ka khayal",
+        "introduction": "Ibadat ke liye taharat ka khayal rakhein. Safai aur paaki ke mamlaat durust tareeqe se seekhein.",
+        "understanding": "Ibadat ke liye taharat ka khayal rakhein. Safai aur paaki ke mamlaat durust tareeqe se seekhein.",
+        "actions": [
+          "Taharat ke ahkam bharosemand ilm se seekhein.",
+          "Ibadat se pehle paaki ka khayal rakhein.",
+          "Pani ko zaroorat ke mutabiq istemal karein."
+        ],
+        "caption": "Ibadat ke liye taharat ka khayal rakhein. Safai aur paaki ke mamlaat durust tareeqe se seekhein.",
+        "alt_text": [
+          "Taharat ka khayal",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj ek amali qadam uthayein.",
+        "hashtags": []
+      }
+    },
+    "huqooq-06": {
+      "ayah_id": "31:17",
+      "hadith_provider_id": "5440",
+      "canonical_id": "bukhari:5997",
+      "collection_reference": "Sahih Al-Bukhari 5997",
+      "collection_arabic": "البخاري",
+      "collection_number": "5997",
+      "brief": "Bachon ki tarbiyat mein rahmat aur achhe rawaiye ka khayal rakhein. Neki ki rehnumai izzat se karein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/31/17",
+        "https://hadeethenc.com/ar/browse/hadith/5440"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Bachon ke saath rahmat",
+        "introduction": "Bachon ki tarbiyat mein rahmat aur achhe rawaiye ka khayal rakhein. Neki ki rehnumai izzat se karein.",
+        "understanding": "Bachon ki tarbiyat mein rahmat aur achhe rawaiye ka khayal rakhein. Neki ki rehnumai izzat se karein.",
+        "actions": [
+          "Bachon ki baat tawajjoh se sunein.",
+          "Achhi aadat khud apna kar misaal banein.",
+          "Samjhate waqt izzat aur rahmat ka khayal rakhein."
+        ],
+        "caption": "Bachon ki tarbiyat mein rahmat aur achhe rawaiye ka khayal rakhein. Neki ki rehnumai izzat se karein.",
+        "alt_text": [
+          "Bachon ke saath rahmat",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj ek amali qadam uthayein.",
+        "hashtags": []
+      }
+    },
+    "huqooq-08": {
+      "ayah_id": "51:24",
+      "hadith_provider_id": "3042",
+      "canonical_id": "bukhari:6019",
+      "collection_reference": "Sahih Al-Bukhari 6019",
+      "collection_arabic": "البخاري",
+      "collection_number": "6019",
+      "brief": "Mehman ke isteqbal mein izzat aur khairkhwahi ka khayal rakhein. Apni gunjaish ke mutabiq sahulat dein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/51/24",
+        "https://hadeethenc.com/ar/browse/hadith/3042"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Mehman ka ehtiram",
+        "introduction": "Mehman ke isteqbal mein izzat aur khairkhwahi ka khayal rakhein. Apni gunjaish ke mutabiq sahulat dein.",
+        "understanding": "Mehman ke isteqbal mein izzat aur khairkhwahi ka khayal rakhein. Apni gunjaish ke mutabiq sahulat dein.",
+        "actions": [
+          "Mehman ka adab se isteqbal karein.",
+          "Uski zaroorat poochhein.",
+          "Apni gunjaish mein mehman ka khayal rakhein."
+        ],
+        "caption": "Mehman ke isteqbal mein izzat aur khairkhwahi ka khayal rakhein. Apni gunjaish ke mutabiq sahulat dein.",
+        "alt_text": [
+          "Mehman ka ehtiram",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj ek amali qadam uthayein.",
+        "hashtags": []
+      }
+    },
+    "iman-09": {
+      "ayah_id": "98:5",
+      "hadith_provider_id": "4560",
+      "canonical_id": "bukhari:1",
+      "collection_reference": "Sahih Al-Bukhari 1",
+      "collection_arabic": "البخاري",
+      "collection_number": "1",
+      "brief": "Nek kaam se pehle apne maqsad par gaur karein. Dikhawa aur logon ki tareef ko maqsad na banayein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/98/5",
+        "https://hadeethenc.com/ar/browse/hadith/4560"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Niyyat ki ahmiyat",
+        "introduction": "Nek kaam se pehle apne maqsad par gaur karein. Dikhawa aur logon ki tareef ko maqsad na banayein.",
+        "understanding": "Nek kaam se pehle apne maqsad par gaur karein. Dikhawa aur logon ki tareef ko maqsad na banayein.",
+        "actions": [
+          "Kaam se pehle apne irade ka jaiza lein.",
+          "Neki mein dikhawa karne se bachein.",
+          "Apni niyyat behtar banane ki koshish karein."
+        ],
+        "caption": "Nek kaam se pehle apne maqsad par gaur karein. Dikhawa aur logon ki tareef ko maqsad na banayein.",
+        "alt_text": [
+          "Niyyat ki ahmiyat",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj ek amali qadam uthayein.",
+        "hashtags": []
+      }
     }
   },
   "pre_inference_recovery": {
