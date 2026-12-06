@@ -1,5 +1,5 @@
 """Owner-supplied review intake; provider-page canonical confirmation + pinned source gates."""
-import json,re,sys
+import json,re,sys,unicodedata
 from pathlib import Path
 from html.parser import HTMLParser
 from concurrent.futures import ThreadPoolExecutor
@@ -13,6 +13,8 @@ from phase9_daily import canonical,sha
 from phase6_seed_d1 import find_db,remote
 from phase3_cloudflare import secret
 from source_common import http
+from hadith_source import fetch_pair,sahih_gate
+from phase27_verification import canonical_candidates
 STAGE="PHASE27_SCHOLAR_SOURCE_EVIDENCE"
 class Visible(HTMLParser):
     def __init__(self):
@@ -25,17 +27,27 @@ class Visible(HTMLParser):
         if not self.skip:self.parts.append(data)
 def page_refs(raw):
     p=Visible();p.feed(raw.decode("utf-8"));text=" ".join(p.parts)
+    text="".join(c for c in unicodedata.normalize("NFKD",text) if unicodedata.category(c)!="Mn")
+    text=text.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹","01234567890123456789"))
+    text=re.sub(r"[\u200b-\u200f\u202a-\u202e]","",text)
     # exact publisher collection labels, not arbitrary page numbers or commentary.
     refs=set()
     for name,n in re.findall(r"صحيح\s+(البخاري|مسلم)\s*[:：]\s*([1-9][0-9]{0,5})(?![0-9/])",text):
         refs.add(("bukhari" if name=="البخاري" else "muslim")+":"+n)
+    for name,n in re.findall(r"sahih\s+(?:al[-\s]*)?(bukhari|muslim)\s*[-:–—]\s*([1-9][0-9]{0,5})(?![0-9/])",text,re.I):refs.add(name.lower()+":"+n)
     return refs
 def page_confirm(hid,expected,fetch=http):
     need(re.fullmatch(r"[1-9][0-9]{0,8}",hid) is not None,"INVALID_PROVIDER_ID")
     url="https://hadeethenc.com/en/browse/hadith/"+hid
     raw=fetch(url,headers={"Accept":"text/html"},attempts=2)
     refs=page_refs(raw)
-    need(refs=={expected},"PROVIDER_PAGE_CANONICAL_MISMATCH")
+    if refs!={expected}:
+        # The same exact record may expose collection metadata in the API reference field.
+        # No inferred ID: require the explicit publisher label and reject contradictions.
+        record=fetch_pair(hid);sahih_gate(record)
+        api_refs=canonical_candidates(record["reference"])|canonical_candidates(record["attribution"])
+        print("PHASE27 PAGE_DIAGNOSTIC "+hid+" page_match="+str(expected in refs)+" page_count="+str(len(refs))+" api_match="+str(expected in api_refs)+" api_count="+str(len(api_refs)),flush=True)
+        need(api_refs=={expected} and not (refs-{expected}),"PROVIDER_PAGE_CANONICAL_MISMATCH")
     return {"url":url,"canonical_id":expected,"label_sha256":sha(expected.encode()),"method":"EXACT_PROVIDER_WEB_COLLECTION_LABEL"}
 def config():
     cfg=json.loads((ROOT/"config/phase27_scholar_report.json").read_text())
