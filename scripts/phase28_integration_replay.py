@@ -37,6 +37,16 @@ def run(query):
         if "semantic_snapshot" not in temporary:temporary["semantic_snapshot"]=notes_snapshot(draft,notes)
         old=[byid[x] for x in screen["history_ids"]]
         vector=validate_vectors({"data":[screen["embedding"]]},1)[0]
+        # Legacy screens predate concept annotations. Derive them only inside this
+        # temporary shadow object from genuine saved scores and exact historical text.
+        # Never modify historical receipts or count this as a new live screen.
+        if "semantic_snapshot" not in screen:
+            current=historical_prose(query,h)
+            for comparison in temporary["comparisons"]:
+                decision,overlap=decide(comparison["score"],.658876,.82,current,historical_prose(query,byid[comparison["post_id"]]))
+                need(decision==comparison["decision"]=="PASS","LEGACY_REPLAY_DECISION")
+                comparison.setdefault("concept_overlap",overlap)
+                comparison.setdefault("hybrid_policy","CONSERVATIVE_CONCEPT_V1")
         need(recheck(query,draft,temporary,old,vector)=="PASS","SHADOW_INTEGRATION")
         verified+=1
         for k in ("draft_sha256","semantic_text_sha256"):
