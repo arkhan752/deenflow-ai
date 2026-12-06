@@ -1,0 +1,35 @@
+name: Phase 28 - Independent semantic shadow calibration
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'data/topics/phase28_benchmark.json'
+      - 'config/phase28_semantic_policy.json'
+      - 'scripts/phase28_semantic.py'
+      - 'tests/test_phase28_semantic.py'
+      - '.github/workflows/phase28-semantic.yml'
+  schedule:
+    - cron: '10 4 * * *' # 09:40 IST; share existing free calibration budget
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase28-shadow-calibration
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_phase28_semantic.py' -v
+      - name: Audit actual history and run bounded shadow calibration
+        env:
+          FREE_PLAN_CONFIRMED: 'true'
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase28_semantic.py
