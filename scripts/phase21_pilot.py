@@ -60,7 +60,7 @@ def history_status(query):
     today=date_local(dt.datetime.now(dt.timezone.utc))
     last=published[0]["publish_date"] if published else None
     recent=last in (today,(dt.date.fromisoformat(today)-dt.timedelta(days=1)).isoformat())
-    return {"reviewed_streak":streak,"target":2,"published":len(published),"latest_published_date":last,"previous_review_ok":bool(published and review_ok(query,published[0])),"unresolved":uncertain,"pilot_pass":streak>=2 and uncertain==0 and recent,"reviewed_posts":reviewed[:2],"autonomous_enabled":False}
+    return {"reviewed_streak":streak,"target":2,"published":len(published),"latest_published_date":last,"previous_review_ok":bool(published and review_ok(query,published[0])),"unresolved":uncertain,"pilot_pass":streak>=2 and uncertain==0 and recent,"reviewed_posts":reviewed[:2],"autonomous_enabled":False,"scoped_automatic_release_enabled":bool(P["autonomous_after_reviewed_pilot"] and launch_qualified(query)),"unrestricted_autonomous_enabled":False}
 def launch_qualified(query):
     rows=query("SELECT post_id,publish_date,state,instagram_media_id,manifest_sha256,published_at FROM posts WHERE publish_date IN (?,?) ORDER BY publish_date",[P["pilot_start_date"],DATE])
     return (len(rows)==2 and [r["post_id"] for r in rows]==[P["first_post_id"], POST]
@@ -131,7 +131,7 @@ def main():
         policy()
         print("PILOT_STATUS "+canonical(status),flush=True)
         if status["pilot_pass"]:
-            detail=canonical({"scope":"TWO_DAY_SUPERVISED_PILOT","outcome":"PILOT_PASSED","evidence":status["reviewed_posts"],"global_autonomous_enabled":False,"per_post_review_still_required":True})
+            detail=canonical({"scope":"TWO_DAY_SUPERVISED_PILOT","outcome":"PILOT_PASSED","evidence":status["reviewed_posts"],"global_autonomous_enabled":False,"scoped_automatic_release_enabled":True,"per_post_exact_evidence_required":True,"per_post_human_review_required":False})
             key="PILOT-QUALIFIED-"+sha(detail.encode())[:24]
             query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,'PILOT_QUALIFICATION','PASS',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PILOT_QUALIFICATION')",[key,detail,key])
             print("PILOT QUALIFIED; supervised production pilot passed",flush=True)
