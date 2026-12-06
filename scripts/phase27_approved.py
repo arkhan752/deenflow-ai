@@ -15,6 +15,19 @@ def verified_candidate(query,key):
     need(len(rows)==1,"CANDIDATE_MISSING")
     base=json.loads(rows[0]["detail"])
     need(base.get("publishable") is False,"CANDIDATE_SCOPE")
+    scholarly=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage='PHASE27_SCHOLAR_SOURCE_EVIDENCE'",[key])
+    if scholarly:
+        need(len(scholarly)==1 and scholarly[0]["outcome"]=="VERIFIED","SCHOLAR_EVIDENCE")
+        packet=json.loads(scholarly[0]["detail"])
+        from pathlib import Path
+        cfg=json.loads((Path(__file__).resolve().parents[1]/"config/phase27_scholar_report.json").read_text())
+        c=base["candidate"]
+        leads=[x for x in cfg["records"] if all(x[k]==c[k] for k in ("topic_id","ayah_id","hadith_provider_id"))]
+        need(len(leads)==1 and leads[0]["tier"] in (1,2),"SCHOLAR_VERDICT_HOLD")
+        lead=leads[0];ev=packet["source_evidence"];page=packet["page"]
+        need(packet["candidate_sha256"]==digest(base) and packet["report_record_sha256"]==digest(lead) and packet["reviewer_identity_independently_verified"] is False and page=={"url":lead["provider_url"],"canonical_id":lead["canonical_lead"],"label_sha256":sha(lead["canonical_lead"].encode()),"method":"EXACT_PROVIDER_WEB_COLLECTION_LABEL"},"SCHOLAR_PACKET_BINDING")
+        need(ev["source_metadata"]["ayah_id"]==c["ayah_id"] and ev["source_metadata"]["hadith_provider_id"]==c["hadith_provider_id"] and ev["source_metadata"]["grade"]=="SAHIH_SOURCE_METADATA" and ev.get("canonical_id") in (None,lead["canonical_lead"]),"SCHOLAR_SOURCE_BINDING")
+        return c,{**ev,"canonical_id":lead["canonical_lead"],"canonical_evidence_status":"EXTERNAL_COLLECTION_REVIEW_REQUIRED","collection_url":page["url"],"source_evidence":ev,"scholar_guardrails":lead["scholar_guardrails"],"report_record_sha256":digest(lead),"report_reviewed_brief":lead["reviewed_brief"]}
     newer=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage='PHASE27_RECHECK_V2'",[key])
     need(len(newer)<=1,"AMBIGUOUS_RECHECK")
     if newer:
@@ -52,6 +65,8 @@ def validated_review(review,candidate,ev,key):
     expected={q,h}
     if ev.get("canonical_evidence_status")=="EXTERNAL_COLLECTION_REVIEW_REQUIRED":expected.add(ev["collection_url"])
     need(isinstance(links,list) and set(links)==expected and len(links)==len(expected),"REVIEW_LINKS")
+    if ev.get("report_record_sha256"):
+        need(review["reviewed_brief"]==ev["report_reviewed_brief"] and review["reviewer_id"]=="owner-supplied-report-20261206","REPORT_BRIEF_BINDING")
     return review
 def make_seed(candidate,ev,review,key):
     validated_review(review,candidate,ev,key)
@@ -61,6 +76,7 @@ def make_seed(candidate,ev,review,key):
     seed={"ayah_id":candidate["ayah_id"],"hadith_provider_id":candidate["hadith_provider_id"],"canonical_id":ev["canonical_id"],"collection_reference":("Sahih al-Bukhari" if name=="bukhari" else "Sahih Muslim")+" "+n,"collection_arabic":"البخاري" if name=="bukhari" else "مسلم","collection_number":n,"brief":review["reviewed_brief"],"evidence_links":review["evidence_links"],"relationship_kind":review["relationship_kind"],"status":"REVIEWED_DYNAMIC","approval_id":key,"review_record_sha256":digest(review),"verified_source_metadata":{**meta,"canonical_candidate":ev["canonical_id"]}}
     if ev.get("canonical_evidence_status")=="EXTERNAL_COLLECTION_REVIEW_REQUIRED":
         seed.update(reference_method="REVIEWED_EXTERNAL_COLLECTION",attribution_sha256=ev["attribution_sha256"],collection_url=ev["collection_url"])
+    if ev.get("report_record_sha256"):seed.update(scholar_guardrails=ev["scholar_guardrails"],report_record_sha256=ev["report_record_sha256"])
     return seed
 def approved_pairs(query):
     rows=query("SELECT run_id,detail FROM execution_logs WHERE stage=? AND outcome='APPROVED' ORDER BY log_id LIMIT 1000",[STAGE])

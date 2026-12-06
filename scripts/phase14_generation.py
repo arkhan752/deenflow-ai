@@ -59,6 +59,11 @@ def writer_payload(topic,seed):
     style=style.replace("Return exactly one JSON object with keys:", "The nested writer object has keys:")
     instruction="You are drafting original Roman Urdu educational copy for private review only. The following writer rules apply to the nested writer object. Do not output quotations, scripture, translations, legal rulings or grading. Use only the original topic/brief; no claims about exact evidence. Return one JSON object with exactly ayah_id (string), hadith_provider_id (string) and writer (nested DRAFT object). If fixed IDs supplied, copy them exactly. Otherwise suggest ONE Quran surah:ayah and ONE HadeethEnc numeric record ID as unverified leads only. Never imply a source was verified. If uncertain output {\\\"status\\\":\\\"REJECT\\\"}.\n"+style
     data={"topic_id":topic["topic_id"],"title":topic["title"],"research_objective":topic["research_objective"],"fixed_candidate":{k:seed[k] for k in ("ayah_id","hadith_provider_id","brief")} if seed else None}
+    if seed and seed.get("scholar_guardrails"):
+        data["fixed_candidate"]["scholar_guardrails"]=seed["scholar_guardrails"]
+        data["title"]="Reviewed theme from brief"
+        data["research_objective"]=seed["brief"]
+        instruction+=" Follow all scholar guardrails and the reviewed brief; if original topic framing conflicts, follow the reviewed brief. Do not infer new rulings."
     return {"messages":[{"role":"system","content":instruction},{"role":"user","content":canonical(data)}],"max_tokens":1200,"stream":False,"reasoning_effort":"low"}
 def critique(budget,topic,seed,w):
     # A prose-only check, deliberately not a religious/source verification verdict.

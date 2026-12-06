@@ -1,0 +1,354 @@
+{
+  "scope": "OWNER_SUPPLIED_SCHOLAR_REPORT_2026_12_06",
+  "reviewer_identity_independently_verified": false,
+  "receipt_date": "2026-12-06",
+  "source_config_sha": "abcde6ea5dd55e2d011d43ddd7dc774fd462a699",
+  "records": [
+    {
+      "topic_id": "akhlaq-08",
+      "ayah_id": "49:12",
+      "hadith_provider_id": "5326",
+      "canonical_lead": "muslim:2589",
+      "brief": "Gheebat se bachne aur logon ki izzat ka khayal rakhne par taleemi guftagu.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/5326",
+      "quran_url": "https://quran.com/49/12",
+      "lead_id": "P27-01-5326",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Gheebat aur jhoote ilzam ka farq; jaiz shikayat par blanket pabandi na lagayein."
+      ],
+      "reviewed_brief": "Gheebat se bachne aur logon ki izzat ka khayal rakhne par taleemi guftagu."
+    },
+    {
+      "topic_id": "akhlaq-06",
+      "ayah_id": "31:18",
+      "hadith_provider_id": "5497",
+      "canonical_lead": "muslim:2865",
+      "brief": "Takabbur ki jagah aajizi aur doosron ke saath insaf ka rawaiya.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/5497",
+      "quran_url": "https://quran.com/31/18",
+      "lead_id": "P27-02-5497",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Aajizi ko kamzori ya khud ki tauheen na banayein; doosron par zulm se bachein."
+      ],
+      "reviewed_brief": "Takabbur ki jagah aajizi aur doosron ke saath insaf ka rawaiya."
+    },
+    {
+      "topic_id": "muamlaat-05",
+      "ayah_id": "2:280",
+      "hadith_provider_id": "3753",
+      "canonical_lead": "muslim:1562",
+      "brief": "Qarz ki adaigi mein tangdasti ka lihaz aur munasib mohlat.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/3753",
+      "quran_url": "https://quran.com/2/280",
+      "lead_id": "P27-03-3753",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Tangdast ko mohlat aur qarz maaf karne mein farq; qadir qarzdar ki jaan boojh kar takheer ko justify na karein."
+      ],
+      "reviewed_brief": "Qarz ki adaigi mein tangdasti ka lihaz aur munasib mohlat."
+    },
+    {
+      "topic_id": "muamlaat-02",
+      "ayah_id": "4:29",
+      "hadith_provider_id": "3716",
+      "canonical_lead": "bukhari:2076",
+      "brief": "Karobar mein razamandi aur khareed o farokht ke mamlaat mein narmi.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/3716",
+      "quran_url": "https://quran.com/4/29",
+      "lead_id": "P27-04-3716",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Razamandi aur karobari narmi alag hain; najaiz len den razamandi se jaiz nahin hota."
+      ],
+      "reviewed_brief": "Karobar mein razamandi aur khareed o farokht ke mamlaat mein narmi."
+    },
+    {
+      "topic_id": "akhlaq-07",
+      "ayah_id": "113:5",
+      "hadith_provider_id": "4706",
+      "canonical_lead": "muslim:2564",
+      "brief": "Hasad aur dushmani se bachne aur bhai chara barhane ki taleem.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/4706",
+      "quran_url": "https://quran.com/113/5",
+      "lead_id": "P27-05-4706",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Hasad se panah aur apne hasad se bachna alag pehlu hain; superstition ya khauf na phailayein."
+      ],
+      "reviewed_brief": "Hasad aur dushmani se bachne aur bhai chara barhane ki taleem."
+    },
+    {
+      "topic_id": "ibadat-03",
+      "ayah_id": "33:41",
+      "hadith_provider_id": "8402",
+      "canonical_lead": "muslim:373",
+      "brief": "Allah ki yaad ke liye rozmarrah ki aadaton par tawajjoh.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/8402",
+      "quran_url": "https://quran.com/33/41",
+      "lead_id": "P27-06-8402",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Rozmarrah zikr par focus; har haal ko washroom mein zabani zikr ka hukm na banayein."
+      ],
+      "reviewed_brief": "Allah ki yaad ke liye rozmarrah ki aadaton par tawajjoh."
+    },
+    {
+      "topic_id": "iman-08",
+      "ayah_id": "7:156",
+      "hadith_provider_id": "10095",
+      "canonical_lead": "bukhari:5999",
+      "brief": "Allah ki rahmat ka zikr; kisi khaas shakhs ke anjaam ka dawa nahin.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/10095",
+      "quran_url": "https://quran.com/7/156",
+      "lead_id": "P27-07-10095",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Rahmat aur taqwa ka tawazun; kisi shakhs ki nijat ka yaqini dawa nahin."
+      ],
+      "reviewed_brief": "Allah ki rahmat ka zikr; kisi khaas shakhs ke anjaam ka dawa nahin."
+    },
+    {
+      "topic_id": "ibadat-02",
+      "ayah_id": "40:60",
+      "hadith_provider_id": "3596",
+      "canonical_lead": "muslim:2721",
+      "brief": "Dua mein hidayat aur taqwa mangne ki ahmiyat.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/3596",
+      "quran_url": "https://quran.com/40/60",
+      "lead_id": "P27-08-3596",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Hidayat, taqwa, paakdamani aur dil ki be niyazi; dua ki qabooliyat ka waqt ya nateeja guarantee nahin."
+      ],
+      "reviewed_brief": "Dua mein hidayat aur taqwa mangne ki ahmiyat."
+    },
+    {
+      "topic_id": "iman-03",
+      "ayah_id": "64:13",
+      "hadith_provider_id": "3056",
+      "canonical_lead": "muslim:2717",
+      "brief": "Allah par bharosa aur apni kamzori ka iqrar.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/3056",
+      "quran_url": "https://quran.com/64/13",
+      "lead_id": "P27-09-3056",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Tawakkul mein munasib koshish aur asbab ko na chhorain."
+      ],
+      "reviewed_brief": "Allah par bharosa aur apni kamzori ka iqrar."
+    },
+    {
+      "topic_id": "ibadat-05",
+      "ayah_id": "14:7",
+      "hadith_provider_id": "4568",
+      "canonical_lead": "bukhari:2989",
+      "brief": "Naimaton ka shukr aur rozmarrah ke nek kaam.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/4568",
+      "quran_url": "https://quran.com/14/7",
+      "lead_id": "P27-10-4568",
+      "tier": 2,
+      "verdict": "CONDITIONAL_FRAMING",
+      "scholar_guardrails": [
+        "Jismani sehat ka amli shukr rozmarrah ke nafli nek kaamon se; sadaqah ko farz zakah na kahein."
+      ],
+      "reviewed_brief": "Jismani sehat aur joron ki naimat ka amli shukr nafli nek kaamon se ada karein; ye farz zakah ka badal nahin."
+    },
+    {
+      "topic_id": "iman-09",
+      "ayah_id": "33:5",
+      "hadith_provider_id": "58144",
+      "canonical_lead": "bukhari:5269",
+      "brief": "Ghalati, irade aur amal mein farq; ayat ke khaas siyaq ka lihaz.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/58144",
+      "quran_url": "https://quran.com/33/5",
+      "lead_id": "P27-11-58144",
+      "tier": 3,
+      "verdict": "HOLD_REMAP",
+      "scholar_guardrails": [],
+      "reviewed_brief": null
+    },
+    {
+      "topic_id": "iman-01",
+      "ayah_id": "112:1",
+      "hadith_provider_id": "65007",
+      "canonical_lead": "bukhari:2856",
+      "brief": "Tauheed aur ibadat mein Allah ke saath kisi ko shareek na karna.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/65007",
+      "quran_url": "https://quran.com/112/1",
+      "lead_id": "P27-12-65007",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Tauheed ke saath faraid aur nek amal ko chhorne ka jawaz na nikalein."
+      ],
+      "reviewed_brief": "Tauheed aur ibadat mein Allah ke saath kisi ko shareek na karna."
+    },
+    {
+      "topic_id": "akhlaq-05",
+      "ayah_id": "49:10",
+      "hadith_provider_id": "4717",
+      "canonical_lead": "bukhari:13",
+      "brief": "Bhai chara aur doosron ke liye khairkhwahi.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/4717",
+      "quran_url": "https://quran.com/49/10",
+      "lead_id": "P27-13-4717",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Iman ki takmeel ka zikr, kisi Muslim ko Islam se kharij na kahein."
+      ],
+      "reviewed_brief": "Bhai chara aur doosron ke liye khairkhwahi."
+    },
+    {
+      "topic_id": "muamlaat-08",
+      "ayah_id": "4:135",
+      "hadith_provider_id": "4810",
+      "canonical_lead": "muslim:2577",
+      "brief": "Zulm se bachna aur insaf ke usool apnana.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/4810",
+      "quran_url": "https://quran.com/4/135",
+      "lead_id": "P27-14-4810",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Hadith Qudsi ki pehchan rakhein; zulm se bachne par focus, matn ka koi hissa khud se na badlein."
+      ],
+      "reviewed_brief": "Zulm se bachna aur insaf ke usool apnana."
+    },
+    {
+      "topic_id": "iman-06",
+      "ayah_id": "39:2",
+      "hadith_provider_id": "5545",
+      "canonical_lead": "muslim:2965",
+      "brief": "Neki mein dikhawa se bachne par guftagu; khaas maani ki review zaroori.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/5545",
+      "quran_url": "https://quran.com/39/2",
+      "lead_id": "P27-15-5545",
+      "tier": 2,
+      "verdict": "CONDITIONAL_FRAMING",
+      "scholar_guardrails": [
+        "Ghina ko dil ki be niyazi aur khafi ko dikhawa se parhez samjhayen; tanhai ya samaji zimmedari chhorne ki talqeen nahin."
+      ],
+      "reviewed_brief": "Ikhlas, taqwa, dil ki be niyazi aur riya se bachna; samaji aur deeni zimmedariyan na chhorein."
+    },
+    {
+      "topic_id": "ibadat-03",
+      "ayah_id": "13:28",
+      "hadith_provider_id": "6211",
+      "canonical_lead": "muslim:2695",
+      "brief": "Zikr aur Allah ki yaad ki ahmiyat.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/6211",
+      "quran_url": "https://quran.com/13/28",
+      "lead_id": "P27-16-6211",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Zikr roohani sahara hai, clinical treatment ka badal nahin."
+      ],
+      "reviewed_brief": "Zikr aur Allah ki yaad ki ahmiyat."
+    },
+    {
+      "topic_id": "akhlaq-08",
+      "ayah_id": "49:11",
+      "hadith_provider_id": "5332",
+      "canonical_lead": "bukhari:6064",
+      "brief": "Doosron ke baare mein badgumani aur beizzati se bachna; siyaq alag ho sakta hai.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/5332",
+      "quran_url": "https://quran.com/49/11",
+      "lead_id": "P27-17-5332",
+      "tier": 3,
+      "verdict": "HOLD_REMAP",
+      "scholar_guardrails": [],
+      "reviewed_brief": null
+    },
+    {
+      "topic_id": "huqooq-10",
+      "ayah_id": "5:2",
+      "hadith_provider_id": "4969",
+      "canonical_lead": "muslim:2586",
+      "brief": "Bimari aur mushkil mein doosron ki madad aur hamdardi.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/4969",
+      "quran_url": "https://quran.com/5/2",
+      "lead_id": "P27-18-4969",
+      "tier": 2,
+      "verdict": "CONDITIONAL_FRAMING",
+      "scholar_guardrails": [
+        "Jism aur bukhar misaal hain; aam bahami hamdardi aur neki mein taawun, specifically iyadat ka hukm nahin."
+      ],
+      "reviewed_brief": "Neki mein taawun aur mushkil waqt mein bahami hamdardi; jism ki misaal aam yakjehti ki hai, sirf bimari ki nahin."
+    },
+    {
+      "topic_id": "iman-01",
+      "ayah_id": "2:163",
+      "hadith_provider_id": "65905",
+      "canonical_lead": "bukhari:3293",
+      "brief": "Allah ki wahdaniyat aur zikr.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/65905",
+      "quran_url": "https://quran.com/2/163",
+      "lead_id": "P27-19-65905",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Tauheed aur zikr; source ke ajr ko badhakar ya nayi guarantee bana kar na pesh karein."
+      ],
+      "reviewed_brief": "Allah ki wahdaniyat aur zikr."
+    },
+    {
+      "topic_id": "ibadat-05",
+      "ayah_id": "31:12",
+      "hadith_provider_id": "6112",
+      "canonical_lead": "muslim:2696",
+      "brief": "Allah ki hamd aur shukr ki aadat.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/6112",
+      "quran_url": "https://quran.com/31/12",
+      "lead_id": "P27-20-6112",
+      "tier": 2,
+      "verdict": "CONDITIONAL_FRAMING",
+      "scholar_guardrails": [
+        "Hamd aur dua ko shukr se jorein; dua ke poore maqsad ko barkarar rakhein."
+      ],
+      "reviewed_brief": "Hamd aur dua ke zariye shukr; Allah ki hamd aur apni zarooraton ke liye dua."
+    },
+    {
+      "topic_id": "huqooq-10",
+      "ayah_id": "26:80",
+      "hadith_provider_id": "5542",
+      "canonical_lead": "muslim:2191",
+      "brief": "Bimar ki khairiyat aur shifa ke liye dua; ilaj ka badal nahin.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/5542",
+      "quran_url": "https://quran.com/26/80",
+      "lead_id": "P27-21-5542",
+      "tier": 1,
+      "verdict": "APPROVED_IN_SUPPLIED_REPORT",
+      "scholar_guardrails": [
+        "Dua aur medical treatment saath; shifa ka waada ya dawa chhorne ka mashwara nahin."
+      ],
+      "reviewed_brief": "Bimar ki khairiyat aur shifa ke liye dua; ilaj ka badal nahin."
+    },
+    {
+      "topic_id": "huqooq-08",
+      "ayah_id": "24:61",
+      "hadith_provider_id": "2944",
+      "canonical_lead": "muslim:2066",
+      "brief": "Dawat qabool karne aur samaji huqooq ki taleem; ayat ke siyaq ki review.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/2944",
+      "quran_url": "https://quran.com/24/61",
+      "lead_id": "P27-22-2944",
+      "tier": 3,
+      "verdict": "HOLD_REMAP",
+      "scholar_guardrails": [],
+      "reviewed_brief": null
+    }
+  ]
+}
