@@ -82,6 +82,286 @@
         "cta": "Gusse ke waqt aap ko rukne mein kis baat se madad milti hai?",
         "hashtags": []
       }
+    },
+    "akhlaq-01": {
+      "ayah_id": "9:119",
+      "hadith_provider_id": "5504",
+      "canonical_id": "muslim:2607",
+      "collection_reference": "Sahih Muslim 2607",
+      "collection_arabic": "مسلم",
+      "collection_number": "2607",
+      "brief": "Rozmarrah ki baat cheet aur len den mein sachai ka khayal rakhein. Jhoot se bachein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/9/119",
+        "https://hadeethenc.com/ar/browse/hadith/5504"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Sachai",
+        "introduction": "Rozmarrah ki baat cheet aur len den mein sachai ka khayal rakhein. Jhoot se bachein.",
+        "understanding": "Rozmarrah ki baat cheet aur len den mein sachai ka khayal rakhein. Jhoot se bachein.",
+        "actions": [
+          "Baat karne se pehle haqeeqat jaan lein.",
+          "Apni ghalti sachai se tasleem karein.",
+          "Jhooti khabar aage na bhejein."
+        ],
+        "caption": "Rozmarrah ki baat cheet aur len den mein sachai ka khayal rakhein. Jhoot se bachein.",
+        "alt_text": [
+          "Sachai",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj in amali qadmon mein se ek ko apnayein.",
+        "hashtags": []
+      }
+    },
+    "iman-07": {
+      "ayah_id": "39:53",
+      "hadith_provider_id": "4318",
+      "canonical_id": "muslim:2759",
+      "collection_reference": "Sahih Muslim 2759",
+      "collection_arabic": "مسلم",
+      "collection_number": "2759",
+      "brief": "Allah ki rahmat se mayoos na hon. Ghalti par nadamat aur islah ki koshish karein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/39/53",
+        "https://hadeethenc.com/ar/browse/hadith/4318"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Tauba",
+        "introduction": "Allah ki rahmat se mayoos na hon. Ghalti par nadamat aur islah ki koshish karein.",
+        "understanding": "Allah ki rahmat se mayoos na hon. Ghalti par nadamat aur islah ki koshish karein.",
+        "actions": [
+          "Apni ghalti par gaur karein.",
+          "Allah se maghfirat maangein.",
+          "Ghalat aadat ko badalne ka qadam uthayein."
+        ],
+        "caption": "Allah ki rahmat se mayoos na hon. Ghalti par nadamat aur islah ki koshish karein.",
+        "alt_text": [
+          "Tauba",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj in amali qadmon mein se ek ko apnayein.",
+        "hashtags": []
+      }
+    },
+    "huqooq-05": {
+      "ayah_id": "4:1",
+      "hadith_provider_id": "5372",
+      "canonical_id": "bukhari:5986",
+      "collection_reference": "Sahih Al-Bukhari 5986",
+      "collection_arabic": "البخاري",
+      "collection_number": "5986",
+      "brief": "Rishtedaron ke saath achha sulook karein aur talluq ki hifazat karein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/4/1",
+        "https://hadeethenc.com/ar/browse/hadith/5372"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Rishtedari",
+        "introduction": "Rishtedaron ke saath achha sulook karein aur talluq ki hifazat karein.",
+        "understanding": "Rishtedaron ke saath achha sulook karein aur talluq ki hifazat karein.",
+        "actions": [
+          "Kisi rishtedar ka haal poochhein.",
+          "Zarooratmand rishtedar ki madad karein.",
+          "Ikhtilaf mein bhi adab rakhein."
+        ],
+        "caption": "Rishtedaron ke saath achha sulook karein aur talluq ki hifazat karein.",
+        "alt_text": [
+          "Rishtedari",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj in amali qadmon mein se ek ko apnayein.",
+        "hashtags": []
+      }
+    },
+    "akhlaq-10": {
+      "ayah_id": "50:18",
+      "hadith_provider_id": "5437",
+      "canonical_id": "muslim:47",
+      "collection_reference": "Sahih Muslim 47",
+      "collection_arabic": "مسلم",
+      "collection_number": "47",
+      "brief": "Apni guftagu ki zimmedari samjhein. Behtar alfaaz chunain aur takleef dene wali baat se bachein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/50/18",
+        "https://hadeethenc.com/ar/browse/hadith/5437"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Zaban ki hifazat",
+        "introduction": "Apni guftagu ki zimmedari samjhein. Behtar alfaaz chunain aur takleef dene wali baat se bachein.",
+        "understanding": "Apni guftagu ki zimmedari samjhein. Behtar alfaaz chunain aur takleef dene wali baat se bachein.",
+        "actions": [
+          "Jawab dene se pehle soch lein.",
+          "Tanz aur tauheen se bachein.",
+          "Bezaroorat behas mein khamoshi ikhtiyar karein."
+        ],
+        "caption": "Apni guftagu ki zimmedari samjhein. Behtar alfaaz chunain aur takleef dene wali baat se bachein.",
+        "alt_text": [
+          "Zaban ki hifazat",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj in amali qadmon mein se ek ko apnayein.",
+        "hashtags": []
+      }
+    },
+    "akhlaq-03": {
+      "ayah_id": "3:134",
+      "hadith_provider_id": "5351",
+      "canonical_id": "bukhari:6114",
+      "collection_reference": "Sahih Al-Bukhari 6114",
+      "collection_arabic": "البخاري",
+      "collection_number": "6114",
+      "brief": "Ghusse mein apne rawaiye par qaboo rakhein aur maafi ki ahmiyat samjhein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/3/134",
+        "https://hadeethenc.com/ar/browse/hadith/5351"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Ghusse par qaboo",
+        "introduction": "Ghusse mein apne rawaiye par qaboo rakhein aur maafi ki ahmiyat samjhein.",
+        "understanding": "Ghusse mein apne rawaiye par qaboo rakhein aur maafi ki ahmiyat samjhein.",
+        "actions": [
+          "Gusse mein kuch der chup rahein.",
+          "Jawab baad mein dein.",
+          "Ikhtilaf ko puraman tareeqe se hal karein."
+        ],
+        "caption": "Ghusse mein apne rawaiye par qaboo rakhein aur maafi ki ahmiyat samjhein.",
+        "alt_text": [
+          "Ghusse par qaboo",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj in amali qadmon mein se ek ko apnayein.",
+        "hashtags": []
+      }
+    },
+    "huqooq-03": {
+      "ayah_id": "2:261",
+      "hadith_provider_id": "5512",
+      "canonical_id": "muslim:2588",
+      "collection_reference": "Sahih Muslim 2588",
+      "collection_arabic": "مسلم",
+      "collection_number": "2588",
+      "brief": "Apni gunjaish ke mutabiq zarooratmandon ki madad karein. Sadaqah mein ikhlas aur izzat ka khayal rakhein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/2/261",
+        "https://hadeethenc.com/ar/browse/hadith/5512"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Sadaqah",
+        "introduction": "Apni gunjaish ke mutabiq zarooratmandon ki madad karein. Sadaqah mein ikhlas aur izzat ka khayal rakhein.",
+        "understanding": "Apni gunjaish ke mutabiq zarooratmandon ki madad karein. Sadaqah mein ikhlas aur izzat ka khayal rakhein.",
+        "actions": [
+          "Kisi zarooratmand ki zaroorat samjhein.",
+          "Apni gunjaish ke mutabiq madad karein.",
+          "Madad ka dikhawa na karein."
+        ],
+        "caption": "Apni gunjaish ke mutabiq zarooratmandon ki madad karein. Sadaqah mein ikhlas aur izzat ka khayal rakhein.",
+        "alt_text": [
+          "Sadaqah",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj in amali qadmon mein se ek ko apnayein.",
+        "hashtags": []
+      }
+    },
+    "akhlaq-09": {
+      "ayah_id": "3:159",
+      "hadith_provider_id": "5796",
+      "canonical_id": "muslim:2594",
+      "collection_reference": "Sahih Muslim 2594",
+      "collection_arabic": "مسلم",
+      "collection_number": "2594",
+      "brief": "Baat cheet aur rawaiye mein narmi apnayein. Sakht alfaaz ke bajaye adab se baat karein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/3/159",
+        "https://hadeethenc.com/ar/browse/hadith/5796"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Narmi",
+        "introduction": "Baat cheet aur rawaiye mein narmi apnayein. Sakht alfaaz ke bajaye adab se baat karein.",
+        "understanding": "Baat cheet aur rawaiye mein narmi apnayein. Sakht alfaaz ke bajaye adab se baat karein.",
+        "actions": [
+          "Dheemi awaz mein baat karein.",
+          "Doosre ki baat tawajjoh se sunein.",
+          "Tanqeed mein izzat ka khayal rakhein."
+        ],
+        "caption": "Baat cheet aur rawaiye mein narmi apnayein. Sakht alfaaz ke bajaye adab se baat karein.",
+        "alt_text": [
+          "Narmi",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj in amali qadmon mein se ek ko apnayein.",
+        "hashtags": []
+      }
+    },
+    "huqooq-02": {
+      "ayah_id": "4:36",
+      "hadith_provider_id": "4965",
+      "canonical_id": "bukhari:6014",
+      "collection_reference": "Sahih Al-Bukhari 6014",
+      "collection_arabic": "البخاري",
+      "collection_number": "6014",
+      "brief": "Padosiyon ke saath bhala sulook karein aur unhein takleef dene se bachein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/4/36",
+        "https://hadeethenc.com/ar/browse/hadith/4965"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Padosiyon ka khayal",
+        "introduction": "Padosiyon ke saath bhala sulook karein aur unhein takleef dene se bachein.",
+        "understanding": "Padosiyon ke saath bhala sulook karein aur unhein takleef dene se bachein.",
+        "actions": [
+          "Padosi ka haal poochhein.",
+          "Shor se doosron ko takleef na dein.",
+          "Zaroorat mein apni gunjaish se madad karein."
+        ],
+        "caption": "Padosiyon ke saath bhala sulook karein aur unhein takleef dene se bachein.",
+        "alt_text": [
+          "Padosiyon ka khayal",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj in amali qadmon mein se ek ko apnayein.",
+        "hashtags": []
+      }
     }
   },
   "pre_inference_recovery": {
