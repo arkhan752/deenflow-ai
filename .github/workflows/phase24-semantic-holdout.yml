@@ -1,19 +1,10 @@
 name: Phase 24 - Frozen semantic holdout
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/phase24-semantic-holdout.yml'
-      - 'scripts/phase24_semantic_holdout.py'
-      - 'data/topics/phase24_semantic_holdout.json'
-      - 'tests/test_phase24_semantic_holdout.py'
-  schedule:
-    - cron: '45 10 * * *' # 16:15 IST; continue bounded holdout if needed
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: phase24-semantic-holdout
+  group: phase24-holdout
   cancel-in-progress: false
 jobs:
   holdout:
