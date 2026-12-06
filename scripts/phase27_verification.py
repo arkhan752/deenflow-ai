@@ -11,9 +11,9 @@ def canonical_candidates(attribution):
     text=text.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹","01234567890123456789"))
     found=set()
     for name,arabic in (("bukhari","البخاري"),("muslim","مسلم")):
-        pattern=r"(?<!\w)"+arabic+r"\s*(?:رقم(?:\s+الحديث)?\s*[:：]?\s*|[:：]\s*|\(\s*)([1-9][0-9]{0,5})(?![\d/])"
+        pattern=r"(?<!\w)(?:و)?"+arabic+r"\s*(?:رقم(?:\s+الحديث)?\s*[:：]?\s*|[:：]\s*|\(\s*)([1-9][0-9]{0,5})(?![\d/])"
         for n in re.findall(pattern,text):found.add(name+":"+n)
-        for n in re.findall(r"(?<!\w)"+arabic+r"\s+([1-9][0-9]{0,5})(?![\d/])",text):found.add(name+":"+n)
+        for n in re.findall(r"(?<!\w)(?:و)?"+arabic+r"\s+([1-9][0-9]{0,5})(?![\d/])",text):found.add(name+":"+n)
     return found
 def verify(candidate,query,qfetch=quran,hfetch=hadith):
     if not rights_ok(query):raise SmokeError("RIGHTS_HOLD")
