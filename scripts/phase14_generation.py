@@ -146,8 +146,8 @@ def main():
     query=lambda sql,params=None:remote(db,token,sql,params)
     now=dt.datetime.now(dt.timezone.utc)
     refs=worker_check(config())
-    from phase27_approved import select_seed_map
-    selected=select_seed_map(query,settings()["candidate_seeds"])
+    from phase27_live_test import preferred_map
+    selected=preferred_map(query,settings()["candidate_seeds"],target_date(now))
     eligible=set(selected)
     print("PHASE14 VERIFIED_UNUSED_TOPIC_COUNT "+str(len(eligible)),flush=True)
     row=plan(query,refs,os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"],os.environ["GITHUB_SHA"],now,eligible_topic_ids=eligible)

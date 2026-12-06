@@ -5,6 +5,8 @@ on:
     paths:
       - 'scripts/phase27_certification.py'
       - '.github/workflows/phase27-certification.yml'
+  schedule:
+    - cron: '45 3 * * *' # 09:15 IST; after guarded publication retries
   workflow_dispatch:
 permissions:
   contents: read

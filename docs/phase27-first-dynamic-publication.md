@@ -1,0 +1,5 @@
+# First dynamic publication test
+
+December 6 is already published and December 7 has an existing exact READY reservation. Preserve both. The next available normal slot is December 8 at 08:00 IST, subject to all release gates. Phase 14 prioritizes a dynamically approved candidate while no dynamic publication is recorded, respecting date and topic/concept cooldowns. If the dynamic pool has no eligible topic, ordinary approved stock remains available. This is not a forced upload, a new schedule, or a bypass of semantic, visual, budget, source, or publication gates.
+
+Read-only preflight uses actual pinned source records and D1 approvals, and tests prompt/caption schema with a synthetic writer. It does not generate actual content or publish. A real PUBLISHED receipt linked to a dynamic draft is required to count the live test as passed. Certification remains conditional on current inventory (30 unused pairs); consuming a pair decreases that count and replenishment may be needed.
