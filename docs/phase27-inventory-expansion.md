@@ -1,0 +1,3 @@
+# Phase 27 inventory expansion
+
+22 researched public leads in config/phase27_inventory_leads.json cover original commentary topics and provider-listed collection references. Every lead is a research suggestion, not an approved religious association. The one-shot bounded verification batch checks the pinned editions, Sahih grade, rights and unused IDs. It records only original topic brief, source identifiers, hashes and verification metadata. Pending/failed candidates never count towards the production stock target. A qualified reviewer must confirm context and relationship; canonical discrepancies remain on HOLD. No review attestation is generated. The verified production pool is deliberately unchanged unless genuine approval is admitted.

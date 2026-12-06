@@ -1,0 +1,203 @@
+{
+  "scope": "RESEARCHED_PUBLIC_LEADS_ONLY",
+  "records": [
+    {
+      "topic_id": "akhlaq-08",
+      "ayah_id": "49:12",
+      "hadith_provider_id": "5326",
+      "canonical_lead": "muslim:2589",
+      "brief": "Gheebat se bachne aur logon ki izzat ka khayal rakhne par taleemi guftagu.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/5326",
+      "quran_url": "https://quran.com/49/12"
+    },
+    {
+      "topic_id": "akhlaq-06",
+      "ayah_id": "31:18",
+      "hadith_provider_id": "5497",
+      "canonical_lead": "muslim:2865",
+      "brief": "Takabbur ki jagah aajizi aur doosron ke saath insaf ka rawaiya.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/5497",
+      "quran_url": "https://quran.com/31/18"
+    },
+    {
+      "topic_id": "muamlaat-05",
+      "ayah_id": "2:280",
+      "hadith_provider_id": "3753",
+      "canonical_lead": "muslim:1562",
+      "brief": "Qarz ki adaigi mein tangdasti ka lihaz aur munasib mohlat.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/3753",
+      "quran_url": "https://quran.com/2/280"
+    },
+    {
+      "topic_id": "muamlaat-02",
+      "ayah_id": "4:29",
+      "hadith_provider_id": "3716",
+      "canonical_lead": "bukhari:2076",
+      "brief": "Karobar mein razamandi aur khareed o farokht ke mamlaat mein narmi.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/3716",
+      "quran_url": "https://quran.com/4/29"
+    },
+    {
+      "topic_id": "akhlaq-07",
+      "ayah_id": "113:5",
+      "hadith_provider_id": "4706",
+      "canonical_lead": "muslim:2564",
+      "brief": "Hasad aur dushmani se bachne aur bhai chara barhane ki taleem.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/4706",
+      "quran_url": "https://quran.com/113/5"
+    },
+    {
+      "topic_id": "ibadat-03",
+      "ayah_id": "33:41",
+      "hadith_provider_id": "8402",
+      "canonical_lead": "muslim:373",
+      "brief": "Allah ki yaad ke liye rozmarrah ki aadaton par tawajjoh.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/8402",
+      "quran_url": "https://quran.com/33/41"
+    },
+    {
+      "topic_id": "iman-08",
+      "ayah_id": "7:156",
+      "hadith_provider_id": "10095",
+      "canonical_lead": "bukhari:5999",
+      "brief": "Allah ki rahmat ka zikr; kisi khaas shakhs ke anjaam ka dawa nahin.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/10095",
+      "quran_url": "https://quran.com/7/156"
+    },
+    {
+      "topic_id": "ibadat-02",
+      "ayah_id": "40:60",
+      "hadith_provider_id": "3596",
+      "canonical_lead": "muslim:2721",
+      "brief": "Dua mein hidayat aur taqwa mangne ki ahmiyat.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/3596",
+      "quran_url": "https://quran.com/40/60"
+    },
+    {
+      "topic_id": "iman-03",
+      "ayah_id": "64:13",
+      "hadith_provider_id": "3056",
+      "canonical_lead": "muslim:2717",
+      "brief": "Allah par bharosa aur apni kamzori ka iqrar.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/3056",
+      "quran_url": "https://quran.com/64/13"
+    },
+    {
+      "topic_id": "ibadat-05",
+      "ayah_id": "14:7",
+      "hadith_provider_id": "4568",
+      "canonical_lead": "bukhari:2989",
+      "brief": "Naimaton ka shukr aur rozmarrah ke nek kaam.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/4568",
+      "quran_url": "https://quran.com/14/7"
+    },
+    {
+      "topic_id": "iman-09",
+      "ayah_id": "33:5",
+      "hadith_provider_id": "58144",
+      "canonical_lead": "bukhari:5269",
+      "brief": "Ghalati, irade aur amal mein farq; ayat ke khaas siyaq ka lihaz.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/58144",
+      "quran_url": "https://quran.com/33/5"
+    },
+    {
+      "topic_id": "iman-01",
+      "ayah_id": "112:1",
+      "hadith_provider_id": "65007",
+      "canonical_lead": "bukhari:2856",
+      "brief": "Tauheed aur ibadat mein Allah ke saath kisi ko shareek na karna.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/65007",
+      "quran_url": "https://quran.com/112/1"
+    },
+    {
+      "topic_id": "akhlaq-05",
+      "ayah_id": "49:10",
+      "hadith_provider_id": "4717",
+      "canonical_lead": "bukhari:13",
+      "brief": "Bhai chara aur doosron ke liye khairkhwahi.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/4717",
+      "quran_url": "https://quran.com/49/10"
+    },
+    {
+      "topic_id": "muamlaat-08",
+      "ayah_id": "4:135",
+      "hadith_provider_id": "4810",
+      "canonical_lead": "muslim:2577",
+      "brief": "Zulm se bachna aur insaf ke usool apnana.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/4810",
+      "quran_url": "https://quran.com/4/135"
+    },
+    {
+      "topic_id": "iman-06",
+      "ayah_id": "39:2",
+      "hadith_provider_id": "5545",
+      "canonical_lead": "muslim:2965",
+      "brief": "Neki mein dikhawa se bachne par guftagu; khaas maani ki review zaroori.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/5545",
+      "quran_url": "https://quran.com/39/2"
+    },
+    {
+      "topic_id": "ibadat-03",
+      "ayah_id": "13:28",
+      "hadith_provider_id": "6211",
+      "canonical_lead": "muslim:2695",
+      "brief": "Zikr aur Allah ki yaad ki ahmiyat.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/6211",
+      "quran_url": "https://quran.com/13/28"
+    },
+    {
+      "topic_id": "akhlaq-08",
+      "ayah_id": "49:11",
+      "hadith_provider_id": "5332",
+      "canonical_lead": "bukhari:6064",
+      "brief": "Doosron ke baare mein badgumani aur beizzati se bachna; siyaq alag ho sakta hai.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/5332",
+      "quran_url": "https://quran.com/49/11"
+    },
+    {
+      "topic_id": "huqooq-10",
+      "ayah_id": "5:2",
+      "hadith_provider_id": "4969",
+      "canonical_lead": "muslim:2586",
+      "brief": "Bimari aur mushkil mein doosron ki madad aur hamdardi.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/4969",
+      "quran_url": "https://quran.com/5/2"
+    },
+    {
+      "topic_id": "iman-01",
+      "ayah_id": "2:163",
+      "hadith_provider_id": "65905",
+      "canonical_lead": "bukhari:3293",
+      "brief": "Allah ki wahdaniyat aur zikr.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/65905",
+      "quran_url": "https://quran.com/2/163"
+    },
+    {
+      "topic_id": "ibadat-05",
+      "ayah_id": "31:12",
+      "hadith_provider_id": "6112",
+      "canonical_lead": "muslim:2696",
+      "brief": "Allah ki hamd aur shukr ki aadat.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/6112",
+      "quran_url": "https://quran.com/31/12"
+    },
+    {
+      "topic_id": "huqooq-10",
+      "ayah_id": "26:80",
+      "hadith_provider_id": "5542",
+      "canonical_lead": "muslim:2191",
+      "brief": "Bimar ki khairiyat aur shifa ke liye dua; ilaj ka badal nahin.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/5542",
+      "quran_url": "https://quran.com/26/80"
+    },
+    {
+      "topic_id": "huqooq-08",
+      "ayah_id": "24:61",
+      "hadith_provider_id": "2944",
+      "canonical_lead": "muslim:2066",
+      "brief": "Dawat qabool karne aur samaji huqooq ki taleem; ayat ke siyaq ki review.",
+      "provider_url": "https://hadeethenc.com/en/browse/hadith/2944",
+      "quran_url": "https://quran.com/24/61"
+    }
+  ]
+}
