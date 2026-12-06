@@ -43,7 +43,10 @@ def metadata(q,h,a,hid,seed=None):
         for f in fields:
             if not isinstance(rec.get(f),str) or sha(rec[f].encode())!=rec.get(f+"_sha256"):raise SmokeError("SOURCE_HASH")
         if not rec.get("source_notice") or not rec.get("version"):raise SmokeError("SOURCE_METADATA")
-    if seed:
+    if seed and seed.get("status")=="REVIEWED_DYNAMIC":
+        from phase27_verification import canonical_candidates
+        if canonical_candidates(h["attribution"])!={seed["canonical_id"]}:raise SmokeError("SOURCE_CANONICAL_REFERENCE_MISMATCH")
+    elif seed:
         combined=h["reference"]+" "+h["attribution"]
         if seed["collection_arabic"] not in combined or not re.search(r"(?<!\d)"+re.escape(seed["collection_number"])+r"(?!\d)",combined):
             raise SmokeError("SOURCE_CANONICAL_REFERENCE_MISMATCH")
@@ -70,12 +73,12 @@ def fallback_allowed(query,date,seed):
     if not seed or "fallback_writer" not in seed:return False
     admissions=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=?",[date])
     return admissions==[{"n":0}]
-def generate(query,topic,date,*,budget,qfetch=quran,hfetch=hadith):
+def generate(query,topic,date,*,budget,qfetch=quran,hfetch=hadith,selected_seed=None):
     key="PHASE14-"+date
     if query("SELECT post_id FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN') LIMIT 1",[date]):
         print("PHASE14 SKIP_EXISTING_OR_UNCERTAIN");return
     locked=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) RETURNING run_id",[key,STAGE,canonical({"date":date,"topic_id":topic["topic_id"],"publishable":False}),key,STAGE])
-    seed=settings()["candidate_seeds"].get(topic["topic_id"])
+    seed=selected_seed if selected_seed is not None else settings()["candidate_seeds"].get(topic["topic_id"])
     seeded=False
     if locked!=[{"run_id":key}]:
         # Recovery only for a recorded pre-inference HOLD with zero AI admissions.
@@ -111,6 +114,7 @@ def generate(query,topic,date,*,budget,qfetch=quran,hfetch=hadith):
         state="SOURCE_RETRIEVAL"
         s,v=map(int,a.split(":"));q=qfetch(s,v);h=hfetch(hid)
         meta=metadata(q,h,a,hid,seed)
+        if seed and seed.get("status")=="REVIEWED_DYNAMIC" and meta!=seed["verified_source_metadata"]:raise SmokeError("DYNAMIC_SOURCE_CHANGED")
         state="ALIAS"
         aliases=query("SELECT canonical_id,collection_reference FROM hadith_alias_registry WHERE source_id=? AND source_record_id=? AND status='VERIFIED'",["hadeethenc-urdu-v1.36.0",hid])
         alias=aliases[0] if len(aliases)==1 else None
@@ -123,6 +127,7 @@ def generate(query,topic,date,*,budget,qfetch=quran,hfetch=hadith):
         verdict="PENDING_PHASE15"
         # No source texts, notices, unreviewed images or approval material are written publicly.
         data={"date":date,"topic_id":topic["topic_id"],"source_metadata":meta,"alias_status":"VERIFIED" if alias else "PENDING","writer":w,"caption_preview":caption,"prose_critic":verdict,"relationship_status":"PENDING","production_gates":"HOLD"}
+        if seed and seed.get("status")=="REVIEWED_DYNAMIC":data["source_pair_origin"]=seed["approval_id"]
         report(query,key,"DRAFT_REVIEW_REQUIRED" if verdict in ("PASS","NOT_RUN_BUDGET_HOLD","PENDING_PHASE15") else "PROSE_REJECTED",data)
     except Exception as error:
         safe=str(error) if isinstance(error,SmokeError) and str(error) in ("AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","PROPOSAL_SCHEMA","PROPOSAL_ID","SOURCE_CANONICAL_REFERENCE_MISMATCH","SOURCE_ID_OR_GRADE","SOURCE_HASH","SOURCE_METADATA","REFERENCE_REUSED","CANONICAL_REUSED") else type(error).__name__
@@ -133,15 +138,16 @@ def main():
     query=lambda sql,params=None:remote(db,token,sql,params)
     now=dt.datetime.now(dt.timezone.utc)
     refs=worker_check(config())
-    from phase23_source_library import eligible_topics
-    eligible=eligible_topics(query,settings()["candidate_seeds"])
+    from phase27_approved import select_seed_map
+    selected=select_seed_map(query,settings()["candidate_seeds"])
+    eligible=set(selected)
     print("PHASE14 VERIFIED_UNUSED_TOPIC_COUNT "+str(len(eligible)),flush=True)
     row=plan(query,refs,os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"],os.environ["GITHUB_SHA"],now,eligible_topic_ids=eligible)
     if row["state"]!="HOLD" or not row["topic_id"]:
         print("PHASE14 SKIP_NO_ELIGIBLE_TOPIC");return
     topic=json.loads(row["gate_report_json"])["selection"]["selected_topic"]
     if topic["topic_id"]!=row["topic_id"]:raise SmokeError("TOPIC_MISMATCH")
-    generate(query,topic,row["target_date"],budget=build(query,row["target_date"]))
+    generate(query,topic,row["target_date"],budget=build(query,row["target_date"]),selected_seed=selected[topic["topic_id"]])
 if __name__=="__main__":
     try:main()
     except Exception:sys.exit("PHASE14 HOLD: preparation unavailable; no publication or blind retry")

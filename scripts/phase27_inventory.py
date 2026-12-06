@@ -9,5 +9,6 @@ def inventory(query,cfg):
     for row in records:
         blocked_ayahs.add(row["detail"]["candidate"]["ayah_id"])
         blocked_hadiths.add(row["detail"]["candidate"]["hadith_provider_id"])
-    available=len(eligible_topics(query,seeds))
+    from phase27_approved import available_pairs
+    available=len(available_pairs(query,seeds))
     return {"verified_unused":available,"pending_review":len(records),"needs_replenishment":available<cfg["minimum_verified_inventory"] and len(records)<cfg["max_pending_candidates"],"blocked_ayahs":blocked_ayahs,"blocked_hadiths":blocked_hadiths}

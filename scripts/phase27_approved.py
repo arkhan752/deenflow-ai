@@ -1,0 +1,93 @@
+"""Approved D1 source pool. Discovery/recheck records alone are never eligible.
+An explicitly supplied qualified-review record and exact source evidence are required.
+No automatic assertion of reviewer identity or authority.
+"""
+import datetime as dt,json,re
+from phase9_daily import canonical,sha,SmokeError
+STAGE="PHASE27_PAIR_APPROVAL"
+SOURCE="hadeethenc-urdu-v1.36.0"
+def need(condition,reason):
+    if not condition:raise SmokeError(reason)
+def digest(x):return sha(canonical(x).encode())
+def verified_candidate(query,key):
+    need(isinstance(key,str) and re.fullmatch(r"SOURCE27-[0-9a-f]{32}",key),"CANDIDATE_ID")
+    rows=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage='PHASE27_SOURCE_CANDIDATE'",[key])
+    need(len(rows)==1,"CANDIDATE_MISSING")
+    base=json.loads(rows[0]["detail"])
+    need(base.get("publishable") is False,"CANDIDATE_SCOPE")
+    newer=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage='PHASE27_RECHECK_V2'",[key])
+    need(len(newer)<=1,"AMBIGUOUS_RECHECK")
+    if newer:
+        row=newer[0];data=json.loads(row["detail"])
+        need(data.get("candidate_sha256")==digest(base) and data.get("candidate")==base["candidate"] and data.get("publishable") is False,"RECHECK_BINDING")
+    else:row=rows[0];data=base
+    ev=data.get("evidence",{})
+    need(row["outcome"]=="HOLD_QUALIFIED_RELIGIOUS_REVIEW" and ev.get("canonical_evidence_status")=="EXPLICIT_SINGLE_REFERENCE" and re.fullmatch(r"(?:bukhari|muslim):[1-9][0-9]{0,5}",ev.get("canonical_id") or "") is not None,"CANONICAL_OR_SOURCE_HOLD")
+    return data["candidate"],ev
+def validated_review(review,candidate,ev,key):
+    fields={"candidate_run_id","verification_sha256","decision","reviewer_id","reviewed_at","canonical_id","relationship_kind","reviewed_brief","evidence_links"}
+    need(isinstance(review,dict) and set(review)==fields,"REVIEW_SCHEMA")
+    need(review["candidate_run_id"]==key and review["verification_sha256"]==digest(ev) and review["canonical_id"]==ev["canonical_id"] and review["decision"]=="APPROVED","REVIEW_BINDING")
+    need(isinstance(review["reviewer_id"],str) and re.fullmatch(r"[A-Za-z0-9_.-]{2,100}",review["reviewer_id"]) is not None,"REVIEWER_ID")
+    try:date=dt.datetime.fromisoformat(review["reviewed_at"].replace("Z","+00:00"))
+    except (TypeError,ValueError,AttributeError):raise SmokeError("REVIEW_DATE")
+    need(date.tzinfo is not None and date<=dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=5),"REVIEW_DATE")
+    b=review["reviewed_brief"]
+    need(review["relationship_kind"] in ("DIRECT","THEMATIC") and isinstance(b,str) and b.isascii() and 10<=len(b)<=500 and not re.search(r"https?://|\d+\s*:\s*\d+",b),"REVIEW_BRIEF")
+    links=review["evidence_links"]
+    q="https://quran.com/"+candidate["ayah_id"].replace(":","/")
+    h="https://hadeethenc.com/ar/browse/hadith/"+candidate["hadith_provider_id"]
+    need(isinstance(links,list) and set(links)=={q,h} and len(links)==2,"REVIEW_LINKS")
+    return review
+def make_seed(candidate,ev,review,key):
+    validated_review(review,candidate,ev,key)
+    name,n=ev["canonical_id"].split(":")
+    meta=ev["source_metadata"]
+    need(meta.get("ayah_id")==candidate["ayah_id"] and meta.get("hadith_provider_id")==candidate["hadith_provider_id"] and meta.get("grade")=="SAHIH_SOURCE_METADATA","SOURCE_EVIDENCE")
+    return {"ayah_id":candidate["ayah_id"],"hadith_provider_id":candidate["hadith_provider_id"],"canonical_id":ev["canonical_id"],"collection_reference":("Sahih al-Bukhari" if name=="bukhari" else "Sahih Muslim")+" "+n,"collection_arabic":"البخاري" if name=="bukhari" else "مسلم","collection_number":n,"brief":review["reviewed_brief"],"evidence_links":review["evidence_links"],"relationship_kind":review["relationship_kind"],"status":"REVIEWED_DYNAMIC","approval_id":key,"review_record_sha256":digest(review),"verified_source_metadata":{**meta,"canonical_candidate":ev["canonical_id"]}}
+def approved_pairs(query):
+    rows=query("SELECT run_id,detail FROM execution_logs WHERE stage=? AND outcome='APPROVED' ORDER BY log_id LIMIT 1000",[STAGE])
+    need(len(rows)<1000,"APPROVED_POOL_LIMIT")
+    if not rows:return []
+    from phase27_verification import rights_ok
+    need(rights_ok(query),"SOURCE_RIGHTS_HOLD")
+    seen=set();out=[]
+    for row in rows:
+        key=row["run_id"]
+        need(key not in seen,"DUPLICATE_APPROVAL");seen.add(key)
+        if query("SELECT run_id FROM execution_logs WHERE run_id=? AND stage=? AND outcome='REVOKED'",[key,STAGE]):continue
+        data=json.loads(row["detail"])
+        c,ev=verified_candidate(query,key)
+        seed=make_seed(c,ev,data["review"],key)
+        need(data.get("seed_sha256")==digest(seed) and data.get("reviewer_identity_independently_verified") is False,"APPROVAL_BINDING")
+        alias=query("SELECT canonical_id,collection_reference,status,evidence_id FROM hadith_alias_registry WHERE source_id=? AND source_record_id=?",[SOURCE,seed["hadith_provider_id"]])
+        if alias!=[{"canonical_id":seed["canonical_id"],"collection_reference":seed["collection_reference"],"status":"VERIFIED","evidence_id":"PHASE27-"+digest(seed)}]:continue
+        out.append((c["topic_id"],seed))
+    return out
+def available_pairs(query,base):
+    from phase23_source_library import eligible_topics
+    candidates=list(base.items())+approved_pairs(query)
+    indexed={str(i):s for i,(_,s) in enumerate(candidates)}
+    eligible=eligible_topics(query,indexed)
+    ay=set();hid=set();can=set();out=[]
+    for i,(topic,s) in enumerate(candidates):
+        if str(i) not in eligible or s["ayah_id"] in ay or s["hadith_provider_id"] in hid or s["canonical_id"] in can:continue
+        ay.add(s["ayah_id"]);hid.add(s["hadith_provider_id"]);can.add(s["canonical_id"]);out.append((topic,s))
+    return out
+def select_seed_map(query,base):
+    result={}
+    for topic,seed in available_pairs(query,base):result.setdefault(topic,seed)
+    return result
+def seed_for_draft(query,base,d):
+    m=d["source_metadata"];topic=d["topic_id"]
+    def same(s):return s and (s["ayah_id"],s["hadith_provider_id"],s["canonical_id"])==(m["ayah_id"],m["hadith_provider_id"],m.get("canonical_candidate"))
+    marker=d.get("source_pair_origin")
+    if not marker:
+        s=base.get(topic)
+        if same(s):return s
+        if s is None and m.get("canonical_candidate") is None:return None
+        raise SmokeError("LEGACY_SEED_MISMATCH")
+    need(isinstance(marker,str),"DYNAMIC_ORIGIN")
+    matches=[s for t,s in approved_pairs(query) if t==topic and s["approval_id"]==marker and same(s)]
+    need(len(matches)==1 and m==matches[0]["verified_source_metadata"],"DYNAMIC_APPROVAL_MISSING_OR_CHANGED")
+    return matches[0]

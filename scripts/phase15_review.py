@@ -58,7 +58,7 @@ def exact_sources(d,seed):
     if metadata(q,h,a,hid,seed)!=m:raise SmokeError("SOURCE_CHANGED")
     return q,h
 def summaries(d,seed):
-    notes=settings()["visual_summaries"].get(d["topic_id"]) if seed else None
+    notes=settings()["visual_summaries"].get(d["topic_id"]) if seed and not d.get("source_pair_origin") else None
     notes=notes or {"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."}
     return {k:ce.roman(v,110,k) for k,v in notes.items()}
 def critic_payload(d,seed,notes):
@@ -127,7 +127,8 @@ def main():
     try:d,digest=load_candidate(query,date)
     except SmokeError:
         print("PHASE15 HOLD_NO_UNIQUE_PRIVATE_DRAFT");return
-    seed=generation_settings()["candidate_seeds"].get(d["topic_id"])
+    from phase27_approved import seed_for_draft
+    seed=seed_for_draft(query,generation_settings()["candidate_seeds"],d)
     if seed and (seed["ayah_id"]!=d["source_metadata"]["ayah_id"] or seed["hadith_provider_id"]!=d["source_metadata"]["hadith_provider_id"]):raise SmokeError("SEED_MISMATCH")
     q,h=exact_sources(d,seed);notes=summaries(d,seed)
     budget=build(query,date)

@@ -22,6 +22,7 @@ def historical_prose(query,row):
         d=json.loads(records[0]["detail"])
         if d["topic_id"]!=row["topic_id"]:raise SmokeError("HISTORY_TOPIC_MISMATCH")
         notes=json.loads((ROOT/"config/phase15_review.json").read_text())["visual_summaries"].get(d["topic_id"],{"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."})
+        if d.get("source_pair_origin"):notes={"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."}
         text=full_prose(d["writer"],notes)
     if query("SELECT semantic_text_sha256 FROM post_topic_metadata WHERE post_id=?",[p])!=[{"semantic_text_sha256":sha(text.encode())}]:raise SmokeError("HISTORY_PROSE_HASH_MISMATCH")
     return text

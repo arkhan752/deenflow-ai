@@ -44,7 +44,8 @@ def main():
             if row!=[{"canonical_id":s["canonical_id"],"status":"VERIFIED","evidence_id":"SOURCE-EXPORT-"+evidence}]:raise SmokeError("ALIAS_READBACK")
             passed+=1
             print("SOURCE_LIBRARY PASS "+t,flush=True)
-    eligible=eligible_topics(query,seeds)
+    from phase27_approved import available_pairs
+    eligible=available_pairs(query,seeds)
     print("SOURCE_LIBRARY SUMMARY total="+str(len(seeds))+" new_verified="+str(passed)+" available="+str(len(eligible)),flush=True)
     if len(eligible)<1 or passed!=len(pending):raise SmokeError("SOURCE_LIBRARY_INCOMPLETE")
 if __name__=="__main__":

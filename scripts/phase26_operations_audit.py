@@ -16,7 +16,8 @@ def report(query,now):
     today=now.astimezone(ZoneInfo("Asia/Kolkata")).date()
     tomorrow=(today+dt.timedelta(days=1)).isoformat()
     seeds=settings()["candidate_seeds"]
-    eligible=eligible_topics(query,seeds)
+    from phase27_approved import available_pairs
+    eligible=available_pairs(query,seeds)
     hist=history(query)
     rows=query("SELECT publish_date,state,post_id,manifest_sha256 FROM posts WHERE publish_date IN (?,?) ORDER BY publish_date",[today.isoformat(),tomorrow])
     current=next((r["state"] for r in rows if r["publish_date"]==today.isoformat()),"MISSING")

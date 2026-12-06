@@ -41,11 +41,12 @@ def automatic_approval(query,date):
     if not rows:return None
     need(len(rows)==1,"AMBIGUOUS_SEMANTIC_PASS")
     d,digest=load_candidate(query,date)
-    seed=generation_settings()["candidate_seeds"].get(d["topic_id"])
+    from phase27_approved import seed_for_draft
+    seed=seed_for_draft(query,generation_settings()["candidate_seeds"],d)
     need(seed and seed.get("brief") and len(seed.get("evidence_links",[]))>=2,"NO_VERIFIED_RELATIONSHIP_BRIEF")
     render=audit(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_RENDER' AND outcome='ENCRYPTED_REVIEW_READY'",["PHASE15-"+date])
     need(render["draft_sha256"]==digest and len(render["slides"])==6,"RENDER_BINDING")
-    return {"date":date,"review_mode":"AUTOMATED","scope":"AUTOMATIC_EXACT_RELEASE","draft_sha256":digest,"archive_sha256":render["archive_sha256"],"artifact_run_id":render["artifact_run_id"],"slides":[{"position":s["position"],"sha256":s["sha256"]} for s in render["slides"]],"caption_sha256":render["caption_sha256"],"canonical_id":seed["canonical_id"],"display_reference":seed["collection_reference"],"relationship_kind":"THEMATIC","relationship_brief":seed["brief"],"relationship_evidence_links":seed["evidence_links"]}
+    return {"date":date,"review_mode":"AUTOMATED","scope":"AUTOMATIC_EXACT_RELEASE","draft_sha256":digest,"archive_sha256":render["archive_sha256"],"artifact_run_id":render["artifact_run_id"],"slides":[{"position":s["position"],"sha256":s["sha256"]} for s in render["slides"]],"caption_sha256":render["caption_sha256"],"canonical_id":seed["canonical_id"],"display_reference":seed["collection_reference"],"relationship_kind":seed.get("relationship_kind","THEMATIC"),"relationship_brief":seed["brief"],"relationship_evidence_links":seed["evidence_links"]}
 
 def context(query,date,a):
     policy()
@@ -57,7 +58,8 @@ def context(query,date,a):
     render=audit(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_RENDER' AND outcome='ENCRYPTED_REVIEW_READY'",[k])
     need(critic["draft_sha256"]==digest==render["draft_sha256"] and critic["critic_result"]["decision"]=="PASS" and all(critic["critic_result"]["checks"].values()) and not critic["critic_result"]["issues"],"CRITIC")
     need(render["archive_sha256"]==a["archive_sha256"] and a["slides"]==[{"position":s["position"],"sha256":s["sha256"]} for s in render["slides"]] and render["automatic_regeneration"] is False,"REVIEW_ASSETS")
-    seed=generation_settings()["candidate_seeds"].get(d["topic_id"])
+    from phase27_approved import seed_for_draft
+    seed=seed_for_draft(query,generation_settings()["candidate_seeds"],d)
     q,h=exact_sources(d,seed);meta=d["source_metadata"]
     alias=one(query,"SELECT canonical_id,collection_reference,status,evidence_id FROM hadith_alias_registry WHERE source_id=? AND source_record_id=?",[IDS[2],meta["hadith_provider_id"]])
     need(alias["status"]=="VERIFIED" and alias["canonical_id"]==a["canonical_id"] and bool(alias["evidence_id"]) and (not meta["canonical_candidate"] or meta["canonical_candidate"]==a["canonical_id"]),"ALIAS_REQUIRED")

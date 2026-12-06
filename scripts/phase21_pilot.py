@@ -97,7 +97,8 @@ def verify(query,date):
     d,digest=load_candidate(query,date)
     need(digest==a["draft_sha256"]==m["draft_sha256"],"DRAFT_HASH")
     meta=d["source_metadata"]
-    seed=generation_settings()["candidate_seeds"].get(d["topic_id"])
+    from phase27_approved import seed_for_draft
+    seed=seed_for_draft(query,generation_settings()["candidate_seeds"],d)
     q,h=exact_sources(d,seed)
     alias=one(query,"SELECT canonical_id,status,collection_reference FROM hadith_alias_registry WHERE source_id=? AND source_record_id=?",[IDS[2],meta["hadith_provider_id"]])
     canonical_id=a.get("canonical_id",meta["canonical_candidate"])
