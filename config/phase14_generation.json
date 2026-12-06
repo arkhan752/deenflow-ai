@@ -399,7 +399,7 @@
       }
     },
     "iman-03": {
-      "ayah_id": "3:159",
+      "ayah_id": "65:3",
       "hadith_provider_id": "5493",
       "canonical_id": "muslim:2664",
       "collection_reference": "Sahih Muslim 2664",
@@ -408,7 +408,7 @@
       "brief": "Apni jaiz koshish karein aur nateeje ke liye Allah par bharosa rakhein. Mushkil mein mayoosi se bachein.",
       "status": "CANDIDATE_ONLY",
       "evidence_links": [
-        "https://quran.com/3/159",
+        "https://quran.com/65/3",
         "https://hadeethenc.com/ar/browse/hadith/5493"
       ],
       "fallback_writer": {
