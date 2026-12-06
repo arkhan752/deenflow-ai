@@ -98,6 +98,588 @@
         "buyer",
         "trade"
       ]
+    },
+    {
+      "topic_id": "iman-01",
+      "category_id": "3",
+      "category_title": "The Creed",
+      "ayah_ids": [
+        "112:1",
+        "2:163"
+      ],
+      "keywords": [
+        "oneness",
+        "tawheed",
+        "Allah alone"
+      ]
+    },
+    {
+      "topic_id": "iman-02",
+      "category_id": "3",
+      "category_title": "The Creed",
+      "ayah_ids": [
+        "2:255",
+        "64:11"
+      ],
+      "keywords": [
+        "faith",
+        "belief",
+        "certainty"
+      ]
+    },
+    {
+      "topic_id": "iman-03",
+      "category_id": "3",
+      "category_title": "The Creed",
+      "ayah_ids": [
+        "65:3",
+        "3:159"
+      ],
+      "keywords": [
+        "trust",
+        "reliance"
+      ]
+    },
+    {
+      "topic_id": "iman-04",
+      "category_id": "3",
+      "category_title": "The Creed",
+      "ayah_ids": [
+        "99:7",
+        "99:8",
+        "75:36"
+      ],
+      "keywords": [
+        "hereafter",
+        "resurrection",
+        "judgment"
+      ]
+    },
+    {
+      "topic_id": "iman-05",
+      "category_id": "3",
+      "category_title": "The Creed",
+      "ayah_ids": [
+        "3:185",
+        "29:57"
+      ],
+      "keywords": [
+        "death",
+        "hereafter"
+      ]
+    },
+    {
+      "topic_id": "iman-06",
+      "category_id": "3",
+      "category_title": "The Creed",
+      "ayah_ids": [
+        "98:5",
+        "39:2"
+      ],
+      "keywords": [
+        "sincerity",
+        "sincere"
+      ]
+    },
+    {
+      "topic_id": "iman-07",
+      "category_id": "3",
+      "category_title": "The Creed",
+      "ayah_ids": [
+        "39:53",
+        "66:8"
+      ],
+      "keywords": [
+        "repentance",
+        "repent"
+      ]
+    },
+    {
+      "topic_id": "iman-08",
+      "category_id": "3",
+      "category_title": "The Creed",
+      "ayah_ids": [
+        "7:156",
+        "6:54"
+      ],
+      "keywords": [
+        "mercy",
+        "forgiveness"
+      ]
+    },
+    {
+      "topic_id": "iman-09",
+      "category_id": "3",
+      "category_title": "The Creed",
+      "ayah_ids": [
+        "2:225",
+        "33:5"
+      ],
+      "keywords": [
+        "intention",
+        "intentions"
+      ]
+    },
+    {
+      "topic_id": "iman-10",
+      "category_id": "3",
+      "category_title": "The Creed",
+      "ayah_ids": [
+        "15:49",
+        "15:50",
+        "39:9"
+      ],
+      "keywords": [
+        "hope",
+        "fear of Allah"
+      ]
+    },
+    {
+      "topic_id": "ibadat-02",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "2:186",
+        "40:60"
+      ],
+      "keywords": [
+        "supplication",
+        "invoke"
+      ]
+    },
+    {
+      "topic_id": "ibadat-03",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "13:28",
+        "33:41"
+      ],
+      "keywords": [
+        "remembrance",
+        "remember Allah"
+      ]
+    },
+    {
+      "topic_id": "ibadat-04",
+      "category_id": "1",
+      "category_title": "The Noble Qur'an and Qur'anic Sciences",
+      "ayah_ids": [
+        "73:4",
+        "47:24"
+      ],
+      "keywords": [
+        "Quran",
+        "recitation"
+      ]
+    },
+    {
+      "topic_id": "ibadat-05",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "14:7",
+        "31:12"
+      ],
+      "keywords": [
+        "gratitude",
+        "thankful"
+      ]
+    },
+    {
+      "topic_id": "ibadat-06",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "2:153",
+        "2:155",
+        "2:157"
+      ],
+      "keywords": [
+        "patience",
+        "patient"
+      ]
+    },
+    {
+      "topic_id": "ibadat-09",
+      "category_id": "4",
+      "category_title": "Jurisprudence and Juristic Principles",
+      "ayah_ids": [
+        "9:18",
+        "24:36"
+      ],
+      "keywords": [
+        "mosque",
+        "mosques"
+      ]
+    },
+    {
+      "topic_id": "ibadat-10",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "103:1",
+        "103:2",
+        "103:3"
+      ],
+      "keywords": [
+        "time",
+        "opportunity"
+      ]
+    },
+    {
+      "topic_id": "akhlaq-01",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "9:119",
+        "33:70"
+      ],
+      "keywords": [
+        "truthfulness",
+        "truthful"
+      ]
+    },
+    {
+      "topic_id": "akhlaq-02",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "4:58",
+        "23:8"
+      ],
+      "keywords": [
+        "trust",
+        "trustworthy"
+      ]
+    },
+    {
+      "topic_id": "akhlaq-03",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "3:134",
+        "42:37"
+      ],
+      "keywords": [
+        "anger",
+        "angry"
+      ]
+    },
+    {
+      "topic_id": "akhlaq-04",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "24:22",
+        "42:40"
+      ],
+      "keywords": [
+        "forgive",
+        "pardon"
+      ]
+    },
+    {
+      "topic_id": "akhlaq-05",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "68:4",
+        "17:53"
+      ],
+      "keywords": [
+        "manners",
+        "character"
+      ]
+    },
+    {
+      "topic_id": "akhlaq-06",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "31:18",
+        "17:37"
+      ],
+      "keywords": [
+        "arrogance",
+        "pride"
+      ]
+    },
+    {
+      "topic_id": "akhlaq-07",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "113:5",
+        "4:54"
+      ],
+      "keywords": [
+        "envy",
+        "jealousy"
+      ]
+    },
+    {
+      "topic_id": "akhlaq-08",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "49:12",
+        "24:19"
+      ],
+      "keywords": [
+        "backbiting",
+        "slander"
+      ]
+    },
+    {
+      "topic_id": "akhlaq-09",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "3:159",
+        "41:34"
+      ],
+      "keywords": [
+        "gentleness",
+        "kindness"
+      ]
+    },
+    {
+      "topic_id": "akhlaq-10",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "50:18",
+        "17:53"
+      ],
+      "keywords": [
+        "tongue",
+        "speech"
+      ]
+    },
+    {
+      "topic_id": "muamlaat-01",
+      "category_id": "4",
+      "category_title": "Jurisprudence and Juristic Principles",
+      "ayah_ids": [
+        "2:168",
+        "16:114"
+      ],
+      "keywords": [
+        "lawful",
+        "earnings"
+      ]
+    },
+    {
+      "topic_id": "muamlaat-03",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "17:34",
+        "16:91"
+      ],
+      "keywords": [
+        "promise",
+        "covenant"
+      ]
+    },
+    {
+      "topic_id": "muamlaat-04",
+      "category_id": "4",
+      "category_title": "Jurisprudence and Juristic Principles",
+      "ayah_ids": [
+        "83:1",
+        "83:3",
+        "26:181"
+      ],
+      "keywords": [
+        "measure",
+        "weight"
+      ]
+    },
+    {
+      "topic_id": "muamlaat-06",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "17:26",
+        "17:27",
+        "7:31"
+      ],
+      "keywords": [
+        "extravagance",
+        "waste"
+      ]
+    },
+    {
+      "topic_id": "muamlaat-07",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "53:39",
+        "62:10"
+      ],
+      "keywords": [
+        "work",
+        "earnings"
+      ]
+    },
+    {
+      "topic_id": "muamlaat-08",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "4:135",
+        "5:8"
+      ],
+      "keywords": [
+        "justice",
+        "fairness"
+      ]
+    },
+    {
+      "topic_id": "muamlaat-09",
+      "category_id": "4",
+      "category_title": "Jurisprudence and Juristic Principles",
+      "ayah_ids": [
+        "2:188",
+        "4:29"
+      ],
+      "keywords": [
+        "property",
+        "wealth"
+      ]
+    },
+    {
+      "topic_id": "muamlaat-10",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "8:27",
+        "70:32"
+      ],
+      "keywords": [
+        "trust",
+        "trustworthy"
+      ]
+    },
+    {
+      "topic_id": "huqooq-01",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "17:23",
+        "31:14"
+      ],
+      "keywords": [
+        "parents",
+        "mother",
+        "father"
+      ]
+    },
+    {
+      "topic_id": "huqooq-02",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "4:36",
+        "59:9"
+      ],
+      "keywords": [
+        "neighbor",
+        "neighbour"
+      ]
+    },
+    {
+      "topic_id": "huqooq-04",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "4:10",
+        "93:9"
+      ],
+      "keywords": [
+        "orphan",
+        "orphans"
+      ]
+    },
+    {
+      "topic_id": "huqooq-05",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "4:1",
+        "47:22"
+      ],
+      "keywords": [
+        "kinship",
+        "relatives"
+      ]
+    },
+    {
+      "topic_id": "huqooq-06",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "31:13",
+        "31:17"
+      ],
+      "keywords": [
+        "children",
+        "child"
+      ]
+    },
+    {
+      "topic_id": "huqooq-07",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "17:24",
+        "46:15"
+      ],
+      "keywords": [
+        "elderly",
+        "elder"
+      ]
+    },
+    {
+      "topic_id": "huqooq-08",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "51:24",
+        "11:69"
+      ],
+      "keywords": [
+        "guest",
+        "hospitality"
+      ]
+    },
+    {
+      "topic_id": "huqooq-09",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "2:177",
+        "17:26"
+      ],
+      "keywords": [
+        "traveler",
+        "traveller"
+      ]
+    },
+    {
+      "topic_id": "huqooq-10",
+      "category_id": "5",
+      "category_title": "Virtues and Manners",
+      "ayah_ids": [
+        "2:177",
+        "24:61"
+      ],
+      "keywords": [
+        "sick",
+        "illness"
+      ]
     }
   ]
 }
