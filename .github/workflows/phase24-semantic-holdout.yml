@@ -1,0 +1,35 @@
+name: Phase 24 - Frozen semantic holdout
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase24-semantic-holdout.yml'
+      - 'scripts/phase24_semantic_holdout.py'
+      - 'data/topics/phase24_semantic_holdout.json'
+      - 'tests/test_phase24_semantic_holdout.py'
+  schedule:
+    - cron: '45 10 * * *' # 16:15 IST; continue bounded holdout if needed
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase24-semantic-holdout
+  cancel-in-progress: false
+jobs:
+  holdout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate holdout contract
+        run: python3 -m unittest discover -s tests -p 'test_phase24_semantic_holdout.py' -v
+      - name: Run fixed-threshold evaluation within remaining quota
+        env:
+          FREE_PLAN_CONFIRMED: 'true'
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase24_semantic_holdout.py
