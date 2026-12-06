@@ -80,8 +80,9 @@ def generate(query,topic,date,*,budget,qfetch=quran,hfetch=hadith):
     if locked!=[{"run_id":key}]:
         # Recovery only for a recorded pre-inference HOLD with zero AI admissions.
         # Never replay inference or a completed/uncertain generation.
-        previous=query("SELECT outcome,json_extract(detail,'$.failed_stage') AS failed_stage FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id DESC LIMIT 1",[key,STAGE])
-        schema_hold=query("SELECT outcome, json_extract(detail,'$.reason') AS reason FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id DESC LIMIT 1",[key,STAGE])
+        last=query("SELECT outcome,json_extract(detail,'$.failed_stage') AS failed_stage,json_extract(detail,'$.reason') AS reason FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id DESC LIMIT 1",[key,STAGE])
+        previous=[{"outcome":r["outcome"],"failed_stage":r["failed_stage"]} for r in last]
+        schema_hold=[{"outcome":r["outcome"],"reason":r["reason"]} for r in last]
         if seed and seed.get("fallback_writer") and schema_hold==[{"outcome":"HOLD","reason":"PROPOSAL_SCHEMA"}]:
             key+="-validated-seed"
             recovered=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) RETURNING run_id",[key,STAGE,canonical({"date":date,"topic_id":topic["topic_id"]}),key,STAGE])
