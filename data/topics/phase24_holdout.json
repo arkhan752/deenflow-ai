@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "scope": "SEPARATE_SYNTHETIC_ROMAN_URDU_HOLDOUT",
+  "label_provenance": "ASSISTANT_AUTHORED_NOT_INDEPENDENT_HUMAN_REVIEWED",
+  "threshold_policy": "FIXED_BEFORE_EVALUATION_NO_TUNING",
+  "pairs": [
+    {
+      "id": "h01",
+      "label": "similar",
+      "a": "Dukan mein cheez ki kharabi grahak ko pehle bata dein. Qeemat aur sharaait wazeh rakhein.",
+      "b": "Samaan bechte waqt nuqs chhupane ke bajaye khareedar ko batayein. Daam aur sharton mein saaf goi rakhein."
+    },
+    {
+      "id": "h02",
+      "label": "similar",
+      "a": "Ghar se nikalte waqt pani ka nal band karein aur pani zaya na hone dein.",
+      "b": "Pani ki bachat karein. Istemal ke baad nal khula na chhorein."
+    },
+    {
+      "id": "h03",
+      "label": "similar",
+      "a": "Jis dost se qarz liya hai uski adaigi ka din likh lein aur raqam waqt par lautayein.",
+      "b": "Udhar liye hue paise ka hisab rakho aur tay shuda tareekh par wapas karo."
+    },
+    {
+      "id": "h04",
+      "label": "similar",
+      "a": "Online khabar share karne se pehle uski sachai jaanch lein. Afwah ko aage na barhayein.",
+      "b": "Social media par tasdeeq ke baghair koi khabar forward na karein. Afwah phailane se bachein."
+    },
+    {
+      "id": "h05",
+      "label": "similar",
+      "a": "Nek kaam karte hue tareef hasil karne ki fikr chhor dein. Apne maqsad ko saaf rakhein.",
+      "b": "Bhalai sirf logon ki wah wah ke liye na karein. Dikhawa chhor kar niyyat durust rakhein."
+    },
+    {
+      "id": "h06",
+      "label": "similar",
+      "a": "Kisi ke ghar jane se pehle ijazat lein aur unki nijji zindagi ka khayal rakhein.",
+      "b": "Mulaqat se pehle ghar walon ki razamandi lein. Unki privacy ka ehtiram karein."
+    },
+    {
+      "id": "h07",
+      "label": "similar",
+      "a": "Kisi ka mazaq banane ke bajaye usse izzat se mukhatib hon.",
+      "b": "Doosron ko hansane ke liye kisi ki tauheen na karein. Adab se baat karein."
+    },
+    {
+      "id": "h08",
+      "label": "similar",
+      "a": "Apne walidain ke liye waqt nikalein. Unki zaroorat aur baat ko tawajjoh dein.",
+      "b": "Maa baap ki baat dhyan se sunein aur unke saath waqt guzarne ki koshish karein."
+    },
+    {
+      "id": "h09",
+      "label": "similar",
+      "a": "Naraazgi mein pehle khamosh ho jaein, phir sukoon se masle par baat karein.",
+      "b": "Gussa aaye to foran behas na karein. Thanda dimagh hone par guftagu karein."
+    },
+    {
+      "id": "h10",
+      "label": "similar",
+      "a": "Apne roz ke kaamon ki fehrist bana kar zaroori zimmedari pehle nibhaein.",
+      "b": "Din ka schedule likho aur aham kaam ko pehle mukammal karo."
+    },
+    {
+      "id": "h11",
+      "label": "distinct",
+      "a": "Pados ke buzurg ki khairiyat maloom karein aur unki zaroorat sunein.",
+      "b": "Karobar mein stock ki tadaad aur kharid ki raqam ka record rakhein."
+    },
+    {
+      "id": "h12",
+      "label": "distinct",
+      "a": "Masjid mein mobile ki awaz band rakhein aur doosron ko khalal na dein.",
+      "b": "Rishtedaron ke darmiyan ikhtilaf ho to dono ki baat insaf se sunein."
+    },
+    {
+      "id": "h13",
+      "label": "distinct",
+      "a": "Padhai ke liye pur sukoon jagah chunain aur kitab tawajjoh se parhein.",
+      "b": "Ghar ka kharch likhein aur zaroori ashya ke liye raqam alag rakhein."
+    },
+    {
+      "id": "h14",
+      "label": "distinct",
+      "a": "Bimaar dost ki ayadat mein mukhtasar mulaqat aur aaram ka khayal rakhein.",
+      "b": "Wada karne se pehle soch lein ke aap use poora kar sakte hain."
+    },
+    {
+      "id": "h15",
+      "label": "distinct",
+      "a": "Tanha waqt mein apni nematon ko yaad kar ke shukr ki aadat banayein.",
+      "b": "Safar ki tayyari mein zaroori samaan aur raaste ki maloomat rakhein."
+    },
+    {
+      "id": "h16",
+      "label": "distinct",
+      "a": "Kisi ki amanat waqt par lotayein aur uska samaan mehfooz rakhein.",
+      "b": "Ghar aaye mehman ko munasib jagah par bithayein aur khair maqdam karein."
+    },
+    {
+      "id": "h17",
+      "label": "distinct",
+      "a": "Apni zaban se nikalne wale alfaaz par gaur karein aur tanz se bachein.",
+      "b": "Rozana apne kamre ki safai karein aur kachra sahi jagah daalein."
+    },
+    {
+      "id": "h18",
+      "label": "distinct",
+      "a": "Apni mehnat ke natije par sabr rakhein aur koshish jari rakhein.",
+      "b": "Yateem ke maal ka alag hisab rakhein aur uske haq ki hifazat karein."
+    },
+    {
+      "id": "h19",
+      "label": "distinct",
+      "a": "Sehri aur iftar ke liye waqt ka intezam karein.",
+      "b": "Kisi majboor shakhs ke liye rozgar ki munasib maloomat talash karein."
+    },
+    {
+      "id": "h20",
+      "label": "distinct",
+      "a": "Ghalti par maafi maangein aur apne rawaiye ko durust karein.",
+      "b": "Pani ke bartan saaf rakhein aur ghar mein safai ka intezam karein."
+    },
+    {
+      "id": "h21",
+      "label": "related",
+      "a": "Kisi ki ghalti ko maaf karne ki koshish karein.",
+      "b": "Apni ghalti par sachai se maafi maangein."
+    },
+    {
+      "id": "h22",
+      "label": "related",
+      "a": "Ghareeb ke liye khane ka intezam karein.",
+      "b": "Gareeb talib ilm ko taleemi samaan dene mein madad karein."
+    },
+    {
+      "id": "h23",
+      "label": "exact",
+      "a": "Baat karne se pehle doosron ki izzat ka khayal rakhein.",
+      "b": "Baat karne se pehle doosron ki izzat ka khayal rakhein."
+    },
+    {
+      "id": "h24",
+      "label": "exact",
+      "a": "Aaj apne ghar ki safai ke liye waqt muqarrar karein.",
+      "b": "Aaj apne ghar ki safai ke liye waqt muqarrar karein."
+    }
+  ]
+}
