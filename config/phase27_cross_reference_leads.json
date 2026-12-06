@@ -1,0 +1,34 @@
+{
+  "scope": "PUBLIC_COLLECTION_CROSS_REFERENCE_LEADS_NOT_RELIGIOUS_APPROVAL",
+  "checked_on": "2026-12-06",
+  "records": {
+    "3539": {
+      "canonical_id": "bukhari:578",
+      "collection_url": "https://sunnah.com/bukhari/9/54",
+      "hadith_urdu_sha256": "02ac08baddb9c45585ab235b8de494a9660f6aaed20b5179fe12f727ff14e537",
+      "attribution_sha256": "cdb6f7326b3835697c3e77d3419fc51a74aa3f08842ac315a2eaae690ccd53be",
+      "match_basis": "Narrator and account of dawn congregational prayer match; wording variants require qualified review."
+    },
+    "3655": {
+      "canonical_id": "muslim:750",
+      "collection_url": "https://sunnah.com/muslim%3A750",
+      "hadith_urdu_sha256": "3264b857be8598c6d5ff072bd30eef070bc098accc17bf4e3331155b81de08a6",
+      "attribution_sha256": "b65c58b1f08ed08f0be0622659507039a35d3fbb8efee7b4656329992046d338",
+      "match_basis": "Narrator and Witr timing teaching match."
+    },
+    "3734": {
+      "canonical_id": "muslim:787",
+      "collection_url": "https://sunnah.com/muslim%3A787",
+      "hadith_urdu_sha256": "2b6eba0cae962f85a7b02bde098d7e4c2bc143423cc13c570301ef47f2da96cd",
+      "attribution_sha256": "b65c58b1f08ed08f0be0622659507039a35d3fbb8efee7b4656329992046d338",
+      "match_basis": "Narrator and advice about drowsiness during voluntary night prayer match."
+    },
+    "10111": {
+      "canonical_id": "muslim:1160",
+      "collection_url": "https://sunnah.com/muslim/13/250",
+      "hadith_urdu_sha256": "acb88c1105207ed5846bdd8779174d7cbf07c778a6c4ca45e143c46b96ba2608",
+      "attribution_sha256": "b65c58b1f08ed08f0be0622659507039a35d3fbb8efee7b4656329992046d338",
+      "match_basis": "Narrator and monthly voluntary fasting account match. Ramadan ayah pairing needs particular caution."
+    }
+  }
+}
