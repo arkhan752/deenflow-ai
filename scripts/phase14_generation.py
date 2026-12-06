@@ -45,7 +45,10 @@ def metadata(q,h,a,hid,seed=None):
         if not rec.get("source_notice") or not rec.get("version"):raise SmokeError("SOURCE_METADATA")
     if seed and seed.get("status")=="REVIEWED_DYNAMIC":
         from phase27_verification import canonical_candidates
-        if canonical_candidates(h["attribution"])!={seed["canonical_id"]}:raise SmokeError("SOURCE_CANONICAL_REFERENCE_MISMATCH")
+        matches=canonical_candidates(h["attribution"])
+        if seed.get("reference_method")=="REVIEWED_EXTERNAL_COLLECTION":
+            if matches not in (set(),{seed["canonical_id"]}) or sha(h["attribution"].encode())!=seed["attribution_sha256"] or h["urdu_sha256"]!=seed["verified_source_metadata"]["hadith_urdu_sha256"]:raise SmokeError("SOURCE_CANONICAL_REFERENCE_MISMATCH")
+        elif matches!={seed["canonical_id"]}:raise SmokeError("SOURCE_CANONICAL_REFERENCE_MISMATCH")
     elif seed:
         combined=h["reference"]+" "+h["attribution"]
         if seed["collection_arabic"] not in combined or not re.search(r"(?<!\d)"+re.escape(seed["collection_number"])+r"(?!\d)",combined):

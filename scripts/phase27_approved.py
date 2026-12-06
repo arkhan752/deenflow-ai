@@ -22,7 +22,19 @@ def verified_candidate(query,key):
         need(data.get("candidate_sha256")==digest(base) and data.get("candidate")==base["candidate"] and data.get("publishable") is False,"RECHECK_BINDING")
     else:row=rows[0];data=base
     ev=data.get("evidence",{})
-    need(row["outcome"]=="HOLD_QUALIFIED_RELIGIOUS_REVIEW" and ev.get("canonical_evidence_status")=="EXPLICIT_SINGLE_REFERENCE" and re.fullmatch(r"(?:bukhari|muslim):[1-9][0-9]{0,5}",ev.get("canonical_id") or "") is not None,"CANONICAL_OR_SOURCE_HOLD")
+    if row["outcome"]=="HOLD_CANONICAL_REFERENCE" and ev.get("canonical_evidence_status")=="HOLD_MISSING_REFERENCE":
+        packets=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage='PHASE27_CROSS_REFERENCE_REVIEW'",[key])
+        need(len(packets)==1 and packets[0]["outcome"]=="HOLD_QUALIFIED_REVIEW","CROSS_REFERENCE_PACKET_MISSING")
+        packet=json.loads(packets[0]["detail"])
+        need(packet["candidate"]==base["candidate"] and packet["candidate_sha256"]==digest(base) and packet["verification_sha256"]==digest(ev) and packet["source_evidence"]==ev and packet["publishable"] is False and packet["independent_review"] is False,"CROSS_REFERENCE_PACKET_BINDING")
+        from pathlib import Path
+        cfg=json.loads((Path(__file__).resolve().parents[1]/"config/phase27_cross_reference_leads.json").read_text())
+        lead=cfg["records"].get(base["candidate"]["hadith_provider_id"])
+        need(lead and packet["canonical_lead"]==lead["canonical_id"] and packet["collection_url"]==lead["collection_url"] and ev["source_metadata"]["hadith_urdu_sha256"]==lead["hadith_urdu_sha256"] and ev["attribution_sha256"]==lead["attribution_sha256"],"CROSS_REFERENCE_CONFIG_BINDING")
+        ev={**ev,"canonical_id":lead["canonical_id"],"canonical_evidence_status":"EXTERNAL_COLLECTION_REVIEW_REQUIRED","collection_url":lead["collection_url"],"source_evidence":ev}
+    else:
+        need(row["outcome"]=="HOLD_QUALIFIED_RELIGIOUS_REVIEW" and ev.get("canonical_evidence_status")=="EXPLICIT_SINGLE_REFERENCE","CANONICAL_OR_SOURCE_HOLD")
+    need(re.fullmatch(r"(?:bukhari|muslim):[1-9][0-9]{0,5}",ev.get("canonical_id") or "") is not None,"CANONICAL_ID")
     return data["candidate"],ev
 def validated_review(review,candidate,ev,key):
     fields={"candidate_run_id","verification_sha256","decision","reviewer_id","reviewed_at","canonical_id","relationship_kind","reviewed_brief","evidence_links"}
@@ -37,14 +49,19 @@ def validated_review(review,candidate,ev,key):
     links=review["evidence_links"]
     q="https://quran.com/"+candidate["ayah_id"].replace(":","/")
     h="https://hadeethenc.com/ar/browse/hadith/"+candidate["hadith_provider_id"]
-    need(isinstance(links,list) and set(links)=={q,h} and len(links)==2,"REVIEW_LINKS")
+    expected={q,h}
+    if ev.get("canonical_evidence_status")=="EXTERNAL_COLLECTION_REVIEW_REQUIRED":expected.add(ev["collection_url"])
+    need(isinstance(links,list) and set(links)==expected and len(links)==len(expected),"REVIEW_LINKS")
     return review
 def make_seed(candidate,ev,review,key):
     validated_review(review,candidate,ev,key)
     name,n=ev["canonical_id"].split(":")
     meta=ev["source_metadata"]
     need(meta.get("ayah_id")==candidate["ayah_id"] and meta.get("hadith_provider_id")==candidate["hadith_provider_id"] and meta.get("grade")=="SAHIH_SOURCE_METADATA","SOURCE_EVIDENCE")
-    return {"ayah_id":candidate["ayah_id"],"hadith_provider_id":candidate["hadith_provider_id"],"canonical_id":ev["canonical_id"],"collection_reference":("Sahih al-Bukhari" if name=="bukhari" else "Sahih Muslim")+" "+n,"collection_arabic":"البخاري" if name=="bukhari" else "مسلم","collection_number":n,"brief":review["reviewed_brief"],"evidence_links":review["evidence_links"],"relationship_kind":review["relationship_kind"],"status":"REVIEWED_DYNAMIC","approval_id":key,"review_record_sha256":digest(review),"verified_source_metadata":{**meta,"canonical_candidate":ev["canonical_id"]}}
+    seed={"ayah_id":candidate["ayah_id"],"hadith_provider_id":candidate["hadith_provider_id"],"canonical_id":ev["canonical_id"],"collection_reference":("Sahih al-Bukhari" if name=="bukhari" else "Sahih Muslim")+" "+n,"collection_arabic":"البخاري" if name=="bukhari" else "مسلم","collection_number":n,"brief":review["reviewed_brief"],"evidence_links":review["evidence_links"],"relationship_kind":review["relationship_kind"],"status":"REVIEWED_DYNAMIC","approval_id":key,"review_record_sha256":digest(review),"verified_source_metadata":{**meta,"canonical_candidate":ev["canonical_id"]}}
+    if ev.get("canonical_evidence_status")=="EXTERNAL_COLLECTION_REVIEW_REQUIRED":
+        seed.update(reference_method="REVIEWED_EXTERNAL_COLLECTION",attribution_sha256=ev["attribution_sha256"],collection_url=ev["collection_url"])
+    return seed
 def approved_pairs(query):
     rows=query("SELECT run_id,detail FROM execution_logs WHERE stage=? AND outcome='APPROVED' ORDER BY log_id LIMIT 1000",[STAGE])
     need(len(rows)<1000,"APPROVED_POOL_LIMIT")

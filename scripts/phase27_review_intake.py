@@ -13,7 +13,7 @@ from phase6_seed_d1 import find_db,remote
 def admit(query,review,verify_fn=verify):
     key=review["candidate_run_id"];c,ev=verified_candidate(query,key)
     seed=make_seed(c,ev,review,key)
-    need(verify_fn(c,query)==ev,"FRESH_SOURCE_EVIDENCE_CHANGED")
+    need(verify_fn(c,query)==ev.get("source_evidence",ev),"FRESH_SOURCE_EVIDENCE_CHANGED")
     need(not query("SELECT ayah_id FROM used_ayahs WHERE ayah_id=?",[seed["ayah_id"]]) and not query("SELECT canonical_id FROM used_hadiths WHERE canonical_id=? OR source_record_id=?",[seed["canonical_id"],seed["hadith_provider_id"]]),"REFERENCE_USED")
     need(not query("SELECT run_id FROM execution_logs WHERE run_id=? AND stage=? AND outcome='REVOKED'",[key,STAGE]),"REVIEW_REVOKED")
     evidence_id="PHASE27-"+digest(seed)

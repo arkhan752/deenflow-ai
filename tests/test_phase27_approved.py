@@ -36,6 +36,14 @@ class Dynamic(unittest.TestCase):
         with self.assertRaises(Exception):seed_for_draft(self.q,{},d)
     def test_source_changed_cannot_admit(self):
         with self.assertRaises(Exception):admit(self.q,self.review,lambda *a:{})
+    def test_external_review_requires_third_evidence_link(self):
+        ev={**self.ev,"canonical_evidence_status":"EXTERNAL_COLLECTION_REVIEW_REQUIRED","collection_url":"https://sunnah.com/muslim:123","attribution_sha256":"a"*64}
+        review={**self.review,"verification_sha256":digest(ev)}
+        with self.assertRaises(Exception):make_seed(self.c,ev,review,self.key)
+        review["evidence_links"]=[*review["evidence_links"],ev["collection_url"]]
+        seed=make_seed(self.c,ev,review,self.key)
+        self.assertEqual(seed["reference_method"],"REVIEWED_EXTERNAL_COLLECTION")
+        self.assertEqual(seed["attribution_sha256"],"a"*64)
     def test_all_topic_mappings(self):
         cfg=phase27_source_discovery.settings()
         from topic_engine import load_library
