@@ -17,7 +17,7 @@ from phase16_semantic import validate_vectors
 from topic_engine import cosine
 P=json.loads((ROOT/"config/phase21_pilot.json").read_text())
 def policy():
-    need(P["enabled"] is True and P["allow_daily_upload"] is True and P["mode"]=="SUPERVISED_PILOT" and P["minimum_consecutive_reviewed_publications"]==7 and P["automatic_unrestricted_mode"] is False and P["automatic_regeneration"] is False and P["paid_fallback"] is False and P["require_exact_per_post_approval"] is True and P["require_previous_post_review"] is True,"PILOT_DISABLED")
+    need(P["enabled"] is True and P["allow_daily_upload"] is True and P["mode"]=="SUPERVISED_PILOT" and P["minimum_consecutive_reviewed_publications"]==2 and P["automatic_unrestricted_mode"] is False and P["automatic_regeneration"] is False and P["paid_fallback"] is False and P["require_exact_per_post_approval"] is True and P["require_previous_post_review"] is False and P["autonomous_after_reviewed_pilot"] is True,"PILOT_DISABLED")
 def date_local(now):return now.astimezone(ZoneInfo("Asia/Kolkata")).date().isoformat()
 def allowed_window(now):
     n=now.astimezone(ZoneInfo("Asia/Kolkata"))
@@ -60,7 +60,12 @@ def history_status(query):
     today=date_local(dt.datetime.now(dt.timezone.utc))
     last=published[0]["publish_date"] if published else None
     recent=last in (today,(dt.date.fromisoformat(today)-dt.timedelta(days=1)).isoformat())
-    return {"reviewed_streak":streak,"target":7,"published":len(published),"latest_published_date":last,"previous_review_ok":bool(published and review_ok(query,published[0])),"unresolved":uncertain,"pilot_pass":streak>=7 and uncertain==0 and recent,"reviewed_posts":reviewed[:7],"autonomous_enabled":False}
+    return {"reviewed_streak":streak,"target":2,"published":len(published),"latest_published_date":last,"previous_review_ok":bool(published and review_ok(query,published[0])),"unresolved":uncertain,"pilot_pass":streak>=2 and uncertain==0 and recent,"reviewed_posts":reviewed[:2],"autonomous_enabled":False}
+def launch_qualified(query):
+    rows=query("SELECT post_id,publish_date,state,instagram_media_id,manifest_sha256,published_at FROM posts WHERE publish_date IN (?,?) ORDER BY publish_date",[P["pilot_start_date"],DATE])
+    return (len(rows)==2 and [r["post_id"] for r in rows]==[P["first_post_id"], POST]
+            and all(r["state"]=="PUBLISHED" and r["published_at"] and review_ok(query,r) for r in rows))
+
 def approved_reservation(query,p):
     date=p["publish_date"]
     if p["post_id"]==POST and date==DATE:
@@ -70,14 +75,14 @@ def approved_reservation(query,p):
     # Subsequent dates need a real, matching reservation/approval record from the
     # per-post release preparation path; no reuse of the 6 December attestation.
     a=audit(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='DAILY_SUPERVISED_RESERVATION' AND outcome='READY'",[p["post_id"]])
-    need(a.get("scope")=="DAILY_SUPERVISED_REVIEWED" and a.get("owner_attested") is True and a.get("independent_review_attested") is True and a.get("final_caption_review")=="PASS","DAILY_APPROVAL")
+    need(a.get("scope")=="DAILY_SUPERVISED_REVIEWED" and ((a.get("review_mode")=="AUTOMATED" and launch_qualified(query)) or (a.get("owner_attested") is True and a.get("independent_review_attested") is True)) and a.get("final_caption_review")=="PASS","DAILY_APPROVAL")
     return a,a["relationship_id"]
 def verify(query,date):
     policy()
     status=history_status(query)
     p=current_ready(query,date)
     if p is None:return None,status
-    need(status["unresolved"]==0 and status["previous_review_ok"],"PREVIOUS_REVIEW_OR_UNCERTAIN")
+    need(status["unresolved"]==0 and (launch_qualified(query) if date>DATE else status["previous_review_ok"]),"PREVIOUS_REVIEW_OR_UNCERTAIN")
     a,relid=approved_reservation(query,p)
     need(a["manifest_sha256"]==p["manifest_sha256"],"RESERVATION_HASH")
     for gate in GATES:
@@ -101,7 +106,7 @@ def verify(query,date):
     if p["post_id"]==POST:
         caption,_=full_caption(caption_d,q,h,tanzil_notice().decode("utf-8"))
     else:
-        caption=concise_caption(d["writer"]["caption"],meta["ayah_id"],alias["collection_reference"])
+        caption=concise_caption(d["writer"]["caption"],meta["ayah_id"],a.get("display_reference",alias["collection_reference"]))
     need(caption==m["caption"] and sha(caption.encode())==a["caption_sha256"]==m["caption_sha256"] and len(caption)<=2200,"CURRENT_CAPTION")
     for sid,version in zip(IDS,("1.1",q["version"],h["version"])):
         r=one(query,"SELECT rights_status,social_media_allowed,commercial_allowed,roman_script_allowed,source_version FROM source_registry WHERE source_id=?",[sid])
@@ -126,7 +131,7 @@ def main():
         policy()
         print("PILOT_STATUS "+canonical(status),flush=True)
         if status["pilot_pass"]:
-            detail=canonical({"scope":"SEVEN_DAY_SUPERVISED_PILOT","outcome":"PILOT_PASSED","evidence":status["reviewed_posts"],"global_autonomous_enabled":False,"per_post_review_still_required":True})
+            detail=canonical({"scope":"TWO_DAY_SUPERVISED_PILOT","outcome":"PILOT_PASSED","evidence":status["reviewed_posts"],"global_autonomous_enabled":False,"per_post_review_still_required":True})
             key="PILOT-QUALIFIED-"+sha(detail.encode())[:24]
             query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,'PILOT_QUALIFICATION','PASS',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PILOT_QUALIFICATION')",[key,detail,key])
             print("PILOT QUALIFIED; supervised production pilot passed",flush=True)

@@ -47,6 +47,41 @@
           "#DeenFlowAI"
         ]
       }
+    },
+    "iman-04": {
+      "ayah_id": "99:8",
+      "hadith_provider_id": "2962",
+      "canonical_id": "sahih-muslim:1678",
+      "collection_reference": "Sahih Muslim 1678",
+      "collection_arabic": "مسلم",
+      "collection_number": "1678",
+      "brief": "Aakhirat mein insaan apne amal ka nateeja dekhega. Khoonrezi ki sangini ko samjhein aur jhagre ko barhne se rokein.",
+      "status": "CANDIDATE_ONLY",
+      "evidence_links": [
+        "https://quran.com/99/8",
+        "https://hadeethenc.com/ur/browse/hadith/2962"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Aakhirat mein hisaab",
+        "introduction": "Doosron ke saath hamara sulook bhi hamare amal ka hissa hai.",
+        "understanding": "Khoonrezi ki sangini yaad rakhein. Jhagra barhne lage to kisi ko chot pahunchane se pehle ruk jaein.",
+        "actions": [
+          "Gusse mein haath uthane se bachein.",
+          "Jhagra barhe to faasla bana lein.",
+          "Zaroorat par kisi bharosemand shakhs se madad lein."
+        ],
+        "caption": "Aakhirat mein chhoti se chhoti burai bhi saamne aayegi. Gusse mein kisi ko chot pahunchane se pehle ruk jaein.",
+        "alt_text": [
+          "Aakhirat ka hisaab",
+          "Asal ayat aur tarjuma",
+          "Khoonrezi ke bare mein hadith",
+          "Jhagra barhne se rokna",
+          "Rozmarrah ke teen qadam"
+        ],
+        "cta": "Gusse ke waqt aap ko rukne mein kis baat se madad milti hai?",
+        "hashtags": []
+      }
     }
   },
   "pre_inference_recovery": {

@@ -50,6 +50,7 @@ def metadata(q,h,a,hid,seed=None):
     return {"ayah_id":a,"hadith_provider_id":hid,"quran_arabic_sha256":q["arabic_sha256"],"quran_urdu_sha256":q["urdu_sha256"],"hadith_urdu_sha256":h["urdu_sha256"],"quran_notice_sha256":sha(q["source_notice"].encode()),"hadith_notice_sha256":sha(h["source_notice"].encode()),"quran_version":q["version"],"hadith_version":h["version"],"grade":"SAHIH_SOURCE_METADATA","canonical_candidate":seed["canonical_id"] if seed else None}
 def writer_payload(topic,seed):
     style=(ROOT/"editorial/prompts/writer.md").read_text()
+    style=style.replace("Return exactly one JSON object with keys:", "The nested writer object has keys:")
     instruction="You are drafting original Roman Urdu educational copy for private review only. The following writer rules apply to the nested writer object. Do not output quotations, scripture, translations, legal rulings or grading. Use only the original topic/brief; no claims about exact evidence. Return one JSON object with exactly ayah_id (string), hadith_provider_id (string) and writer (nested DRAFT object). If fixed IDs supplied, copy them exactly. Otherwise suggest ONE Quran surah:ayah and ONE HadeethEnc numeric record ID as unverified leads only. Never imply a source was verified. If uncertain output {\\\"status\\\":\\\"REJECT\\\"}.\n"+style
     data={"topic_id":topic["topic_id"],"title":topic["title"],"research_objective":topic["research_objective"],"fixed_candidate":{k:seed[k] for k in ("ayah_id","hadith_provider_id","brief")} if seed else None}
     return {"messages":[{"role":"system","content":instruction},{"role":"user","content":canonical(data)}],"max_tokens":1200,"stream":False,"reasoning_effort":"low"}
@@ -80,13 +81,20 @@ def generate(query,topic,date,*,budget,qfetch=quran,hfetch=hadith):
         # Recovery only for a recorded pre-inference HOLD with zero AI admissions.
         # Never replay inference or a completed/uncertain generation.
         previous=query("SELECT outcome,json_extract(detail,'$.failed_stage') AS failed_stage FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id DESC LIMIT 1",[key,STAGE])
-        if previous!=[{"outcome":"HOLD","failed_stage":"WRITER"}] or not fallback_allowed(query,date,seed):
+        schema_hold=query("SELECT outcome, json_extract(detail,'$.reason') AS reason FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id DESC LIMIT 1",[key,STAGE])
+        if seed and seed.get("fallback_writer") and schema_hold==[{"outcome":"HOLD","reason":"PROPOSAL_SCHEMA"}]:
+            key+="-validated-seed"
+            recovered=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) RETURNING run_id",[key,STAGE,canonical({"date":date,"topic_id":topic["topic_id"]}),key,STAGE])
+            if not recovered:return
+            seeded=True
+        elif previous!=[{"outcome":"HOLD","failed_stage":"WRITER"}] or not fallback_allowed(query,date,seed):
             print("PHASE14 SKIP_ALREADY_ATTEMPTED");return
-        key+="-seed-recovery"
-        recovery=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) AND NOT EXISTS(SELECT 1 FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=?) RETURNING run_id",[key,STAGE,canonical({"date":date,"topic_id":topic["topic_id"],"publishable":False}),key,STAGE,date])
-        if recovery!=[{"run_id":key}]:
-            print("PHASE14 SKIP_ALREADY_ATTEMPTED");return
-        seeded=True
+        else:
+            key+="-seed-recovery"
+            recovery=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) AND NOT EXISTS(SELECT 1 FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=?) RETURNING run_id",[key,STAGE,canonical({"date":date,"topic_id":topic["topic_id"],"publishable":False}),key,STAGE,date])
+            if recovery!=[{"run_id":key}]:
+                print("PHASE14 SKIP_ALREADY_ATTEMPTED");return
+            seeded=True
     state="WRITER"
     try:
         if not seeded:

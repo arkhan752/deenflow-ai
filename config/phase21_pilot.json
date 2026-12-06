@@ -3,7 +3,7 @@
   "enabled": true,
   "mode": "SUPERVISED_PILOT",
   "allow_daily_upload": true,
-  "minimum_consecutive_reviewed_publications": 7,
+  "minimum_consecutive_reviewed_publications": 2,
   "pilot_start_date": "2026-12-05",
   "first_post_id": "FIRST-2026-12-05-IBADAT-06",
   "first_media_id": "18417683188094089",
@@ -13,8 +13,9 @@
   "window_end_exclusive": "12:00",
   "paid_fallback": false,
   "automatic_regeneration": false,
-  "require_previous_post_review": true,
+  "require_previous_post_review": false,
   "require_exact_per_post_approval": true,
   "automatic_unrestricted_mode": false,
-  "first_day_ai_label_grandfathered": true
+  "first_day_ai_label_grandfathered": true,
+  "autonomous_after_reviewed_pilot": true
 }

@@ -7,7 +7,7 @@ const BASE="https://arkhan752.github.io/deenflow-ai/";
 const hash=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
 const gates=["source_notices","source_rights","relationship","editorial","semantic","render","visual_review","https","budget","launch_approval"];
 export async function readBounded(url,limit,fetcher=fetch){
-  if(!url.startsWith(BASE)||!/^https:\/\/arkhan752\.github\.io\/deenflow-ai\/(?:manifest\/\d{4}-\d{2}-\d{2}\.json|media\/\d{4}-\d{2}-\d{2}\/slide-[1-5]\.jpg)$/.test(url))throw Error("RUNTIME_MEDIA_URL");
+  if(!url.startsWith(BASE)||!/^https:\/\/arkhan752\.github\.io\/deenflow-ai\/(?:manifest\/\d{4}-\d{2}-\d{2}\.json|media\/\d{4}-\d{2}-\d{2}\/slide-[1-6]\.jpg)$/.test(url))throw Error("RUNTIME_MEDIA_URL");
   const r=await fetcher(url,{redirect:"error",signal:AbortSignal.timeout(20000)});
   if(!r.ok||!r.body)throw Error("RUNTIME_MEDIA_HTTP");
   const reader=r.body.getReader(),chunks=[];let size=0;

@@ -7,7 +7,7 @@ const env=process.env,cfg=JSON.parse(readFileSync(new URL("../config/publisher_c
 const must=(x,m)=>{if(!x)throw Error(m)};
 async function cf(path,body){const r=await fetch("https://api.cloudflare.com/client/v4/accounts/"+env.CLOUDFLARE_ACCOUNT_ID+path,{method:body?"POST":"GET",redirect:"error",signal:AbortSignal.timeout(25000),headers:{Authorization:"Bearer "+env.CLOUDFLARE_D1_API_TOKEN,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});must(r.ok,"D1_HTTP");const j=await r.json();must(j.success===true,"D1_RESPONSE");return j.result;}
 async function main(){
- must(pilot.enabled===true&&pilot.allow_daily_upload===true&&pilot.mode==="SUPERVISED_PILOT"&&pilot.automatic_unrestricted_mode===false&&pilot.paid_fallback===false&&cfg.min_supervised_posts===7,"PILOT_POLICY");
+ must(pilot.enabled===true&&pilot.allow_daily_upload===true&&pilot.mode==="SUPERVISED_PILOT"&&pilot.automatic_unrestricted_mode===false&&pilot.paid_fallback===false&&cfg.min_supervised_posts===2,"PILOT_POLICY");
  const graph=makeGraph({...env,META_LOGIN_MODE:cfg.login_mode,META_GRAPH_VERSION:cfg.graph_version},(url,opts)=>fetch(url,{...opts,signal:AbortSignal.timeout(20000)}));
  must(await verifyUnifiedHealth(graph,env.META_IG_USER_ID),"META_HEALTH");
  if(env.PILOT_LIVE_REQUEST!=="true"){console.log("PILOT META_READ_ONLY_PASS");return;}

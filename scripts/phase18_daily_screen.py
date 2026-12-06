@@ -34,7 +34,11 @@ def run(query,date,budget):
     if cfg["daily_screening_enabled"] is not True:raise SmokeError("SCREENING_DISABLED")
     benchmark=one(query,"SELECT detail FROM execution_logs WHERE stage='PHASE18_SEMANTIC_CALIBRATION' AND outcome='BENCHMARK_PASS' AND json_extract(detail,'$.benchmark_sha256')=?",[cfg["benchmark_sha256"]])
     verify_benchmark(benchmark,cfg)
-    draft=one(query,"SELECT detail FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION' AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=?",[date])
+    draft_rows=query("SELECT detail FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION' AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=?",[date])
+    if not draft_rows:
+        raise SmokeError("NO_COMPLETED_WRITER_DRAFT")
+    if len(draft_rows)!=1:raise SmokeError("AMBIGUOUS_WRITER_DRAFT")
+    draft=json.loads(draft_rows[0]["detail"])
     digest=sha(canonical(draft).encode())
     critic=one(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_CRITIC' AND outcome='PROSE_PASS'",["PHASE15-"+date])
     render=one(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_RENDER' AND outcome='ENCRYPTED_REVIEW_READY'",["PHASE15-"+date])

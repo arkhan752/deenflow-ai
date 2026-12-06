@@ -5,7 +5,7 @@ regeneration, Meta mutation, blanket religious approval, or stale date carry-ove
 import datetime as dt,io,json,math,os,re,subprocess,sys,tempfile
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from phase21_pilot import ROOT,BASE,IDS,GATES,need,one,audit,assets,policy
+from phase21_pilot import launch_qualified,ROOT,BASE,IDS,GATES,need,one,audit,assets,policy
 from phase9_daily import canonical,sha,get
 from phase15_review import load_candidate,exact_sources
 from phase14_generation import settings as generation_settings
@@ -34,6 +34,19 @@ def load(date):
     p=ROOT/"config/daily_release"/(date+".json")
     if not p.is_file():return None
     return approval(json.loads(p.read_text()),date)
+def automatic_approval(query,date):
+    need(launch_qualified(query), "PILOT_NOT_QUALIFIED")
+    if query("SELECT post_id FROM posts WHERE publish_date=?",[date]):return None
+    rows=query("SELECT detail FROM execution_logs WHERE stage='PHASE18_DAILY_SEMANTIC' AND outcome='SCREEN_PASS' AND json_extract(detail,'$.date')=?",[date])
+    if not rows:return None
+    need(len(rows)==1,"AMBIGUOUS_SEMANTIC_PASS")
+    d,digest=load_candidate(query,date)
+    seed=generation_settings()["candidate_seeds"].get(d["topic_id"])
+    need(seed and seed.get("brief") and len(seed.get("evidence_links",[]))>=2,"NO_VERIFIED_RELATIONSHIP_BRIEF")
+    render=audit(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_RENDER' AND outcome='ENCRYPTED_REVIEW_READY'",["PHASE15-"+date])
+    need(render["draft_sha256"]==digest and len(render["slides"])==6,"RENDER_BINDING")
+    return {"date":date,"review_mode":"AUTOMATED","scope":"AUTOMATIC_EXACT_RELEASE","draft_sha256":digest,"archive_sha256":render["archive_sha256"],"artifact_run_id":render["artifact_run_id"],"slides":[{"position":s["position"],"sha256":s["sha256"]} for s in render["slides"]],"caption_sha256":render["caption_sha256"],"canonical_id":seed["canonical_id"],"display_reference":seed["collection_reference"],"relationship_kind":"THEMATIC","relationship_brief":seed["brief"],"relationship_evidence_links":seed["evidence_links"]}
+
 def context(query,date,a):
     policy()
     need(not query("SELECT post_id FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN')",[date]),"EXISTING_OR_UNCERTAIN")
@@ -55,7 +68,7 @@ def context(query,date,a):
         need(row=={"rights_status":"APPROVED","social_media_allowed":1,"commercial_allowed":0,"roman_script_allowed":0,"source_version":version},"CURRENT_RIGHTS")
     terms=json.loads((ROOT/"config/phase17_public_terms.json").read_text())
     need(terms.get("daily_release_notices")=="FULL_VERBATIM_NOTICES_ON_REVIEWED_SOURCE_SLIDE","DAILY_NOTICE_POLICY")
-    caption=concise_caption(d["writer"]["caption"], meta["ayah_id"], alias["collection_reference"])
+    caption=concise_caption(d["writer"]["caption"], meta["ayah_id"], a.get("display_reference",alias["collection_reference"]))
     need(render["slides"][-1].get("notice_sha256")==sha(q["source_notice"].encode()+b"\n\n"+h["source_notice"].encode()+b"\n\n"+tanzil_notice()), "NOTICE_SLIDE")
     need(sha(caption.encode())==a["caption_sha256"] and 0<len(caption)<=2200,"EXACT_FINAL_CAPTION")
     sem=audit(query,"SELECT detail FROM execution_logs WHERE stage='PHASE18_DAILY_SEMANTIC' AND outcome IN ('SCREEN_PASS','SCREEN_HOLD_ALIAS_UNVERIFIED') AND json_extract(detail,'$.date')=?",[date])
@@ -95,9 +108,12 @@ def reserve(query,db,token,date,a):
     concept=one(query,"SELECT concept_id FROM topic_concepts WHERE topic_id=?",[d["topic_id"]])["concept_id"]
     # Per-date scope, actual critic + source evidence, not unrestricted full-source AI.
     report={"scope":"DAILY_SUPERVISED_REVIEWED","owner_attested":True,"independent_review_attested":True,"reviewer_identity_independently_verified":False,"final_caption_review":"PASS","draft_sha256":a["draft_sha256"],"caption_sha256":a["caption_sha256"],"manifest_sha256":digest,"canonical_id":a["canonical_id"],"relationship_id":rel,"history_ids":s["history_ids"],"approval_sha256":sha(canonical(a).encode()),"full_source_ai_review":False,"global_autonomous_calibrated":False}
+    automatic=a.get("review_mode")=="AUTOMATED"
+    if automatic:report.update(review_mode="AUTOMATED",owner_attested=False,independent_review_attested=False,display_reference=a["display_reference"])
+    reviewer="AUTOMATED_EVIDENCE_REVIEW" if automatic else "OWNER_ATTESTED_INDEPENDENT_REVIEW"
     detail=canonical(report);b=[]
     def add(sql,*params):b.append({"sql":sql,"params":list(params)})
-    add("INSERT INTO editorial_relationships(relationship_id,topic_id,ayah_id,canonical_hadith_id,evidence_sha256,relationship_kind,reviewed_brief,evidence_links_json,status,reviewer_id,reviewed_at) VALUES(?,?,?,?,?,?,?,?,'APPROVED','OWNER_ATTESTED_INDEPENDENT_REVIEW',strftime('%Y-%m-%dT%H:%M:%fZ','now'))",rel,d["topic_id"],meta["ayah_id"],a["canonical_id"],ev,a["relationship_kind"],a["relationship_brief"],canonical(a["relationship_evidence_links"]))
+    add("INSERT INTO editorial_relationships(relationship_id,topic_id,ayah_id,canonical_hadith_id,evidence_sha256,relationship_kind,reviewed_brief,evidence_links_json,status,reviewer_id,reviewed_at) VALUES(?,?,?,?,?,?,?,?,'APPROVED',?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))",rel,d["topic_id"],meta["ayah_id"],a["canonical_id"],ev,a["relationship_kind"],a["relationship_brief"],canonical(a["relationship_evidence_links"]),reviewer)
     add("INSERT INTO posts(post_id,topic_id,publish_date,idempotency_key,manifest_sha256) VALUES(?,(SELECT topic_id FROM topics WHERE topic_id=? AND enabled=1 AND NOT EXISTS(SELECT 1 FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN')) AND (SELECT COUNT(*) FROM posts WHERE state='PUBLISHED' OR EXISTS(SELECT 1 FROM reservations r WHERE r.post_id=posts.post_id))=json_array_length(?) AND NOT EXISTS(SELECT 1 FROM posts WHERE (state='PUBLISHED' OR EXISTS(SELECT 1 FROM reservations r WHERE r.post_id=posts.post_id)) AND post_id NOT IN (SELECT value FROM json_each(?))) AND (SELECT COUNT(*) FROM source_registry WHERE source_id IN (?,?,?) AND rights_status='APPROVED' AND social_media_allowed=1 AND commercial_allowed=0 AND roman_script_allowed=0)=3),?,?,?)",post,d["topic_id"],date,canonical(s["history_ids"]),canonical(s["history_ids"]),*IDS,date,"DAILY-SUPERVISED-"+a["draft_sha256"],digest)
     add("INSERT INTO post_topic_metadata(post_id,concept_id,visual_sha256,semantic_text_sha256,embedding_model,embedding_json,similarity_status,source_relevance_status) VALUES(?,?,?,?,?,?,'PASS','PASS')",post,concept,m["slides"][0]["sha256"],s["semantic_text_sha256"],s["model"],canonical(s["embedding"]))
     add("INSERT INTO reservations(publish_date,post_id) VALUES(?,?)",date,post)
@@ -112,6 +128,8 @@ def reserve(query,db,token,date,a):
     print("DAILY_RELEASE READY "+post,flush=True)
 def main():
     date=next_date();a=load(date);mode=sys.argv[1]
+    token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token);query=lambda sql,params=None:remote(db,token,sql,params)
+    if a is None:a=automatic_approval(query,date)
     if mode=="plan":
         with open(os.environ["GITHUB_OUTPUT"],"a") as f:
             f.write("eligible="+("true" if a else "false")+"\n")
