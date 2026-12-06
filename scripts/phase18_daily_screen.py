@@ -45,12 +45,18 @@ def run(query,date,budget):
     if critic["draft_sha256"]!=digest or render["draft_sha256"]!=digest:raise SmokeError("DRAFT_HASH")
     notes=json.loads((ROOT/"config/phase15_review.json").read_text())["visual_summaries"].get(draft["topic_id"],{"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."})
     prose=full_prose(draft["writer"],notes);ph=sha(prose.encode())
+    key="PHASE18-DAILY-"+date+"-"+digest[:16]
+    # Scheduled reruns must not treat this exact already-screened reservation as
+    # uncertain history or repeat inference. Never convert a prior HOLD to PASS.
+    existing=query("SELECT outcome FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id",[key,STAGE])
+    if existing:
+        if existing==[{"outcome":"STARTED"},{"outcome":"SCREEN_PASS"}]:
+            print("PHASE18 DAILY SKIP_EXISTING_SCREEN_PASS");return
+        raise SmokeError("SCREENING_PREVIOUS_HOLD_OR_INCOMPLETE")
     hist=history(query)
     if any(h["state"]!="PUBLISHED" for h in hist):raise SmokeError("HISTORY_UNCERTAIN")
     if len(hist)>10000:raise SmokeError("HISTORY_LIMIT")
     history_ids=[h["post_id"] for h in hist]
-    key="PHASE18-DAILY-"+date+"-"+digest[:16]
-    if query("SELECT outcome FROM execution_logs WHERE run_id=? AND stage=?",[key,STAGE]):print("PHASE18 DAILY SKIP_EXISTING");return
     if query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) RETURNING run_id",[key,STAGE,canonical({"draft_sha256":digest,"history_ids":history_ids}),key,STAGE])!=[{"run_id":key}]:raise SmokeError("SCREENING_LOCK")
     try:
         old=query("SELECT detail FROM execution_logs WHERE stage='PHASE16_SEMANTIC' AND outcome='SCREENING_COMPLETE' AND run_id=? AND json_extract(detail,'$.draft_sha256')=?",["PHASE16-"+date,digest])
