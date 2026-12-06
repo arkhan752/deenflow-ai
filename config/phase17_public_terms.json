@@ -8,6 +8,7 @@
   "roman_transliteration": false,
   "commercial": false,
   "notices": "FULL_VERBATIM_NOTICES_IN_SAME_POST_CAPTION",
+  "daily_release_notices": "FULL_VERBATIM_NOTICES_ON_REVIEWED_SOURCE_SLIDE",
   "require_fresh_versions": true,
   "require_no_ads": true,
   "source_urls": {

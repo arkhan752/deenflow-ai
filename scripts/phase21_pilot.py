@@ -9,6 +9,7 @@ from phase9_daily import canonical,sha,get
 from phase15_review import load_candidate,exact_sources
 from phase14_generation import settings as generation_settings
 from phase17_compliance import full_caption
+from caption_format import concise_caption
 from phase10_release_preflight import tanzil_notice
 from phase6_seed_d1 import find_db,remote
 from phase3_cloudflare import secret,SmokeError
@@ -84,7 +85,7 @@ def verify(query,date):
     raw,k=get(BASE+"manifest/"+date+".json",65536)
     need(k=="application/json" and sha(raw)==p["manifest_sha256"],"PUBLIC_MANIFEST_HASH")
     m=json.loads(raw)
-    need(m["kind"]=="VERIFIED_SOURCE" and m["status"]=="READY" and m["publishable"] is True and m["verification_status"]=="PASS" and m["post_id"]==p["post_id"] and m["post_date"]==date and m["source_ids"]==IDS and len(m["slides"])==5,"MANIFEST")
+    need(m["kind"]=="VERIFIED_SOURCE" and m["status"]=="READY" and m["publishable"] is True and m["verification_status"]=="PASS" and m["post_id"]==p["post_id"] and m["post_date"]==date and m["source_ids"]==IDS and len(m["slides"])==(5 if p["post_id"]==POST else 6),"MANIFEST")
     for i,row in enumerate(m["slides"],1):
         need(row["position"]==i and row["url"]==BASE+"media/"+date+"/slide-"+str(i)+".jpg" and row["dimensions"]==[1080,1350],"SLIDE_PATH")
     assets(m)
@@ -93,11 +94,14 @@ def verify(query,date):
     meta=d["source_metadata"]
     seed=generation_settings()["candidate_seeds"].get(d["topic_id"])
     q,h=exact_sources(d,seed)
-    alias=one(query,"SELECT canonical_id,status FROM hadith_alias_registry WHERE source_id=? AND source_record_id=?",[IDS[2],meta["hadith_provider_id"]])
+    alias=one(query,"SELECT canonical_id,status,collection_reference FROM hadith_alias_registry WHERE source_id=? AND source_record_id=?",[IDS[2],meta["hadith_provider_id"]])
     canonical_id=a.get("canonical_id",meta["canonical_candidate"])
-    need(alias=={"canonical_id":canonical_id,"status":"VERIFIED"} and bool(canonical_id),"CURRENT_ALIAS")
+    need(alias["canonical_id"]==canonical_id and alias["status"]=="VERIFIED" and bool(canonical_id),"CURRENT_ALIAS")
     caption_d={**d,"source_metadata":{**meta,"canonical_candidate":canonical_id}}
-    caption,_=full_caption(caption_d,q,h,tanzil_notice().decode("utf-8"))
+    if p["post_id"]==POST:
+        caption,_=full_caption(caption_d,q,h,tanzil_notice().decode("utf-8"))
+    else:
+        caption=concise_caption(d["writer"]["caption"],meta["ayah_id"],alias["collection_reference"])
     need(caption==m["caption"] and sha(caption.encode())==a["caption_sha256"]==m["caption_sha256"] and len(caption)<=2200,"CURRENT_CAPTION")
     for sid,version in zip(IDS,("1.1",q["version"],h["version"])):
         r=one(query,"SELECT rights_status,social_media_allowed,commercial_allowed,roman_script_allowed,source_version FROM source_registry WHERE source_id=?",[sid])

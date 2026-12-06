@@ -27,9 +27,10 @@ export async function validateManifest(bytes,post,date){
   if(!(bytes instanceof Uint8Array)||bytes.length>65536||!hex(post.manifest_sha256)||await sha256(bytes)!==post.manifest_sha256)throw Error("MANIFEST_HASH");
   const m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
   if(m.kind!=="VERIFIED_SOURCE"||m.status!=="READY"||m.verification_status!=="PASS"||m.publishable!==true||m.post_date!==date||post.publish_date!==date||m.post_id!==post.post_id||
-     !Array.isArray(m.slides)||m.slides.length!==5||typeof m.caption!=="string"||!m.caption.trim()||m.caption.length>2200||
+     !Array.isArray(m.slides)||m.slides.length!==(m.release_scope==="DAILY_SUPERVISED_REVIEWED"?6:5)||typeof m.caption!=="string"||!m.caption.trim()||m.caption.length>2200||
      !Array.isArray(m.source_ids)||m.source_ids.length<2||m.source_ids.some(s=>typeof s!=="string"||s.startsWith("FIXTURE")))throw Error("MANIFEST_GATE");
-  for(let i=0;i<5;i++){const s=m.slides[i];if(s.position!==i+1||s.url!==BASE+"media/"+date+"/slide-"+(i+1)+".jpg"||!hex(s.sha256)||JSON.stringify(s.dimensions)!=="[1080,1350]")throw Error("MEDIA_GATE");}
+  if(m.release_scope==="DAILY_SUPERVISED_REVIEWED" && (/[#＃]/u.test(m.caption)||m.caption.length>650))throw Error("CAPTION_STYLE");
+  for(let i=0;i<m.slides.length;i++){const s=m.slides[i];if(s.position!==i+1||s.url!==BASE+"media/"+date+"/slide-"+(i+1)+".jpg"||!hex(s.sha256)||JSON.stringify(s.dimensions)!=="[1080,1350]")throw Error("MEDIA_GATE");}
   return m;
 }
 export async function verifiedMedia(m,read){

@@ -16,6 +16,7 @@ from phase9_review_bundle import validate_password, encrypt
 from phase10_release_preflight import tanzil_notice
 from verbatim_source import quran, hadith
 from PIL import Image
+from notice_slide import render_notice_slide
 import content_engine as ce
 import background, premium, renderer
 from topic_engine import cosine
@@ -108,6 +109,12 @@ def render_once(q,h,d,notes,bg,folder):
         if n==2 and not {"arabic","urdu"}.issubset(fields):raise SmokeError("QURAN_FIELDS")
         if n==3 and not {"urdu","reference","grade"}.issubset(fields):raise SmokeError("HADITH_FIELDS")
         images.append({"position":n,"sha256":sha(raw),"dimensions":[1080,1350],"bytes":len(raw),"evidence_fields":fields})
+    notice = q["source_notice"] + "\n\n" + h["source_notice"] + "\n\n" + tanzil_notice().decode()
+    credits = q["attribution"] + "\nHadeethEnc.com " + h["version"] + "\n\n" + notice
+    raw = render_notice_slide(credits)
+    (folder/"slide-6.jpg").write_bytes(raw)
+    images.append({"position":6,"sha256":sha(raw),"dimensions":[1080,1350],"bytes":len(raw),
+                   "evidence_fields":["source_notices"],"notice_sha256":sha(notice.encode())})
     return images
 def main():
     settings();config()
@@ -144,7 +151,7 @@ def main():
             # Full exact notices remain in the encrypted package; placement not yet approved.
             (folder/"caption-preview.txt").write_text(d["caption_preview"],encoding="utf-8")
             (folder/"source-notices.txt").write_bytes(q["source_notice"].encode()+b"\n\n"+h["source_notice"].encode()+b"\n\n"+tanzil_notice())
-            report={"date":date,"topic_id":d["topic_id"],"draft_sha256":digest,"critic_sha256":sha(canonical(critic).encode()),"source_metadata":d["source_metadata"],"slides":images,"caption_sha256":sha(d["caption_preview"].encode()),"notice_sha256":sha((folder/"source-notices.txt").read_bytes()),"background_sha256":sha((bgpath/"background.jpg").read_bytes()),"rights":rights(query),"source_notice_placement":"PENDING","alias_status":d["alias_status"],"relationship_status":"PENDING","visual_review":"PENDING","semantic_status":"HOLD_UNCALIBRATED","production_receipt":"PENDING","ai_label_required":True,"automatic_regeneration":False,"publishable":False}
+            report={"date":date,"topic_id":d["topic_id"],"draft_sha256":digest,"critic_sha256":sha(canonical(critic).encode()),"source_metadata":d["source_metadata"],"slides":images,"caption_sha256":sha(d["caption_preview"].encode()),"notice_sha256":sha((folder/"source-notices.txt").read_bytes()),"background_sha256":sha((bgpath/"background.jpg").read_bytes()),"rights":rights(query),"source_notice_placement":"IN_CAROUSEL","alias_status":d["alias_status"],"relationship_status":"PENDING","visual_review":"PENDING","semantic_status":"HOLD_UNCALIBRATED","production_receipt":"PENDING","ai_label_required":True,"automatic_regeneration":False,"publishable":False}
             (folder/"review.json").write_text(canonical(report),encoding="utf-8")
             dest=ROOT/"phase15-review-encrypted.7z"
             encrypt(folder,dest,password)

@@ -9,7 +9,8 @@ from phase21_pilot import ROOT,BASE,IDS,GATES,need,one,audit,assets,policy
 from phase9_daily import canonical,sha,get
 from phase15_review import load_candidate,exact_sources
 from phase14_generation import settings as generation_settings
-from phase17_compliance import full_caption,verify_package
+from phase17_compliance import verify_package
+from caption_format import concise_caption
 from phase10_release_preflight import tanzil_notice
 from phase9_review_bundle import validate_password
 from phase9_archive import immutable_write
@@ -24,7 +25,7 @@ def approval(a,date):
     need(a.get("date")==date and date>="2026-12-07","APPROVAL_DATE")
     need(all(a.get(k) is True for k in ("owner_attested","independent_review_attested","visual_review_attested","caption_review_delegated","hosting_authorized","release_authorized")),"APPROVAL_REQUIRED")
     need(a.get("scope")=="EXACT_DAILY_SUPERVISED_REVIEW" and isinstance(a.get("owner_statement"),str) and a["owner_statement"].strip() and isinstance(a.get("relationship_brief"),str) and a["relationship_brief"].strip() and a.get("relationship_kind") in ("DIRECT","THEMATIC"),"APPROVAL_SCOPE")
-    need(all(hex64(a.get(k)) for k in ("draft_sha256","archive_sha256","caption_sha256")) and len(a.get("slides",[]))==5 and all(s.get("position")==i and hex64(s.get("sha256")) for i,s in enumerate(a["slides"],1)),"APPROVAL_HASHES")
+    need(all(hex64(a.get(k)) for k in ("draft_sha256","archive_sha256","caption_sha256")) and len(a.get("slides",[]))==6 and all(s.get("position")==i and hex64(s.get("sha256")) for i,s in enumerate(a["slides"],1)),"APPROVAL_HASHES")
     need(type(a.get("artifact_run_id")) is int and a["artifact_run_id"]>0 and isinstance(a.get("canonical_id"),str) and re.fullmatch(r"[a-z0-9_-]+:[0-9]+",a["canonical_id"]) is not None,"APPROVAL_REFERENCE")
     links=a.get("relationship_evidence_links")
     need(isinstance(links,list) and len(links)>=2 and all(isinstance(x,str) and x.startswith("https://") and len(x)<500 for x in links),"APPROVAL_EVIDENCE")
@@ -52,8 +53,10 @@ def context(query,date,a):
     for sid,version in zip(IDS,("1.1",q["version"],h["version"])):
         row=one(query,"SELECT rights_status,social_media_allowed,commercial_allowed,roman_script_allowed,source_version FROM source_registry WHERE source_id=?",[sid])
         need(row=={"rights_status":"APPROVED","social_media_allowed":1,"commercial_allowed":0,"roman_script_allowed":0,"source_version":version},"CURRENT_RIGHTS")
-    cd={**d,"source_metadata":{**meta,"canonical_candidate":a["canonical_id"]}}
-    caption,_=full_caption(cd,q,h,tanzil_notice().decode("utf-8"))
+    terms=json.loads((ROOT/"config/phase17_public_terms.json").read_text())
+    need(terms.get("daily_release_notices")=="FULL_VERBATIM_NOTICES_ON_REVIEWED_SOURCE_SLIDE","DAILY_NOTICE_POLICY")
+    caption=concise_caption(d["writer"]["caption"], meta["ayah_id"], alias["collection_reference"])
+    need(render["slides"][-1].get("notice_sha256")==sha(q["source_notice"].encode()+b"\n\n"+h["source_notice"].encode()+b"\n\n"+tanzil_notice()), "NOTICE_SLIDE")
     need(sha(caption.encode())==a["caption_sha256"] and 0<len(caption)<=2200,"EXACT_FINAL_CAPTION")
     sem=audit(query,"SELECT detail FROM execution_logs WHERE stage='PHASE18_DAILY_SEMANTIC' AND outcome IN ('SCREEN_PASS','SCREEN_HOLD_ALIAS_UNVERIFIED') AND json_extract(detail,'$.date')=?",[date])
     need(sem["draft_sha256"]==digest and sem["model"]=="@cf/baai/bge-m3" and sem["benchmark_sha256"]=="2fbc35d0c910bf79b7f52c6ef6de08d93a918c57218d207facc99206d86f0c3d" and sem["decision"] in ("PASS","HOLD_ALIAS_UNVERIFIED"),"SEMANTIC_EVIDENCE")

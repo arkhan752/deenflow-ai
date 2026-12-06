@@ -50,7 +50,7 @@ def validate_writer(raw):
     if len({x.strip().casefold() for x in actions})!=3:raise EditorialError("Duplicate actions")
     d["alt_text"]=list_of_strings(d["alt_text"],5,160,"alt_text")
     tags=d["hashtags"]
-    if not isinstance(tags,list) or not 3<=len(tags)<=8 or any(not isinstance(x,str) or not re.fullmatch(r"#[A-Za-z][A-Za-z0-9_]{1,39}",x) for x in tags) or len(set(x.casefold() for x in tags))!=len(tags):
+    if not isinstance(tags,list) or (tags and not 3<=len(tags)<=8) or any(not isinstance(x,str) or not re.fullmatch(r"#[A-Za-z][A-Za-z0-9_]{1,39}",x) for x in tags) or len(set(x.casefold() for x in tags))!=len(tags):
         raise EditorialError("Invalid hashtags")
     return d
 def validate_evidence(e,*,synthetic=False):

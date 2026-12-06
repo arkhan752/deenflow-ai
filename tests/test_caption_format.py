@@ -10,13 +10,8 @@ class CaptionFormat(unittest.TestCase):
         self.h={"id":"FIXTURE-H","reference":"Fixture reference","canonical_id":"fixture:1","attribution":"Fixture provider","version":"v2","source_url":"https://example.invalid/h","source_notice":"FIXTURE RAW NOTICE H"}
     def test_readable_order_and_exact_credits(self):
         c=format_reader_caption(self.w,self.q,self.h)
-        labels=["Waqt ka khayal","Waqt ki pabandi","Apni zindagi mein:","Aaj kya badlein?","Quran aur Hadith ke hawale:","Asal zaraye:","#Waqt"]
-        self.assertEqual(sorted(c.index(x) for x in labels),[c.index(x) for x in labels])
-        for x in ("FIXTURE-Q","Fixture reference","fixture:1","FIXTURE-H","Fixture translator","Fixture provider","v1","v2",self.q["source_url"],self.h["source_url"]):self.assertIn(x,c)
-        self.assertNotIn("FIXTURE RAW NOTICE",c)
-        self.assertEqual(self.q["source_notice"],"FIXTURE RAW NOTICE Q")
-        self.assertEqual(self.h["source_notice"],"FIXTURE RAW NOTICE H")
-    def test_overflow_is_hold(self):
-        self.w["caption"]="X"*2200
-        with self.assertRaisesRegex(ValueError,"CAPTION_LENGTH_HOLD"):format_reader_caption(self.w,self.q,self.h)
-if __name__=="__main__":unittest.main()
+        self.assertEqual(c, "Waqt ki pabandi karein.\n\nQuran FIXTURE-Q | Fixture reference")
+    def test_unsupported_caption_is_rejected(self):
+        for message in ("X"*451, "#Waqt ki pabandi", "＃Waqt", "Aaj kya badlein?"):
+            with self.subTest(message=message), self.assertRaises(ValueError):
+                format_reader_caption({**self.w,"caption":message},self.q,self.h)

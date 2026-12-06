@@ -40,13 +40,15 @@ def full_caption(d,q,h,notice):
         if len(caption)<=2200 and all(x in caption for x in credits):return caption,style
     raise SmokeError("FULL_NOTICE_CAPTION_LIMIT")
 def verify_package(folder,d,render,owner,q,h):
-    expected={"caption-preview.txt","source-notices.txt","review.json",*[f"slide-{i}.jpg" for i in range(1,6)]}
+    count = len(render["slides"])
+    need(count in (5, 6), "SLIDE_COUNT")
+    expected={"caption-preview.txt","source-notices.txt","review.json",*[f"slide-{i}.jpg" for i in range(1,count+1)]}
     need({p.name for p in folder.iterdir()}==expected and all(p.is_file() and not p.is_symlink() for p in folder.iterdir()),"ARCHIVE_FILE_SET")
     m=json.loads((folder/"review.json").read_text())
     need(m=={k:v for k,v in render.items() if k not in ("archive_sha256","scope")},"ARCHIVE_MANIFEST")
     need(owner["draft_sha256"]==render["draft_sha256"] and owner["archive_sha256"]==render["archive_sha256"] and owner["caption_sha256"]==render["caption_sha256"],"OWNER_HASH")
     need(owner["slides"]==[{"position":s["position"],"sha256":s["sha256"]} for s in render["slides"]],"OWNER_SLIDES")
-    need([s["position"] for s in render["slides"]]==list(range(1,6)),"SLIDE_ORDER")
+    need([s["position"] for s in render["slides"]]==list(range(1,count+1)),"SLIDE_ORDER")
     for s in render["slides"]:
         raw=(folder/f"slide-{s['position']}.jpg").read_bytes()
         need(sha(raw)==s["sha256"] and len(raw)==s["bytes"] and 0<len(raw)<=512000,"SLIDE_HASH")
@@ -55,6 +57,9 @@ def verify_package(folder,d,render,owner,q,h):
     preview=(folder/"caption-preview.txt").read_bytes()
     need(preview==d["caption_preview"].encode() and sha(preview)==render["caption_sha256"],"CAPTION_HASH")
     notices=q["source_notice"].encode()+b"\n\n"+h["source_notice"].encode()+b"\n\n"+tanzil_notice()
+    if count == 6:
+        need(render["slides"][-1].get("notice_sha256") == sha(notices) and
+             render.get("source_notice_placement") == "IN_CAROUSEL", "NOTICE_SLIDE")
     need((folder/"source-notices.txt").read_bytes()==notices and sha(notices)==render["notice_sha256"],"NOTICE_HASH")
 def main():
     terms=json.loads((ROOT/"config/phase17_public_terms.json").read_text())
