@@ -81,7 +81,7 @@ def migrate(query):
     for stmt in statements(ROOT/"db/migrations/0004_daily_automation.sql"):query(stmt)
     if objects(query(SQL_OBJECTS))!=after:raise SmokeError("Phase 9 schema readback mismatch")
     print("PHASE9_D1_SCHEMA_PASS")
-def plan(query,refs,run_id,git_sha,now):
+def plan(query,refs,run_id,git_sha,now,*,eligible_topic_ids=None):
     if not re.fullmatch(r"[0-9]+-[0-9]+",run_id) or not re.fullmatch("[0-9a-f]{40}",git_sha):raise SmokeError("Invalid GitHub run metadata")
     c=config();date=target_date(now)
     # No production planning if an uncertain publishing event is outstanding.
@@ -95,7 +95,7 @@ def plan(query,refs,run_id,git_sha,now):
     for row in actual:
         enabled=row.pop("enabled")
         if row!=byid.get(row["topic_id"]) or enabled not in (0,1):raise SmokeError("Topic metadata differs")
-        row["enabled"]=bool(enabled)
+        row["enabled"]=bool(enabled) and (eligible_topic_ids is None or row["topic_id"] in eligible_topic_ids)
     records=history(query)
     selection=select_daily(date,actual,records,"phase9-"+date,history_complete=True)
     state="HOLD" if selection["status"]=="SELECTED" and not uncertain else "SKIP_POST"
