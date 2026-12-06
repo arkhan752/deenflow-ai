@@ -129,12 +129,18 @@ def reserve(query,db,token,date,a):
 def main():
     date=next_date();a=load(date);mode=sys.argv[1]
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token);query=lambda sql,params=None:remote(db,token,sql,params)
+    if mode=="plan":
+        existing=query("SELECT p.post_id,p.state,p.manifest_sha256 FROM posts p JOIN reservations r ON r.post_id=p.post_id AND r.publish_date=p.publish_date WHERE p.publish_date=?",[date])
+        if existing:
+            need(len(existing)==1 and existing[0]["state"] in ("READY","PUBLISHED") and hex64(existing[0]["manifest_sha256"]),"EXISTING_RESERVATION_UNCERTAIN")
+            with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("eligible=false\n")
+            print("DAILY_RELEASE SKIP_ALREADY_"+existing[0]["state"],flush=True);return
     if a is None:a=automatic_approval(query,date)
     if mode=="plan":
         with open(os.environ["GITHUB_OUTPUT"],"a") as f:
             f.write("eligible="+("true" if a else "false")+"\n")
             if a:f.write("date="+date+"\nartifact_run_id="+str(a["artifact_run_id"])+"\n")
-        print("DAILY_RELEASE "+("APPROVAL_FILE_PRESENT" if a else "HOLD_NO_EXACT_APPROVAL"))
+        print("DAILY_RELEASE "+(("AUTOMATED_APPROVAL_READY" if a.get("review_mode")=="AUTOMATED" else "APPROVAL_FILE_PRESENT") if a else "HOLD_NO_EXACT_APPROVAL"))
         return
     need(a is not None,"NO_APPROVAL")
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token);query=lambda sql,params=None:remote(db,token,sql,params)
