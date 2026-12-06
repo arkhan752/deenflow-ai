@@ -1,0 +1,25 @@
+{
+  "scope": "OWNER_REPORT_RECOMMENDED_REMAP",
+  "receipt_date": "2026-12-06",
+  "reviewer_identity_independently_verified": false,
+  "original_lead_id": "P27-11-58144",
+  "original_candidate_run_id": "SOURCE27-1c877d5df1c833cdf4bdf3e80c5aefa5",
+  "original_ayah_id": "33:5",
+  "record": {
+    "topic_id": "iman-09",
+    "ayah_id": "2:286",
+    "hadith_provider_id": "58144",
+    "canonical_lead": "bukhari:5269",
+    "brief": "Allah ki rehmat aur ghair iradi khayalat aur jaan boojh kar kiye gaye amal mein farq.",
+    "provider_url": "https://hadeethenc.com/en/browse/hadith/58144",
+    "quran_url": "https://quran.com/2/286",
+    "lead_id": "P27-11-58144-R1",
+    "tier": 2,
+    "verdict": "REPORT_RECOMMENDED_REMAP_APPLIED",
+    "scholar_guardrails": [
+      "Ghair iradi aur unacted khayalat ko amal aur irade se alag rakhein; har soch ya har jaan boojh kar kiye gaye amal ki maafi ka aam dawa na karein.",
+      "Ayat ke maani ko uske siyaq mein rakhein; waswason ke liye guilt na phailayein aur medical care ka badal na banayein."
+    ],
+    "reviewed_brief": "Allah ki rehmat aur insani istitaat ke hawale se ghair iradi khayalat aur jaan boojh kar kiye gaye amal ka farq samjhayein. Waswason ko amal na samjhein."
+  }
+}

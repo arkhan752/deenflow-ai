@@ -1,0 +1,27 @@
+name: Phase 27 - Report recommended remap
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'config/phase27_report_remap.json'
+      - 'scripts/phase27_report_remap.py'
+      - '.github/workflows/phase27-report-remap.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase27-source-discovery
+  cancel-in-progress: false
+jobs:
+  remap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and admit exact report-recommended correction
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase27_report_remap.py

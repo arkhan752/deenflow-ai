@@ -23,6 +23,11 @@ def verified_candidate(query,key):
         cfg=json.loads((Path(__file__).resolve().parents[1]/"config/phase27_scholar_report.json").read_text())
         c=base["candidate"]
         leads=[x for x in cfg["records"] if all(x[k]==c[k] for k in ("topic_id","ayah_id","hadith_provider_id"))]
+        if not leads and c.get("discovery_method")=="SCHOLAR_REPORT_RECOMMENDED_REMAP":
+            from phase27_report_remap import config as remap_config
+            remap=remap_config();record=remap["record"]
+            need(c.get("remap_of")==remap["original_candidate_run_id"] and all(record[k]==c[k] for k in ("topic_id","ayah_id","hadith_provider_id")),"REMAP_BINDING")
+            leads=[record]
         need(len(leads)==1 and leads[0]["tier"] in (1,2),"SCHOLAR_VERDICT_HOLD")
         lead=leads[0];ev=packet["source_evidence"];page=packet["page"]
         need(packet["candidate_sha256"]==digest(base) and packet["report_record_sha256"]==digest(lead) and packet["reviewer_identity_independently_verified"] is False and page=={"url":lead["provider_url"],"canonical_id":lead["canonical_lead"],"label_sha256":sha(lead["canonical_lead"].encode()),"method":"EXACT_PROVIDER_WEB_COLLECTION_LABEL"},"SCHOLAR_PACKET_BINDING")

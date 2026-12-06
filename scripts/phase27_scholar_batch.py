@@ -55,13 +55,13 @@ def config():
     return cfg
 def run(query,verify_fn=verify,page_fn=page_confirm):
     need(rights_ok(query),"RIGHTS_HOLD")
-    cfg=config();rows=queue(query);byhid={r["detail"]["candidate"]["hadith_provider_id"]:r for r in rows}
+    cfg=config();rows=queue(query);byhid={(r["detail"]["candidate"]["hadith_provider_id"],r["detail"]["candidate"]["ayah_id"]):r for r in rows}
     records=cfg["records"];need(len({r["lead_id"] for r in records})==22 and len({r["hadith_provider_id"] for r in records})==22,"DUPLICATE_LEAD")
     counts={};selected=[]
     for lead in records:
         if lead["tier"]==3:
             counts["HOLD_REMAP"]=counts.get("HOLD_REMAP",0)+1;continue
-        row=byhid.get(lead["hadith_provider_id"])
+        row=byhid.get((lead["hadith_provider_id"],lead["ayah_id"]))
         need(row is not None,"CANDIDATE_MISSING")
         c=row["detail"]["candidate"]
         need(all(c[k]==lead[k] for k in ("topic_id","ayah_id","hadith_provider_id")) and c.get("research_lead",{}).get("canonical_id")==lead["canonical_lead"],"REPORT_CANDIDATE_MISMATCH")
