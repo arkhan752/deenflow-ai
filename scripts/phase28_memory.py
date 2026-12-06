@@ -32,6 +32,7 @@ def recheck(query,draft,report,hist,vector):
     from phase25_hybrid_diagnostic import historical_prose
     text=bound_text(draft,report,current_policy=True)
     need(report["model"]==MODELS["embedding"] and report["decision"]=="PASS","SCREEN_EVIDENCE")
+    need(report.get("embedding")==vector,"SCREEN_VECTOR_BINDING")
     need(report["history_ids"]==[h["post_id"] for h in hist] and len(report["comparisons"])==len(hist),"SCREEN_HISTORY")
     byid={r["post_id"]:r for r in report["comparisons"]}
     need(len(byid)==len(hist),"SCREEN_COMPARISON_DUPLICATE")

@@ -10,6 +10,7 @@ on:
       - '.github/workflows/phase28-semantic.yml'
   schedule:
     - cron: '10 4 * * *' # 09:40 IST; share existing free calibration budget
+    - cron: '30 8 * * *' # 14:00 IST; resume only within remaining daily budget
   workflow_dispatch:
 permissions:
   contents: read
