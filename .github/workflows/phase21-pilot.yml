@@ -8,8 +8,10 @@ on:
       - 'scripts/phase21_publish.mjs'
       - 'config/phase21_pilot.json'
   schedule:
+    - cron: '13 2 * * *' # 07:43 IST read-only current-date preflight
     - cron: '30 2 * * *' # 08:00 IST
     - cron: '47 2 * * *' # 08:17 IST
+    - cron: '30 3 * * *' # 09:00 IST final guarded READY-only fallback
     - cron: '45 14 * * *' # 20:15 IST reviewed streak qualification audit
   workflow_dispatch:
     inputs:
@@ -41,16 +43,17 @@ jobs:
           node --test tests/test_phase10_publisher.mjs tests/test_phase10_runtime.mjs tests/test_phase10_store.mjs
       - name: Recheck exact approved reservation and issue fresh receipt only on scheduled release
         env:
-          PILOT_LIVE_REQUEST: ${{ (github.event_name == 'schedule' && (github.event.schedule == '30 2 * * *' || github.event.schedule == '47 2 * * *')) || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+          PILOT_LIVE_REQUEST: ${{ (github.event_name == 'schedule' && (github.event.schedule == '30 2 * * *' || github.event.schedule == '47 2 * * *' || github.event.schedule == '30 3 * * *')) || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
           INTERNAL_APP_SECRET: ${{ secrets.INTERNAL_APP_SECRET }}
+          PILOT_PREFLIGHT_TODAY: ${{ github.event_name == 'schedule' && github.event.schedule == '13 2 * * *' }}
           PILOT_STATUS_ONLY: ${{ github.event_name == 'schedule' && github.event.schedule == '45 14 * * *' }}
         run: python3 scripts/phase21_pilot.py
       - name: Supervised upload or read-only Meta preflight
         if: ${{ github.event_name != 'schedule' || github.event.schedule != '45 14 * * *' }}
         env:
-          PILOT_LIVE_REQUEST: ${{ (github.event_name == 'schedule' && (github.event.schedule == '30 2 * * *' || github.event.schedule == '47 2 * * *')) || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+          PILOT_LIVE_REQUEST: ${{ (github.event_name == 'schedule' && (github.event.schedule == '30 2 * * *' || github.event.schedule == '47 2 * * *' || github.event.schedule == '30 3 * * *')) || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
           INTERNAL_APP_SECRET: ${{ secrets.INTERNAL_APP_SECRET }}
