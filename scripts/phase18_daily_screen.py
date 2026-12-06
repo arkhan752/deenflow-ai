@@ -68,7 +68,14 @@ def run(query,date,budget):
         scores=[]
         for h in hist:
             rows=query("SELECT post_id,embedding_model,embedding_json FROM post_topic_metadata WHERE post_id=?",[h["post_id"]])
-            scores.extend(compare(vector,rows,[h],cfg["review_threshold"],cfg["hard_reject"]))
+            comparison=compare(vector,rows,[h],cfg["review_threshold"],cfg["hard_reject"])[0]
+            # Additional conservative concept check; never downgrade HOLD/REJECT.
+            from phase25_hybrid_diagnostic import historical_prose
+            from hybrid_semantic import decide
+            previous_text=historical_prose(query,h)
+            decision,overlap=decide(comparison["score"],cfg["review_threshold"],cfg["hard_reject"],prose,previous_text)
+            comparison.update(decision=decision,concept_overlap=overlap,hybrid_policy="CONSERVATIVE_CONCEPT_V1")
+            scores.append(comparison)
         if history(query)!=hist:raise SmokeError("HISTORY_CHANGED")
         m=draft["source_metadata"]
         if not m.get("canonical_candidate"):decision="HOLD_ALIAS_UNVERIFIED"
