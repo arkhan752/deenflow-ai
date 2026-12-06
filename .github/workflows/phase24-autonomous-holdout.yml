@@ -1,0 +1,32 @@
+name: Phase 24 - Autonomous semantic holdout
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase24-autonomous-holdout.yml'
+      - 'scripts/phase24_autonomous_holdout.py'
+      - 'data/topics/phase24_autonomous_holdout.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase24-semantic-holdout
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Evaluate frozen thresholds against new holdout
+        env:
+          FREE_PLAN_CONFIRMED: 'true'
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: |
+          python3 -m py_compile scripts/phase24_autonomous_holdout.py
+          python3 scripts/phase24_autonomous_holdout.py
