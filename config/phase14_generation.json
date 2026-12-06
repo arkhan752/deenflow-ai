@@ -468,76 +468,6 @@
         "hashtags": []
       }
     },
-    "huqooq-06": {
-      "ayah_id": "31:17",
-      "hadith_provider_id": "5440",
-      "canonical_id": "bukhari:5997",
-      "collection_reference": "Sahih Al-Bukhari 5997",
-      "collection_arabic": "البخاري",
-      "collection_number": "5997",
-      "brief": "Bachon ki tarbiyat mein rahmat aur achhe rawaiye ka khayal rakhein. Neki ki rehnumai izzat se karein.",
-      "status": "CANDIDATE_ONLY",
-      "evidence_links": [
-        "https://quran.com/31/17",
-        "https://hadeethenc.com/ar/browse/hadith/5440"
-      ],
-      "fallback_writer": {
-        "status": "DRAFT",
-        "title": "Bachon ke saath rahmat",
-        "introduction": "Bachon ki tarbiyat mein rahmat aur achhe rawaiye ka khayal rakhein. Neki ki rehnumai izzat se karein.",
-        "understanding": "Bachon ki tarbiyat mein rahmat aur achhe rawaiye ka khayal rakhein. Neki ki rehnumai izzat se karein.",
-        "actions": [
-          "Bachon ki baat tawajjoh se sunein.",
-          "Achhi aadat khud apna kar misaal banein.",
-          "Samjhate waqt izzat aur rahmat ka khayal rakhein."
-        ],
-        "caption": "Bachon ki tarbiyat mein rahmat aur achhe rawaiye ka khayal rakhein. Neki ki rehnumai izzat se karein.",
-        "alt_text": [
-          "Bachon ke saath rahmat",
-          "Asal ayat aur tarjuma",
-          "Asal hadith aur hawala",
-          "Rozmarrah ki samajh",
-          "Teen amali qadam"
-        ],
-        "cta": "Aaj ek amali qadam uthayein.",
-        "hashtags": []
-      }
-    },
-    "huqooq-08": {
-      "ayah_id": "51:24",
-      "hadith_provider_id": "3042",
-      "canonical_id": "bukhari:6019",
-      "collection_reference": "Sahih Al-Bukhari 6019",
-      "collection_arabic": "البخاري",
-      "collection_number": "6019",
-      "brief": "Mehman ke isteqbal mein izzat aur khairkhwahi ka khayal rakhein. Apni gunjaish ke mutabiq sahulat dein.",
-      "status": "CANDIDATE_ONLY",
-      "evidence_links": [
-        "https://quran.com/51/24",
-        "https://hadeethenc.com/ar/browse/hadith/3042"
-      ],
-      "fallback_writer": {
-        "status": "DRAFT",
-        "title": "Mehman ka ehtiram",
-        "introduction": "Mehman ke isteqbal mein izzat aur khairkhwahi ka khayal rakhein. Apni gunjaish ke mutabiq sahulat dein.",
-        "understanding": "Mehman ke isteqbal mein izzat aur khairkhwahi ka khayal rakhein. Apni gunjaish ke mutabiq sahulat dein.",
-        "actions": [
-          "Mehman ka adab se isteqbal karein.",
-          "Uski zaroorat poochhein.",
-          "Apni gunjaish mein mehman ka khayal rakhein."
-        ],
-        "caption": "Mehman ke isteqbal mein izzat aur khairkhwahi ka khayal rakhein. Apni gunjaish ke mutabiq sahulat dein.",
-        "alt_text": [
-          "Mehman ka ehtiram",
-          "Asal ayat aur tarjuma",
-          "Asal hadith aur hawala",
-          "Rozmarrah ki samajh",
-          "Teen amali qadam"
-        ],
-        "cta": "Aaj ek amali qadam uthayein.",
-        "hashtags": []
-      }
-    },
     "iman-09": {
       "ayah_id": "98:5",
       "hadith_provider_id": "4560",
@@ -580,5 +510,79 @@
     "only_if_zero_admitted_inference": true,
     "scope": "PRIVATE_SOURCE_CHECK_AND_SEEDED_DRAFT",
     "paid_fallback": false
+  },
+  "quarantined_candidates": {
+    "huqooq-06": {
+      "ayah_id": "31:17",
+      "hadith_provider_id": "5440",
+      "canonical_id": "bukhari:5997",
+      "collection_reference": "Sahih Al-Bukhari 5997",
+      "collection_arabic": "البخاري",
+      "collection_number": "5997",
+      "brief": "Bachon ki tarbiyat mein rahmat aur achhe rawaiye ka khayal rakhein. Neki ki rehnumai izzat se karein.",
+      "status": "HOLD_PINNED_SOURCE_VERIFICATION",
+      "evidence_links": [
+        "https://quran.com/31/17",
+        "https://hadeethenc.com/ar/browse/hadith/5440"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Bachon ke saath rahmat",
+        "introduction": "Bachon ki tarbiyat mein rahmat aur achhe rawaiye ka khayal rakhein. Neki ki rehnumai izzat se karein.",
+        "understanding": "Bachon ki tarbiyat mein rahmat aur achhe rawaiye ka khayal rakhein. Neki ki rehnumai izzat se karein.",
+        "actions": [
+          "Bachon ki baat tawajjoh se sunein.",
+          "Achhi aadat khud apna kar misaal banein.",
+          "Samjhate waqt izzat aur rahmat ka khayal rakhein."
+        ],
+        "caption": "Bachon ki tarbiyat mein rahmat aur achhe rawaiye ka khayal rakhein. Neki ki rehnumai izzat se karein.",
+        "alt_text": [
+          "Bachon ke saath rahmat",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj ek amali qadam uthayein.",
+        "hashtags": []
+      },
+      "reason": "Pinned source verification failed; do not select until canonical evidence is confirmed."
+    },
+    "huqooq-08": {
+      "ayah_id": "51:24",
+      "hadith_provider_id": "3042",
+      "canonical_id": "bukhari:6019",
+      "collection_reference": "Sahih Al-Bukhari 6019",
+      "collection_arabic": "البخاري",
+      "collection_number": "6019",
+      "brief": "Mehman ke isteqbal mein izzat aur khairkhwahi ka khayal rakhein. Apni gunjaish ke mutabiq sahulat dein.",
+      "status": "HOLD_PINNED_SOURCE_VERIFICATION",
+      "evidence_links": [
+        "https://quran.com/51/24",
+        "https://hadeethenc.com/ar/browse/hadith/3042"
+      ],
+      "fallback_writer": {
+        "status": "DRAFT",
+        "title": "Mehman ka ehtiram",
+        "introduction": "Mehman ke isteqbal mein izzat aur khairkhwahi ka khayal rakhein. Apni gunjaish ke mutabiq sahulat dein.",
+        "understanding": "Mehman ke isteqbal mein izzat aur khairkhwahi ka khayal rakhein. Apni gunjaish ke mutabiq sahulat dein.",
+        "actions": [
+          "Mehman ka adab se isteqbal karein.",
+          "Uski zaroorat poochhein.",
+          "Apni gunjaish mein mehman ka khayal rakhein."
+        ],
+        "caption": "Mehman ke isteqbal mein izzat aur khairkhwahi ka khayal rakhein. Apni gunjaish ke mutabiq sahulat dein.",
+        "alt_text": [
+          "Mehman ka ehtiram",
+          "Asal ayat aur tarjuma",
+          "Asal hadith aur hawala",
+          "Rozmarrah ki samajh",
+          "Teen amali qadam"
+        ],
+        "cta": "Aaj ek amali qadam uthayein.",
+        "hashtags": []
+      },
+      "reason": "Pinned source verification failed; do not select until canonical evidence is confirmed."
+    }
   }
 }
