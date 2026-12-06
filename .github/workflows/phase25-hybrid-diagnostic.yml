@@ -1,0 +1,29 @@
+name: Phase 25 - Hybrid semantic diagnostic
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/phase25-hybrid-diagnostic.yml'
+      - 'scripts/phase25_hybrid_diagnostic.py'
+      - 'topics/hybrid_semantic.py'
+      - 'tests/test_hybrid_semantic.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase25-hybrid-diagnostic
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_hybrid_semantic.py' -v
+      - name: Replay stored scores and validate history bindings
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase25_hybrid_diagnostic.py
