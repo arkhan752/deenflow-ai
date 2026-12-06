@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "enabled": true,
+  "mode": "CANDIDATE_ONLY",
+  "minimum_verified_inventory": 30,
+  "max_pending_candidates": 90,
+  "max_new_candidates": 5,
+  "max_category_requests": 3,
+  "page_size": 20,
+  "topics": [
+    {
+      "topic_id": "ibadat-01",
+      "category_id": "134",
+      "category_title": "Prayer",
+      "ayah_ids": [
+        "2:43",
+        "4:103",
+        "20:14"
+      ],
+      "keywords": [
+        "prayer",
+        "pray",
+        "salah"
+      ]
+    },
+    {
+      "topic_id": "ibadat-07",
+      "category_id": "137",
+      "category_title": "Fasting",
+      "ayah_ids": [
+        "2:183",
+        "2:185",
+        "2:187"
+      ],
+      "keywords": [
+        "fasting",
+        "fast",
+        "ramadan"
+      ]
+    },
+    {
+      "topic_id": "ibadat-08",
+      "category_id": "133",
+      "category_title": "Purification",
+      "ayah_ids": [
+        "5:6",
+        "74:4",
+        "9:108"
+      ],
+      "keywords": [
+        "purification",
+        "ablution",
+        "cleanliness"
+      ]
+    },
+    {
+      "topic_id": "huqooq-03",
+      "category_id": "136",
+      "category_title": "Zakah",
+      "ayah_ids": [
+        "2:267",
+        "2:274",
+        "9:60"
+      ],
+      "keywords": [
+        "charity",
+        "zakah",
+        "zakat"
+      ]
+    },
+    {
+      "topic_id": "muamlaat-05",
+      "category_id": "146",
+      "category_title": "Loan",
+      "ayah_ids": [
+        "2:280",
+        "2:282",
+        "2:283"
+      ],
+      "keywords": [
+        "debt",
+        "loan",
+        "borrow"
+      ]
+    },
+    {
+      "topic_id": "muamlaat-02",
+      "category_id": "140",
+      "category_title": "Sales",
+      "ayah_ids": [
+        "4:29",
+        "83:1",
+        "17:35"
+      ],
+      "keywords": [
+        "sale",
+        "seller",
+        "buyer",
+        "trade"
+      ]
+    }
+  ]
+}
