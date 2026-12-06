@@ -136,11 +136,14 @@ def main():
             query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,'PILOT_QUALIFICATION','PASS',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PILOT_QUALIFICATION')",[key,detail,key])
             print("PILOT QUALIFIED; supervised production pilot passed",flush=True)
         return
-    date=date_local(now) if live else (dt.date.fromisoformat(date_local(now))+dt.timedelta(days=1)).isoformat()
+    today_check=os.environ.get("PILOT_PREFLIGHT_TODAY")=="true"
+    date=date_local(now) if live or today_check else (dt.date.fromisoformat(date_local(now))+dt.timedelta(days=1)).isoformat()
     if live and not allowed_window(now):print("PILOT OUTSIDE_WINDOW");return
     candidate,status=verify(query,date)
     print("PILOT_STATUS "+canonical(status),flush=True)
-    if not candidate:print("PILOT NO_READY_POST_OR_ALREADY_PUBLISHED");return
+    if not candidate:
+        if today_check and not query("SELECT post_id FROM posts WHERE publish_date=? AND state='PUBLISHED'",[date]):raise SmokeError("TODAY_NOT_READY")
+        print("PILOT NO_READY_POST_OR_ALREADY_PUBLISHED");return
     if not live:print("PILOT READ_ONLY_PREFLIGHT_PASS "+date);return
     key=hmac.new(secret("INTERNAL_APP_SECRET").encode(),b"DEENFLOW_DAILY_SUPERVISED_PILOT_V1",hashlib.sha256).hexdigest()
     issued=int(dt.datetime.now(dt.timezone.utc).timestamp()*1000);expires=issued+900000;pd=sha(canonical(candidate).encode())
