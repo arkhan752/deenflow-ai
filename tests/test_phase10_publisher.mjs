@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {istDate,tokenStatus,sha256,publishCarousel,makeGraph,evaluatePilot} from "../worker/phase10_publisher.mjs";
+import {istDate,tokenStatus,sha256,publishCarousel,makeGraph,evaluatePilot,validateManifest} from "../worker/phase10_publisher.mjs";
 const now=Date.parse("2026-12-04T02:30:00Z"),date="2026-12-04",day=86400000;
 async function setup(){
  const jpg=new Uint8Array([255,216,1,2,255,217]),h=await sha256(jpg);
@@ -105,4 +105,17 @@ test("AI label readback false or unavailable never replays an already published 
   assert.equal(result.state,"PUBLISHED");assert.equal(result.ai_label_status,mode==="false"?"NOT_APPLIED":"UNVERIFIED");
   assert.equal(events.filter(x=>x==="POST 123/media_publish").length,1);assert.ok(!events.includes("PUBLISH_UNCERTAIN"));assert.ok(!events.includes("FAILED"));
  }
+});
+test("only the selected Dec 7 daily release requires five, and never accepts its old six",async()=>{
+ const {m}=await setup();
+ async function check(post_id,post_date,n){
+  const v={...m,post_id,post_date,release_scope:"DAILY_SUPERVISED_REVIEWED",slides:Array.from({length:n},(_,i)=>({...m.slides[0],position:i+1,url:"https://arkhan752.github.io/deenflow-ai/media/"+post_date+"/slide-"+(i+1)+".jpg"}))};
+  const bytes=new TextEncoder().encode(JSON.stringify(v));
+  return validateManifest(bytes,{post_id,publish_date:post_date,manifest_sha256:await sha256(bytes)},post_date);
+ }
+ const id="SUPERVISED-2026-12-07-IMAN-04";
+ assert.equal((await check(id,"2026-12-07",5)).slides.length,5);
+ await assert.rejects(check(id,"2026-12-07",6),/MANIFEST_GATE/);
+ await assert.rejects(check("different","2026-12-07",5),/MANIFEST_GATE/);
+ assert.equal((await check("different","2026-12-08",6)).slides.length,6);
 });

@@ -66,7 +66,7 @@ def launch_qualified(query):
     return (len(rows)==2 and [r["post_id"] for r in rows]==[P["first_post_id"], POST]
             and all(r["state"]=="PUBLISHED" and r["published_at"] and review_ok(query,r) for r in rows))
 
-def approved_reservation(query,p):
+def approved_reservation(query,p,layout_staged=None):
     date=p["publish_date"]
     if p["post_id"]==POST and date==DATE:
         a=audit(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE20_SUPERVISED_RESERVATION' AND outcome='READY'",[KEY])
@@ -76,23 +76,33 @@ def approved_reservation(query,p):
     # per-post release preparation path; no reuse of the 6 December attestation.
     a=audit(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='DAILY_SUPERVISED_RESERVATION' AND outcome='READY'",[p["post_id"]])
     need(a.get("scope")=="DAILY_SUPERVISED_REVIEWED" and ((a.get("review_mode")=="AUTOMATED" and launch_qualified(query)) or (a.get("owner_attested") is True and a.get("independent_review_attested") is True)) and a.get("final_caption_review")=="PASS","DAILY_APPROVAL")
+    from phase21_dec7_layout import POST as layout_post, DATE as layout_date, OLD, STAGE, EXPECTED_NOTICES
+    if p["post_id"]==layout_post and date==layout_date:
+        need(a["manifest_sha256"]==OLD and p["manifest_sha256"]!=OLD,"LAYOUT_REVISION_REQUIRED")
+        revision=layout_staged if layout_staged is not None else audit(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage=? AND outcome='VERIFIED'",[layout_post,STAGE])
+        need(revision.get("old_manifest_sha256")==OLD and revision.get("new_manifest_sha256")==p["manifest_sha256"] and revision.get("caption_sha256")==a["caption_sha256"] and revision.get("notice_sha256")==EXPECTED_NOTICES and revision.get("owner_layout_decision")=="FIVE_SLIDES_ACCEPT_DELAY","LAYOUT_APPROVAL")
+        a={**a,"manifest_sha256":revision["new_manifest_sha256"],"layout_revision":revision}
     return a,a["relationship_id"]
-def verify(query,date):
+def verify(query,date,*,staged=None):
     policy()
     status=history_status(query)
-    p=current_ready(query,date)
+    p=current_ready(query,date) if staged is None else staged[0]
+    if staged is not None:
+        from phase21_dec7_layout import POST as layout_post, DATE as layout_date
+        need(p["post_id"]==layout_post and p["publish_date"]==date==layout_date and p["state"]=="READY","LAYOUT_STAGED_SCOPE")
     if p is None:return None,status
     need(status["unresolved"]==0 and (launch_qualified(query) if date>DATE else status["previous_review_ok"]),"PREVIOUS_REVIEW_OR_UNCERTAIN")
-    a,relid=approved_reservation(query,p)
+    a,relid=approved_reservation(query,p,staged[1] if staged is not None else None)
     need(a["manifest_sha256"]==p["manifest_sha256"],"RESERVATION_HASH")
     for gate in GATES:
         need(one(query,"SELECT outcome FROM verification_logs WHERE post_id=? AND gate=? ORDER BY log_id DESC LIMIT 1",[p["post_id"],gate])["outcome"]=="PASS","CURRENT_GATE")
     raw,k=get(BASE+"manifest/"+date+".json",65536)
     need(k=="application/json" and sha(raw)==p["manifest_sha256"],"PUBLIC_MANIFEST_HASH")
     m=json.loads(raw)
-    need(m["kind"]=="VERIFIED_SOURCE" and m["status"]=="READY" and m["publishable"] is True and m["verification_status"]=="PASS" and m["post_id"]==p["post_id"] and m["post_date"]==date and m["source_ids"]==IDS and len(m["slides"])==(5 if p["post_id"]==POST else 6),"MANIFEST")
+    need(m["kind"]=="VERIFIED_SOURCE" and m["status"]=="READY" and m["publishable"] is True and m["verification_status"]=="PASS" and m["post_id"]==p["post_id"] and m["post_date"]==date and m["source_ids"]==IDS and len(m["slides"])==(5 if p["post_id"]==POST or "layout_revision" in a else 6),"MANIFEST")
     for i,row in enumerate(m["slides"],1):
         need(row["position"]==i and row["url"]==BASE+"media/"+date+"/slide-"+str(i)+".jpg" and row["dimensions"]==[1080,1350],"SLIDE_PATH")
+    if "layout_revision" in a:need(m["slides"][-1]["sha256"]==a["layout_revision"]["fifth_sha256"],"LAYOUT_FIFTH_HASH")
     assets(m)
     d,digest=load_candidate(query,date)
     need(digest==a["draft_sha256"]==m["draft_sha256"],"DRAFT_HASH")

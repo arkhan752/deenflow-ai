@@ -1,0 +1,55 @@
+name: Dec 7 exact five-slide layout revision
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/phase21-dec7-five-slides.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deenflow-pages-production
+  cancel-in-progress: false
+jobs:
+  revise:
+    if: ${{ github.ref == 'refs/heads/main' && github.repository == 'arkhan752/deenflow-ai' && github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-dejavu-core fonts-dejavu-extra
+          python3 -m pip install -r requirements-render.txt
+          python3 -m py_compile scripts/phase21_dec7_layout.py scripts/phase21_pilot.py
+          node --test tests/test_phase10_publisher.mjs tests/test_phase10_runtime.mjs tests/test_phase10_store.mjs
+      - name: Verify exact existing assets and render five slides
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase21_dec7_layout.py stage
+      - name: Archive revised final slide and manifest
+        run: |
+          git add -- site/media/2026-12-07/slide-5.jpg site/manifest/2026-12-07.json
+          git -c user.name=deenflow-release -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "archive: owner-selected Dec 7 five-slide revision"
+          git push origin HEAD:main
+      - uses: actions/configure-pages@v5
+      - run: touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Verify hosted assets and existing source gates, then restore only revised reservation
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase21_dec7_layout.py reserve
