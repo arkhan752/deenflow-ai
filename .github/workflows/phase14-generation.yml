@@ -9,6 +9,7 @@ on:
       - 'tests/test_phase14_generation.py'
   schedule:
     - cron: '17 13 * * *' # 18:47 IST; targets following date
+    - cron: '17 15 * * *' # 20:47 IST; guarded pre-inference recovery or safe skip
   workflow_dispatch:
 permissions:
   contents: read
