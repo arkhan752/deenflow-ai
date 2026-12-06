@@ -133,7 +133,10 @@ def main():
     query=lambda sql,params=None:remote(db,token,sql,params)
     now=dt.datetime.now(dt.timezone.utc)
     refs=worker_check(config())
-    row=plan(query,refs,os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"],os.environ["GITHUB_SHA"],now)
+    from phase23_source_library import eligible_topics
+    eligible=eligible_topics(query,settings()["candidate_seeds"])
+    print("PHASE14 VERIFIED_UNUSED_TOPIC_COUNT "+str(len(eligible)),flush=True)
+    row=plan(query,refs,os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"],os.environ["GITHUB_SHA"],now,eligible_topic_ids=eligible)
     if row["state"]!="HOLD" or not row["topic_id"]:
         print("PHASE14 SKIP_NO_ELIGIBLE_TOPIC");return
     topic=json.loads(row["gate_report_json"])["selection"]["selected_topic"]
