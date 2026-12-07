@@ -6,6 +6,8 @@ on:
       - 'scripts/phase28_integration_replay.py'
       - 'scripts/phase28_memory.py'
       - '.github/workflows/phase28-integration-replay.yml'
+  schedule:
+    - cron: '40 3 * * *' # 09:10 IST, recurring read-only replay
   workflow_dispatch:
 permissions:
   contents: read

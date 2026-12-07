@@ -28,7 +28,10 @@ def run(query):
     verified=0;negative=0;exact=0
     for h in rows:
         date=h["publish_date"]
-        draft=one(query,"SELECT detail FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION' AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=?",[date])
+        from daily_backup import candidate_rows
+        records=candidate_rows(query,date)
+        need(len(records)==1,"REPLAY_ACTIVE_DRAFT_MISSING")
+        draft=json.loads(records[0]["detail"])
         screen=one(query,"SELECT detail FROM execution_logs WHERE stage='PHASE18_DAILY_SEMANTIC' AND outcome='SCREEN_PASS' AND json_extract(detail,'$.date')=?",[date])
         need(sha(canonical(draft).encode())==screen["draft_sha256"],"DRAFT_BINDING")
         notes=json.loads((ROOT/"config/phase15_review.json").read_text())["visual_summaries"].get(draft["topic_id"],{"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."})

@@ -39,6 +39,16 @@ def verified_candidate(query,key):
         row=newer[0];data=json.loads(row["detail"])
         need(data.get("candidate_sha256")==digest(base) and data.get("candidate")==base["candidate"] and data.get("publishable") is False,"RECHECK_BINDING")
     else:row=rows[0];data=base
+    # A single explicit provider-page label can resolve a missing canonical reference.
+    # This is evidence only; actual reviewed-pair intake is unchanged.
+    page_rows=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage='PHASE27_PROVIDER_PAGE_EVIDENCE'",[key])
+    if page_rows:
+        need(len(page_rows)==1 and page_rows[0]["outcome"]=="VERIFIED","PROVIDER_PAGE_EVIDENCE")
+        p=json.loads(page_rows[0]["detail"]);c=base["candidate"];e=p["source_evidence"]
+        label=p["canonical_id"];url="https://hadeethenc.com/en/browse/hadith/"+c["hadith_provider_id"]
+        need(p["candidate_sha256"]==digest(base) and p["url"]==url and p["method"]=="EXACT_SINGLE_PROVIDER_PAGE_LABEL" and p["label_sha256"]==sha(label.encode()) and re.fullmatch(r"(?:bukhari|muslim):[1-9][0-9]{0,5}",label) is not None,"PROVIDER_PAGE_BINDING")
+        need(e["canonical_id"] in (None,label) and e["canonical_evidence_status"] in ("HOLD_MISSING_REFERENCE","EXPLICIT_SINGLE_REFERENCE") and e["source_metadata"]["ayah_id"]==c["ayah_id"] and e["source_metadata"]["hadith_provider_id"]==c["hadith_provider_id"] and e["source_metadata"]["grade"]=="SAHIH_SOURCE_METADATA","PROVIDER_SOURCE_BINDING")
+        return c,{**e,"canonical_id":label,"canonical_evidence_status":"EXTERNAL_COLLECTION_REVIEW_REQUIRED","collection_url":url,"source_evidence":e}
     ev=data.get("evidence",{})
     if row["outcome"]=="HOLD_CANONICAL_REFERENCE" and ev.get("canonical_evidence_status")=="HOLD_MISSING_REFERENCE":
         packets=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage='PHASE27_CROSS_REFERENCE_REVIEW'",[key])

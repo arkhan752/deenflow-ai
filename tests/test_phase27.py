@@ -35,6 +35,13 @@ class Phase27(unittest.TestCase):
         self.assertFalse(put(query,{**c,"topic_id":"ibadat-02","ayah_id":"2:44"},{},"HOLD_SOURCE_VERIFICATION"))
     def test_rights_fail_closed(self):
         self.assertFalse(rights_ok(lambda *args:[]))
+    def test_provider_label_never_guesses(self):
+        from phase27_provider_evidence import single_label
+        ev={"canonical_id":None,"canonical_evidence_status":"HOLD_MISSING_REFERENCE"}
+        self.assertEqual(single_label({"muslim:123"},ev),"muslim:123")
+        self.assertIsNone(single_label({"muslim:123","bukhari:45"},ev))
+        self.assertIsNone(single_label({"muslim:123"},{**ev,"canonical_id":"muslim:124"}))
+        self.assertIsNone(single_label({"muslim:123"},{**ev,"canonical_evidence_status":"HOLD_AMBIGUOUS_REFERENCE"}))
     def test_pending_inventory_excludes_resolved(self):
         from phase27_inventory import pending_count
         self.assertEqual(pending_count([{"run_id":"a"},{"run_id":"b"},{"run_id":"c"}],{"a","c"}),1)

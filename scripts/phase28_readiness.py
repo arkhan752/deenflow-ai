@@ -62,7 +62,8 @@ def stored_replay(query):
             if "concept_overlap" in scores[pid]:need(scores[pid]["concept_overlap"]==overlap,"LIVE_CONCEPT_REPLAY_MISMATCH")
             comparisons+=1
         if "semantic_snapshot" in screen:
-            drafts=query("SELECT detail FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION' AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=? LIMIT 2",[date])
+            from daily_backup import candidate_rows
+            drafts=candidate_rows(query,date)
             need(len(drafts)==1,"LIVE_DRAFT")
             # Historical snapshot integrity is checked by historical_prose. Current-policy
             # replay additionally confirms the fresh production contract for new records.
