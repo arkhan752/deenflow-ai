@@ -110,17 +110,17 @@ def evidence(bg,n,record,title,summary):
     # shown on slide four. Keep every source field and its original checksum.
     im,d,b,t=base(bg,n)
     panel(d,(74,145,1006,1190))
-    t(title,(105,163,975,209),"serif_bold",32,28,"heading",fill=GOLD,align="center")
+    t(title,(96,162,514,211),"serif_bold",30,26,"heading",fill=GOLD)
+    if n==3:
+        t(record["grade"],(520,156,678,219),"urdu",30,24,"grade",direction="rtl",align="right",
+          fill=GOLD,source_id=record["id"],expected_hash=r.sha(record["grade"].encode()))
+    t(("Tanzil | QuranEnc " if n==2 else "HadeethEnc ")+record["version"],(680,163,985,211),
+      "serif",24,23,"provider",fill=GOLD,align="right")
     y=225
     for field,role,maximum,minimum in fields:
         value=record[field]
         if value:
-            t(value,(88,y,992,1096),role,minimum,minimum,field,direction="rtl",align="right",
+            t(value,(88,y,992,1176),role,minimum,minimum,field,direction="rtl",align="right",
               fill=LIGHT,source_id=record["id"],expected_hash=record.get(field+"_sha256",r.sha(value.encode())))
             y=max(line["ink_box"][3] for line in b[-1]["lines"])+8
-    if n==3:
-        t(record["grade"],(94,1108,300,1178),"urdu",30,24,"grade",direction="rtl",align="right",
-          fill=GOLD,source_id=record["id"],expected_hash=r.sha(record["grade"].encode()))
-    t(("Tanzil | QuranEnc " if n==2 else "HadeethEnc ")+record["version"],(305,1110,975,1178),
-      "serif",25,23,"provider",fill=GOLD,align="right")
     return im,b
