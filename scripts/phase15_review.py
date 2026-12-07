@@ -151,12 +151,12 @@ def main():
             print("PHASE15 SKIP_COMPLETED_RENDER")
             return
         failure = json.loads(last["detail"])
-        if last["outcome"] != "HOLD" or failure.get("draft_sha256") != digest or failure.get("reason") not in ("VisualError", "Premium evidence overflow; do not truncate"):
+        if last["outcome"] != "HOLD" or failure.get("draft_sha256") != digest or failure.get("reason") not in ("VisualError", "Premium evidence overflow; do not truncate", "Text overflow at minimum font size: reference"):
             raise SmokeError("RENDER_REQUIRES_ATTENTION")
         recovery = True
     password=validate_password(os.environ.get("DEENFLOW_REVIEW_PASSWORD",""))
     if recovery:
-        if not claim(query,key,"PHASE15_LOCAL_LAYOUT_V2",{"draft_sha256":digest}):
+        if not claim(query,key,"PHASE15_LOCAL_LAYOUT_V3",{"draft_sha256":digest}):
             raise SmokeError("RENDER_RECOVERY_ALREADY_ATTEMPTED")
     else:
         admitted=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? AND json_extract(detail,'$.role')='image'",[date])
