@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/phase29_source_approval.py'
       - 'scripts/phase29_direct_approval.py'
+      - 'scripts/phase29_direct_discovery.py'
       - 'tests/test_phase29_direct_approval.py'
       - 'config/phase29_source_approval.json'
       - 'tests/test_phase29_source_approval.py'
@@ -31,6 +32,11 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -p 'test_phase29*.py' -v
+      - name: Search for new explicit-quotation candidate evidence
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase29_direct_discovery.py
       - name: Admit only direct explicit source relationships to production inventory
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

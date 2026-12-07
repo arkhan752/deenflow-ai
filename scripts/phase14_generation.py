@@ -64,6 +64,11 @@ def writer_payload(topic,seed):
         data["title"]="Reviewed theme from brief"
         data["research_objective"]=seed["brief"]
         instruction+=" Follow all scholar guardrails and the reviewed brief; if original topic framing conflicts, follow the reviewed brief. Do not infer new rulings."
+    if seed and seed.get("automated_evidence_guardrails"):
+        data["fixed_candidate"]["automated_evidence_guardrails"]=seed["automated_evidence_guardrails"]
+        data["title"]="Read the original evidence"
+        data["research_objective"]=seed["brief"]
+        instruction+=" Follow the automated evidence guardrails exactly. Do not infer religious meaning or use the topic label to expand the brief."
     return {"messages":[{"role":"system","content":instruction},{"role":"user","content":canonical(data)}],"max_tokens":1200,"stream":False,"reasoning_effort":"low"}
 def critique(budget,topic,seed,w):
     # A prose-only check, deliberately not a religious/source verification verdict.

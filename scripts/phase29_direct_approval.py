@@ -21,6 +21,8 @@ CHECK="PHASE29_DIRECT_CHECK"
 VERSION="EXPLICIT_FULL_VERSE_QUOTE_V1"
 TOPICS=frozenset(("ibadat-03","ibadat-05","ibadat-06","akhlaq-01","akhlaq-04","akhlaq-09","akhlaq-10"))
 BRIEF="Asal ayat aur hadees ko saath parhein; deeni taleem ko samajhne mein ehtiyat aur tawajjoh rakhein."
+GUARDRAILS=["Use only the neutral educational brief; do not infer a topic claim from lexical matches.","Do not claim a cause of revelation, new ruling, interpretation, guaranteed outcome or scholarly approval.","Invite readers to read the verbatim evidence; do not paraphrase or explain its meaning beyond the brief."]
+PREPARED="PHASE29_DIRECT_PREPARED"
 def need(ok,reason):
     if not ok:raise SmokeError(reason)
 def normalize(text):
@@ -62,22 +64,31 @@ def prove(query,key,*,qfetch=quran,hfetch=hadith,pair_fetch=fetch_pair,page_fn=p
     need(all(local.values()),"HOLD_TOPIC_SIGNAL")
     need(explicit_quote(q["arabic"],raw["arabic"]),"HOLD_NO_EXPLICIT_FULL_QUOTE")
     return c,ev,{"method":VERSION,"verification_sha256":digest(ev),"quran_arabic_sha256":sha(q["arabic"].encode()),"hadith_arabic_sha256":sha(raw["arabic"].encode()),"hadith_urdu_sha256":sha(raw["urdu"].encode()),"local_signals":local,"full_explicit_quote":True,"qualified_religious_review":False}
+def direct_seed(c,ev,review,key):
+    seed=make_seed(c,ev,review,key)
+    return {**seed,"automated_evidence_guardrails":GUARDRAILS,"approval_basis":VERSION}
 def bound_seed(c,ev,key,data):
     need(set(data)=={"proof","review","seed_sha256","qualified_religious_review","approval_basis"} and data["qualified_religious_review"] is False and data["approval_basis"]==VERSION and eligible(c) and not ev.get("report_record_sha256"),"DIRECT_SCOPE")
     p=data["proof"];r=data["review"];m=ev["source_metadata"]
     need(set(p)=={"method","verification_sha256","quran_arabic_sha256","hadith_arabic_sha256","hadith_urdu_sha256","local_signals","full_explicit_quote","qualified_religious_review"} and p["method"]==VERSION and p["verification_sha256"]==digest(ev) and p["quran_arabic_sha256"]==m["quran_arabic_sha256"] and p["hadith_urdu_sha256"]==m["hadith_urdu_sha256"] and re.fullmatch("[a-f0-9]{64}",p["hadith_arabic_sha256"]) is not None and p["local_signals"]=={"quran_topic_signal":True,"hadith_topic_signal":True} and p["full_explicit_quote"] is True and p["qualified_religious_review"] is False,"DIRECT_PROOF_BINDING")
     need(r==review_record(c,ev,key,r["reviewed_at"]),"DIRECT_REVIEW_BINDING")
-    seed=make_seed(c,ev,r,key)
+    seed=direct_seed(c,ev,r,key)
     need(digest(seed)==data["seed_sha256"],"DIRECT_SEED_BINDING")
     return seed
 def admit(query,key,*,prove_fn=prove):
     need(rights_ok(query),"SOURCE_RIGHTS_HOLD")
     need(not query("SELECT run_id FROM execution_logs WHERE run_id=? AND stage IN ('PHASE27_PAIR_APPROVAL',?) AND outcome IN ('APPROVED','REVOKED')",[key,STAGE]),"ALREADY_RESOLVED")
     c,ev,proof=prove_fn(query,key)
-    now=dt.datetime.now(dt.timezone.utc).isoformat()
-    r=review_record(c,ev,key,now);seed=make_seed(c,ev,r,key)
-    data={"proof":proof,"review":r,"seed_sha256":digest(seed),"qualified_religious_review":False,"approval_basis":VERSION}
-    need(bound_seed(c,ev,key,data)==seed,"RECEIPT_BINDING")
+    prepared=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage=?",[key,PREPARED])
+    if not prepared:
+        now=dt.datetime.now(dt.timezone.utc).isoformat()
+        r=review_record(c,ev,key,now);seed=direct_seed(c,ev,r,key)
+        data={"proof":proof,"review":r,"seed_sha256":digest(seed),"qualified_religious_review":False,"approval_basis":VERSION}
+        query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'PREPARED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?)",[key,PREPARED,canonical(data),key,PREPARED])
+        prepared=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage=?",[key,PREPARED])
+    need(len(prepared)==1 and prepared[0]["outcome"]=="PREPARED","PREPARED_RECEIPT")
+    data=json.loads(prepared[0]["detail"]);need(data["proof"]==proof,"PREPARED_SOURCE_CHANGED")
+    seed=bound_seed(c,ev,key,data);now=data["review"]["reviewed_at"]
     eid="PHASE29-"+digest(data)
     query("INSERT INTO hadith_alias_registry(source_id,source_record_id,canonical_id,collection_reference,evidence_id,reviewed_at,status) SELECT ?,?,?,?,?,?,'VERIFIED' WHERE NOT EXISTS(SELECT 1 FROM hadith_alias_registry WHERE canonical_id=?) ON CONFLICT(source_id,source_record_id) DO NOTHING",[SOURCE,seed["hadith_provider_id"],seed["canonical_id"],seed["collection_reference"],eid,now,seed["canonical_id"]])
     expected={"canonical_id":seed["canonical_id"],"collection_reference":seed["collection_reference"],"status":"VERIFIED","evidence_id":eid}

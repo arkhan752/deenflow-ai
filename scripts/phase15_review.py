@@ -66,9 +66,11 @@ def critic_payload(d,seed,notes):
     w=ce.validate_writer(d["writer"])
     data={"topic_id":d["topic_id"],"candidate_brief":seed["brief"] if seed else None,"writer":w,"visual_summaries":notes}
     if seed and seed.get("scholar_guardrails"):data["scholar_guardrails"]=seed["scholar_guardrails"]
+    if seed and seed.get("automated_evidence_guardrails"):data["automated_evidence_guardrails"]=seed["automated_evidence_guardrails"]
     if not canonical(data).isascii():raise SmokeError("PROSE_SCOPE")
     instruction="Review only original Roman Urdu editorial prose against the supplied candidate brief; it is not independently approved. Do not authenticate sources or invent religious rulings. Reject unsupported specifics, bad language, invented quotations or misleading summaries. General practical advice must be grounded in the brief, not asserted as an obligation unless supported. If a brief is missing, reject religious claims that cannot be assessed. Output exactly one JSON object with decision PASS or REJECT, checks object with six exact boolean keys, and issues array of short strings. PASS only when all six are true and issues empty. Keys: "+",".join(CHECKS)
     if seed and seed.get("scholar_guardrails"):instruction+=" Reject any conflict with scholar guardrails or reviewed brief."
+    if seed and seed.get("automated_evidence_guardrails"):instruction+=" Reject all interpretation or religious claims beyond the neutral brief and automated evidence guardrails."
     return {"messages":[{"role":"system","content":instruction},{"role":"user","content":canonical(data)}],"max_tokens":500,"stream":False}
 def review_critic(query,key,d,digest,seed,notes,budget):
     prior=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id DESC LIMIT 1",[key,CRITIC])

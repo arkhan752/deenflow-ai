@@ -54,12 +54,12 @@ def preflight(query):
     q,h=exact_sources(d,seed)
     need(metadata(q,h,seed["ayah_id"],seed["hadith_provider_id"],seed)==d["source_metadata"],"SOURCE_HASH")
     payload=writer_payload(topic,seed)
-    need(seed["brief"] in payload["messages"][1]["content"] and bool(seed.get("scholar_guardrails")),"WRITER_GUARDRAILS")
+    need(seed["brief"] in payload["messages"][1]["content"] and bool(seed.get("scholar_guardrails") or seed.get("automated_evidence_guardrails")),"WRITER_GUARDRAILS")
     # Synthetic writer is used ONLY to exercise critic payload binding and caption schema.
     d["writer"]=ce.fixture_writer()
     notes=summaries(d,seed)
     critic=critic_payload(d,seed,notes)
-    need(seed["brief"] in critic["messages"][1]["content"] and "scholar_guardrails" in critic["messages"][1]["content"],"CRITIC_GUARDRAILS")
+    need(seed["brief"] in critic["messages"][1]["content"] and any(k in critic["messages"][1]["content"] for k in ("scholar_guardrails","automated_evidence_guardrails")),"CRITIC_GUARDRAILS")
     caption=format_reader_caption(d["writer"],q,{**h,"reference":seed["collection_reference"],"canonical_id":seed["canonical_id"]})
     need(bool(caption),"CAPTION_SCHEMA")
     return {"next_free_date":day,"dynamic_topic":topic["topic_id"],"ayah_id":seed["ayah_id"],"canonical_id":seed["canonical_id"],"source_binding":"PASS","guardrail_binding":"PASS","caption_schema":"PASS","existing_reservations_unchanged":True,"actual_publication":False,"ai_calls":0}

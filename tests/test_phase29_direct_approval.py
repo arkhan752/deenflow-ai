@@ -21,9 +21,11 @@ class DirectApproval(unittest.TestCase):
         ev={"canonical_id":"muslim:123","canonical_evidence_status":"EXPLICIT_SINGLE_REFERENCE","source_metadata":{"ayah_id":"1:2","hadith_provider_id":"123","grade":"SAHIH_SOURCE_METADATA","quran_arabic_sha256":"a"*64,"hadith_urdu_sha256":"b"*64}}
         r=p.review_record(c,ev,key,"2026-12-06T00:00:00+00:00")
         proof={"method":p.VERSION,"verification_sha256":p.digest(ev),"quran_arabic_sha256":"a"*64,"hadith_arabic_sha256":"c"*64,"hadith_urdu_sha256":"b"*64,"local_signals":{"quran_topic_signal":True,"hadith_topic_signal":True},"full_explicit_quote":True,"qualified_religious_review":False}
-        seed=p.make_seed(c,ev,r,key)
+        seed=p.direct_seed(c,ev,r,key)
         data={"proof":proof,"review":r,"seed_sha256":p.digest(seed),"qualified_religious_review":False,"approval_basis":p.VERSION}
         self.assertEqual(p.bound_seed(c,ev,key,data),seed)
+        self.assertEqual(seed["automated_evidence_guardrails"],p.GUARDRAILS)
+        self.assertEqual(seed["approval_basis"],p.VERSION)
         for field,value in [("full_explicit_quote",False),("qualified_religious_review",True),("hadith_urdu_sha256","d"*64)]:
             bad=copy.deepcopy(data);bad["proof"][field]=value
             with self.assertRaises(p.SmokeError):p.bound_seed(c,ev,key,bad)
