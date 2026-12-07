@@ -13,6 +13,6 @@ def inventory(query,cfg):
         blocked_hadiths.add(row["detail"]["candidate"]["hadith_provider_id"])
     from phase27_approved import available_pairs
     available=len(available_pairs(query,seeds))
-    resolved={r["run_id"] for r in query("SELECT DISTINCT run_id FROM execution_logs WHERE stage='PHASE27_PAIR_APPROVAL' AND outcome IN ('APPROVED','REVOKED')")}
+    resolved={r["run_id"] for r in query("SELECT DISTINCT run_id FROM execution_logs WHERE stage IN ('PHASE27_PAIR_APPROVAL','PHASE29_DIRECT_APPROVAL') AND outcome IN ('APPROVED','REVOKED')")}
     pending=pending_count(records,resolved)
     return {"verified_unused":available,"pending_review":pending,"needs_replenishment":available<cfg["minimum_verified_inventory"] and pending<cfg["max_pending_candidates"],"blocked_ayahs":blocked_ayahs,"blocked_hadiths":blocked_hadiths}

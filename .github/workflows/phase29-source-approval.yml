@@ -1,9 +1,11 @@
-name: Phase 29 - Automated source editorial review
+name: Phase 29 - Source approval and evidence review
 on:
   push:
     branches: [main]
     paths:
       - 'scripts/phase29_source_approval.py'
+      - 'scripts/phase29_direct_approval.py'
+      - 'tests/test_phase29_direct_approval.py'
       - 'config/phase29_source_approval.json'
       - 'tests/test_phase29_source_approval.py'
       - '.github/workflows/phase29-source-approval.yml'
@@ -28,7 +30,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 -m unittest discover -s tests -p 'test_phase29_source_approval.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_phase29*.py' -v
+      - name: Admit only direct explicit source relationships to production inventory
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase29_direct_approval.py
       - name: Evaluate source candidates in non-publishing shadow mode
         env:
           FREE_PLAN_CONFIRMED: 'true'

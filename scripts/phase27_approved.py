@@ -96,7 +96,6 @@ def make_seed(candidate,ev,review,key):
 def approved_pairs(query):
     rows=query("SELECT run_id,detail FROM execution_logs WHERE stage=? AND outcome='APPROVED' ORDER BY log_id LIMIT 1000",[STAGE])
     need(len(rows)<1000,"APPROVED_POOL_LIMIT")
-    if not rows:return []
     from phase27_verification import rights_ok
     need(rights_ok(query),"SOURCE_RIGHTS_HOLD")
     seen=set();out=[]
@@ -111,6 +110,8 @@ def approved_pairs(query):
         alias=query("SELECT canonical_id,collection_reference,status,evidence_id FROM hadith_alias_registry WHERE source_id=? AND source_record_id=?",[SOURCE,seed["hadith_provider_id"]])
         if alias!=[{"canonical_id":seed["canonical_id"],"collection_reference":seed["collection_reference"],"status":"VERIFIED","evidence_id":"PHASE27-"+digest(seed)}]:continue
         out.append((c["topic_id"],seed))
+    from phase29_direct_approval import admitted_pairs
+    out.extend(admitted_pairs(query))
     return out
 def available_pairs(query,base):
     from phase23_source_library import eligible_topics

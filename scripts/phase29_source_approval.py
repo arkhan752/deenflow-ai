@@ -65,7 +65,7 @@ def budget_guard():
     need(snapshot()["remaining_neurons"]>=settings()["min_remaining_neurons"],"DAILY_PRODUCTION_HEADROOM")
 def run(query,cfg,day,invoke,guard=budget_guard,qfetch=quran,hfetch=hadith):
     need(rights_ok(query),"SOURCE_RIGHTS_HOLD")
-    done={r["run_id"] for r in query("SELECT DISTINCT run_id FROM execution_logs WHERE stage='PHASE27_PAIR_APPROVAL' AND outcome IN ('APPROVED','REVOKED')")}
+    done={r["run_id"] for r in query("SELECT DISTINCT run_id FROM execution_logs WHERE stage IN ('PHASE27_PAIR_APPROVAL','PHASE29_DIRECT_APPROVAL') AND outcome IN ('APPROVED','REVOKED')")}
     already=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage=? AND json_extract(detail,'$.day')=?",[ATTEMPT,day])[0]["n"]
     counts={"checked":0,"editorial_shadow_pass":0,"held":0,"ai_pairs":0,"production_admissions":0}
     # Preserve prior history. Try unexamined candidates first and never retry a consumed AI attempt on the same day.

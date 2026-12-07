@@ -15,7 +15,7 @@ from phase6_seed_d1 import find_db, remote
 def packets(query, candidate_fn=verified_candidate):
     if not rights_ok(query):
         raise SmokeError("SOURCE_RIGHTS_HOLD")
-    resolved={r["run_id"] for r in query("SELECT DISTINCT run_id FROM execution_logs WHERE stage=? AND outcome IN ('APPROVED','REVOKED')",[STAGE])}
+    resolved={r["run_id"] for r in query("SELECT DISTINCT run_id FROM execution_logs WHERE stage IN (?, 'PHASE29_DIRECT_APPROVAL') AND outcome IN ('APPROVED','REVOKED')",[STAGE])}
     ready=[]; held=[]
     for row in queue(query):
         key=row["run_id"]
