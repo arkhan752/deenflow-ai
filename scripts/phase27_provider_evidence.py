@@ -22,7 +22,8 @@ def run(query,verify_fn=verify,fetch=http):
     if not rights_ok(query):raise SmokeError("SOURCE_RIGHTS_HOLD")
     done={r["run_id"] for r in query("SELECT DISTINCT run_id FROM execution_logs WHERE (stage='PHASE27_PAIR_APPROVAL' AND outcome IN ('APPROVED','REVOKED')) OR (stage=? AND outcome='VERIFIED')",[STAGE])}
     counts={"verified":0,"held":0,"attempted":0}
-    for row in queue(query):
+    last={r["run_id"]:r["last_day"] for r in query("SELECT run_id,MAX(json_extract(detail,'$.day')) AS last_day FROM execution_logs WHERE stage='PHASE27_PROVIDER_PAGE_ATTEMPT' GROUP BY run_id")}
+    for row in sorted(queue(query),key=lambda r:(last.get(r["run_id"],""),r["run_id"])):
         key=row["run_id"]
         if key in done or row["outcome"] not in ("HOLD_CANONICAL_REFERENCE","HOLD_SOURCE_VERIFICATION"):continue
         if counts["attempted"]>=5:break

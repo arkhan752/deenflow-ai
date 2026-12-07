@@ -6,6 +6,8 @@ on:
       - 'data/topics/phase28_benchmark.json'
       - 'config/phase28_semantic_policy.json'
       - 'scripts/phase28_semantic.py'
+      - 'scripts/phase28_review.py'
+      - 'scripts/phase28_review_remediation.py'
       - 'tests/test_phase28_semantic.py'
       - '.github/workflows/phase28-semantic.yml'
   schedule:
