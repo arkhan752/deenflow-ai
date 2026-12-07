@@ -25,7 +25,7 @@ def need(ok,reason):
     if not ok:raise SmokeError(reason)
 def normalize(text):
     # Comparison only. Never render or save normalized scripture.
-    t=unicodedata.normalize("NFKC",text).translate(str.maketrans("ٱأإآى","ااااي"))
+    t=unicodedata.normalize("NFKC",text).translate(str.maketrans("ٱ","ا"))
     t="".join(c for c in t if unicodedata.category(c)!="Mn" and c!="ـ")
     return " ".join(t.split())
 def explicit_quote(verse,arabic):
