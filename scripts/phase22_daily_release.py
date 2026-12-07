@@ -19,6 +19,7 @@ from phase3_cloudflare import secret,api,SmokeError
 from phase6_registry_plan import history
 from phase16_semantic import validate_vectors
 from topic_engine import cosine
+from daily_backup import review_key
 def next_date():return (dt.datetime.now(ZoneInfo("Asia/Kolkata")).date()+dt.timedelta(days=1)).isoformat()
 def hex64(s):return isinstance(s,str) and re.fullmatch("[a-f0-9]{64}",s) is not None
 def approval(a,date):
@@ -44,7 +45,7 @@ def automatic_approval(query,date):
     from phase27_approved import seed_for_draft
     seed=seed_for_draft(query,generation_settings()["candidate_seeds"],d)
     need(seed and seed.get("brief") and len(seed.get("evidence_links",[]))>=2,"NO_VERIFIED_RELATIONSHIP_BRIEF")
-    render=audit(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_RENDER' AND outcome='ENCRYPTED_REVIEW_READY'",["PHASE15-"+date])
+    render=audit(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_RENDER' AND outcome='ENCRYPTED_REVIEW_READY'",[review_key(date,d)])
     need(render["draft_sha256"]==digest and len(render["slides"])==6,"RENDER_BINDING")
     return {"date":date,"review_mode":"AUTOMATED","scope":"AUTOMATIC_EXACT_RELEASE","draft_sha256":digest,"archive_sha256":render["archive_sha256"],"artifact_run_id":render["artifact_run_id"],"slides":[{"position":s["position"],"sha256":s["sha256"]} for s in render["slides"]],"caption_sha256":render["caption_sha256"],"canonical_id":seed["canonical_id"],"display_reference":seed["collection_reference"],"relationship_kind":seed.get("relationship_kind","THEMATIC"),"relationship_brief":seed["brief"],"relationship_evidence_links":seed["evidence_links"]}
 
@@ -53,7 +54,7 @@ def context(query,date,a):
     need(not query("SELECT post_id FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN')",[date]),"EXISTING_OR_UNCERTAIN")
     d,digest=load_candidate(query,date)
     need(digest==a["draft_sha256"],"DRAFT_HASH")
-    k="PHASE15-"+date
+    k=review_key(date,d)
     critic=audit(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_CRITIC' AND outcome='PROSE_PASS'",[k])
     render=audit(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_RENDER' AND outcome='ENCRYPTED_REVIEW_READY'",[k])
     need(critic["draft_sha256"]==digest==render["draft_sha256"] and critic["critic_result"]["decision"]=="PASS" and all(critic["critic_result"]["checks"].values()) and not critic["critic_result"]["issues"],"CRITIC")
@@ -84,7 +85,7 @@ def context(query,date,a):
     from phase28_memory import recheck
     recheck(query,d,sem,hist,v)
     roles={r["role"]:r["n"] for r in query("SELECT json_extract(detail,'$.role') AS role,COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? GROUP BY role",[date])}
-    need(roles.get("image")==1 and roles.get("critic")==1 and 0<=roles.get("writer",0)<=1 and 0<=roles.get("embedding",0)<=2,"BUDGET_LEDGER")
+    need(roles.get("image")==1 and roles.get("critic")==1 and roles.get("backup_critic",0)==int(bool(d.get("replaces_sha256"))) and 0<=roles.get("writer",0)<=1 and 0<=roles.get("embedding",0)<=2,"BUDGET_LEDGER")
     post="SUPERVISED-"+date+"-"+d["topic_id"].upper()
     m={"kind":"VERIFIED_SOURCE","status":"READY","verification_status":"PASS","publishable":True,"release_scope":"DAILY_SUPERVISED_REVIEWED","post_id":post,"post_date":date,"draft_sha256":digest,"caption_sha256":a["caption_sha256"],"source_ids":IDS,"caption":caption,"slides":[{"position":s["position"],"url":BASE+"media/"+date+"/slide-"+str(s["position"])+".jpg","sha256":s["sha256"],"dimensions":s["dimensions"]} for s in render["slides"]]}
     return d,render,q,h,sem,alias,m

@@ -34,14 +34,15 @@ def run(query,date,budget):
     if cfg["daily_screening_enabled"] is not True:raise SmokeError("SCREENING_DISABLED")
     benchmark=one(query,"SELECT detail FROM execution_logs WHERE stage='PHASE18_SEMANTIC_CALIBRATION' AND outcome='BENCHMARK_PASS' AND json_extract(detail,'$.benchmark_sha256')=?",[cfg["benchmark_sha256"]])
     verify_benchmark(benchmark,cfg)
-    draft_rows=query("SELECT detail FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION' AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=?",[date])
+    from daily_backup import candidate_rows,review_key
+    draft_rows=candidate_rows(query,date)
     if not draft_rows:
         raise SmokeError("NO_COMPLETED_WRITER_DRAFT")
     if len(draft_rows)!=1:raise SmokeError("AMBIGUOUS_WRITER_DRAFT")
     draft=json.loads(draft_rows[0]["detail"])
     digest=sha(canonical(draft).encode())
-    critic=one(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_CRITIC' AND outcome='PROSE_PASS'",["PHASE15-"+date])
-    render=one(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_RENDER' AND outcome='ENCRYPTED_REVIEW_READY'",["PHASE15-"+date])
+    critic=one(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_CRITIC' AND outcome='PROSE_PASS'",[review_key(date,draft)])
+    render=one(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_RENDER' AND outcome='ENCRYPTED_REVIEW_READY'",[review_key(date,draft)])
     if critic["draft_sha256"]!=digest or render["draft_sha256"]!=digest:raise SmokeError("DRAFT_HASH")
     notes=json.loads((ROOT/"config/phase15_review.json").read_text())["visual_summaries"].get(draft["topic_id"],{"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."})
     if draft.get("source_pair_origin"):notes={"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."}
@@ -62,7 +63,11 @@ def run(query,date,budget):
     try:
         old=query("SELECT detail FROM execution_logs WHERE stage='PHASE16_SEMANTIC' AND outcome='SCREENING_COMPLETE' AND run_id=? AND json_extract(detail,'$.draft_sha256')=?",["PHASE16-"+date,digest])
         cached=json.loads(old[0]["detail"]) if len(old)==1 else {}
-        if cached.get("model")==MODELS["embedding"] and cached.get("semantic_text_sha256")==ph:
+        if draft.get("replaces_sha256"):
+            backup=draft["backup_vector"]
+            if backup["model"]!=MODELS["embedding"] or backup["text_sha256"]!=ph:raise SmokeError("BACKUP_VECTOR_BINDING")
+            vector=validate_vectors({"data":[backup["embedding"]]},1)[0];origin="VERIFIED_BACKUP_EMBEDDING"
+        elif cached.get("model")==MODELS["embedding"] and cached.get("semantic_text_sha256")==ph:
             vector=validate_vectors({"data":[cached["candidate_embedding"]]},1)[0];origin="EXISTING_VERIFIED_EMBEDDING"
         else:
             vector=validate_vectors(budget("embedding",MODELS["embedding"],{"text":[prose]}),1)[0];origin="BUDGETED_NEW_EMBEDDING"

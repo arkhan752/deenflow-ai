@@ -17,7 +17,8 @@ def historical_prose(query,row):
         d=json.loads((ROOT/"config/phase12_first_review_draft.json").read_text())
         text=full_prose(d["writer"],d["visual_summaries"])
     else:
-        records=query("SELECT detail FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION' AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=? LIMIT 2",[row["publish_date"]])
+        from daily_backup import candidate_rows
+        records=candidate_rows(query,row["publish_date"])
         if len(records)!=1:raise SmokeError("HISTORY_PROSE_MISSING")
         d=json.loads(records[0]["detail"])
         if d["topic_id"]!=row["topic_id"]:raise SmokeError("HISTORY_TOPIC_MISMATCH")

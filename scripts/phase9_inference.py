@@ -3,7 +3,7 @@ No automatic calls on import. Callers must supply fresh trusted quota evidence.
 """
 from phase9_budget import claim
 from phase9_daily import SmokeError
-MODELS={"writer":"@cf/openai/gpt-oss-20b","critic":"@cf/meta/llama-4-scout-17b-16e-instruct","embedding":"@cf/baai/bge-m3","semantic_calibration":"@cf/baai/bge-m3","image":"@cf/black-forest-labs/flux-1-schnell"}
+MODELS={"writer":"@cf/openai/gpt-oss-20b","critic":"@cf/meta/llama-4-scout-17b-16e-instruct","backup_critic":"@cf/meta/llama-4-scout-17b-16e-instruct","embedding":"@cf/baai/bge-m3","semantic_calibration":"@cf/baai/bge-m3","image":"@cf/black-forest-labs/flux-1-schnell"}
 def run_admitted(query,invoke,*,model,payload,admission):
     role=admission.get("role")
     if role not in MODELS or MODELS[role]!=model or not isinstance(payload,dict):

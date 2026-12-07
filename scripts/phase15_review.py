@@ -29,7 +29,8 @@ def settings():
         raise SmokeError("REVIEW_POLICY")
     return c
 def load_candidate(query,date):
-    rows=query("SELECT detail FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION' AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=? ORDER BY log_id DESC LIMIT 2",[date])
+    from daily_backup import candidate_rows
+    rows=candidate_rows(query,date)
     if len(rows)!=1:raise SmokeError("NO_UNIQUE_PRIVATE_DRAFT")
     d=json.loads(rows[0]["detail"])
     if d["publishable"] is not False or d["scope"]!="PRIVATE_REVIEW_ONLY" or d["date"]!=date or d["production_gates"]!="HOLD":raise SmokeError("DRAFT_SCOPE")
@@ -79,7 +80,7 @@ def review_critic(query,key,d,digest,seed,notes,budget):
     if not claim(query,key,CRITIC,{"draft_sha256":digest}):raise SmokeError("CRITIC_LOCK")
     try:
         payload=critic_payload(d,seed,notes)
-        v,passed=parse_critic(budget("critic",MODELS["critic"],payload))
+        v,passed=parse_critic(budget("backup_critic" if d.get("replaces_sha256") else "critic",MODELS["critic"],payload))
         result=record(query,key,CRITIC,"PROSE_PASS" if passed else "REJECT",{"draft_sha256":digest,"critic_model":MODELS["critic"],"prompt_sha256":sha(canonical(payload).encode()),"critic_result":v,"full_source_ai_review":False,"religious_review":"PENDING"})
     except Exception as e:
         record(query,key,CRITIC,"HOLD",{"draft_sha256":digest,"reason":safe(e)})
@@ -134,6 +135,11 @@ def main():
     try:d,digest=load_candidate(query,date)
     except SmokeError:
         print("PHASE15 HOLD_NO_UNIQUE_PRIVATE_DRAFT");return
+    from daily_backup import prepare,review_key
+    budget=build(query,date)
+    prepare(query,date,d,digest,budget)
+    d,digest=load_candidate(query,date)
+    key=review_key(date,d)
     from phase27_approved import seed_for_draft
     seed=seed_for_draft(query,generation_settings()["candidate_seeds"],d)
     if seed and (seed["ayah_id"]!=d["source_metadata"]["ayah_id"] or seed["hadith_provider_id"]!=d["source_metadata"]["hadith_provider_id"]):raise SmokeError("SEED_MISMATCH")
@@ -160,13 +166,13 @@ def main():
             raise SmokeError("RENDER_RECOVERY_ALREADY_ATTEMPTED")
     else:
         admitted=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? AND json_extract(detail,'$.role')='image'",[date])
-        if admitted!=[{"n":0}]:raise SmokeError("IMAGE_ATTEMPT_ALREADY_ADMITTED")
+        if admitted!=[{"n":int(bool(d.get("replaces_sha256")))}]:raise SmokeError("IMAGE_ATTEMPT_ALREADY_ADMITTED")
         if not claim(query,key,RENDER,{"draft_sha256":digest}):raise SmokeError("RENDER_LOCK")
     try:
         with tempfile.TemporaryDirectory() as tmp:
             folder=Path(tmp)/"private";folder.mkdir(mode=0o700)
             bgpath=Path(tmp)/"background"
-            if recovery:
+            if recovery or d.get("replaces_sha256"):
                 # Retry the layout locally without consuming another image generation.
                 bgpath.mkdir()
                 gradient = Image.linear_gradient("L").resize((1080,1350))
