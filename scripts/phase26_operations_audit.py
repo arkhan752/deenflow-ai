@@ -13,7 +13,8 @@ from phase6_registry_plan import history
 from topic_engine import select_daily,load_library
 def report(query,now):
     policy()
-    today=now.astimezone(ZoneInfo("Asia/Kolkata")).date()
+    local=now.astimezone(ZoneInfo("Asia/Kolkata"))
+    today=local.date()
     tomorrow=(today+dt.timedelta(days=1)).isoformat()
     seeds=settings()["candidate_seeds"]
     from phase27_approved import available_pairs
@@ -26,8 +27,9 @@ def report(query,now):
     source_ok=len(rights)==3 and all(r["rights_status"]=="APPROVED" and r["social_media_allowed"]==1 and r["roman_script_allowed"]==0 and r["commercial_allowed"]==0 for r in rights)
     qualified=launch_qualified(query)
     warnings=[]
-    if len(eligible)<7:warnings.append("SOURCE_STOCK_LOW")
-    if next_state!="READY":warnings.append("NEXT_DATE_NOT_READY")
+    if len(eligible)<14:warnings.append("SOURCE_STOCK_LOW_14_DAY_BUFFER")
+    if local.hour>=22 and next_state!="READY":warnings.append("NEXT_DATE_NOT_READY")
+    if local.hour>=12 and current!="PUBLISHED":warnings.append("TODAY_PUBLICATION_MISSING")
     if any(r["state"] in ("PUBLISHING","PUBLISH_UNCERTAIN") for r in hist):warnings.append("UNRESOLVED_PUBLICATION")
     if not source_ok:warnings.append("SOURCE_RIGHTS_CHANGED")
     if not qualified:warnings.append("LAUNCH_EVIDENCE_MISSING")

@@ -6,7 +6,8 @@ on:
       - '.github/workflows/phase26-operations-audit.yml'
       - 'scripts/phase26_operations_audit.py'
   schedule:
-    - cron: '0 18 * * *' # 23:30 IST
+    - cron: '45 6 * * *' # 12:15 IST, after final publication window
+    - cron: '0 18 * * *' # 23:30 IST, next-day readiness
   workflow_dispatch:
 permissions:
   contents: read
