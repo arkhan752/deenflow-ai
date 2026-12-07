@@ -85,7 +85,7 @@ def context(query,date,a):
     from phase28_memory import recheck
     recheck(query,d,sem,hist,v)
     roles={r["role"]:r["n"] for r in query("SELECT json_extract(detail,'$.role') AS role,COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? GROUP BY role",[date])}
-    need(roles.get("image")==1 and roles.get("critic")==1 and roles.get("backup_critic",0)==int(bool(d.get("replaces_sha256"))) and 0<=roles.get("writer",0)<=1 and 0<=roles.get("embedding",0)<=2,"BUDGET_LEDGER")
+    need(roles.get("image")==1 and roles.get("critic")==1 and roles.get("backup_critic",0)==int(bool(d.get("replaces_sha256"))) and 0<=roles.get("writer",0)<=1 and 0<=roles.get("embedding",0)<=(3 if d.get("replaces_sha256") else 2),"BUDGET_LEDGER")
     post="SUPERVISED-"+date+"-"+d["topic_id"].upper()
     m={"kind":"VERIFIED_SOURCE","status":"READY","verification_status":"PASS","publishable":True,"release_scope":"DAILY_SUPERVISED_REVIEWED","post_id":post,"post_date":date,"draft_sha256":digest,"caption_sha256":a["caption_sha256"],"source_ids":IDS,"caption":caption,"slides":[{"position":s["position"],"url":BASE+"media/"+date+"/slide-"+str(s["position"])+".jpg","sha256":s["sha256"],"dimensions":s["dimensions"]} for s in render["slides"]]}
     return d,render,q,h,sem,alias,m

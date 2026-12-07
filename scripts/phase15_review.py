@@ -94,7 +94,7 @@ def safe(error):
         prefixes = ("Text overflow at minimum font size:", "Required font missing:",
                     "Font missing glyphs:", "Premium evidence overflow", "Invalid or oversized image result")
         return msg[:160] if msg.startswith(prefixes) else "VisualError"
-    return msg if isinstance(error,SmokeError) and msg in {"SOURCE_CHANGED","AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","CRITIC_SCHEMA","REVIEW_PASSWORD_MISSING","CRITIC_REJECTED_NO_REGENERATION","IMAGE_ATTEMPT_ALREADY_ADMITTED","RENDER_LOCK","PROSE_SCOPE"} else type(error).__name__
+    return msg if isinstance(error,SmokeError) and msg in {"SOURCE_CHANGED","AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","CRITIC_SCHEMA","REVIEW_PASSWORD_MISSING","CRITIC_REJECTED_NO_REGENERATION","IMAGE_ATTEMPT_ALREADY_ADMITTED","RENDER_LOCK","PROSE_SCOPE","NO_DISTINCT_BACKUP","NO_RENDERABLE_DISTINCT_BACKUP","BACKUP_POOL_CHANGED","HISTORY_UNCERTAIN","HISTORY_MODEL"} else type(error).__name__
 def render_once(q,h,d,notes,bg,folder):
     w=ce.validate_writer(d["writer"])
     meta=d["source_metadata"]

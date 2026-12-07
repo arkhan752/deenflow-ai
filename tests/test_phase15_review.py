@@ -10,6 +10,11 @@ class Review(unittest.TestCase):
         self.assertFalse(p.parse_critic({"response":obj})[1])
         obj["checks"][p.CHECKS[0]]="true"
         with self.assertRaises(Exception):p.parse_critic({"response":obj})
+    def test_backup_batches_are_disjoint_bounded_and_stable(self):
+        from daily_backup import candidate_batches
+        self.assertEqual(candidate_batches([]),[])
+        self.assertEqual(candidate_batches(list(range(5))),[list(range(5))])
+        self.assertEqual(candidate_batches(list(range(25))),[list(range(8)),list(range(8,16))])
     def test_policy(self):
         c=p.settings()
         self.assertFalse(c["automatic_regeneration"]);self.assertEqual(c["max_image_attempts_per_date"],1)

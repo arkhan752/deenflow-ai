@@ -27,6 +27,10 @@ def candidate_rows(query,date):
 def review_key(date,draft):
     return "PHASE15-"+date+("-alternate" if draft.get("replaces_sha256") else "")
 
+def candidate_batches(choices):
+    # Preserve the first batch and its evidence binding; one additional bounded batch.
+    return [choices[i:i+8] for i in (0,8) if choices[i:i+8]]
+
 def prepare(query,date,original,digest,budget):
     from phase15_review import generation_settings, summaries, quran, hadith, metadata, render_once
     from phase14_generation import proposal, format_reader_caption
@@ -62,41 +66,44 @@ def prepare(query,date,original,digest,budget):
         prose=full_prose(w,notes)
         if any(concepts(prose)&concepts(text) for text in past):continue
         choices.append((topic,seed,w,notes,prose))
-    choices=choices[:8]
-    if not choices:raise SmokeError("NO_DISTINCT_BACKUP")
+    batches=candidate_batches(choices)
+    if not batches:raise SmokeError("NO_DISTINCT_BACKUP")
     model=MODELS["embedding"]
-    # Keep the batch result so retrying provider/source downloads won't spend quota again.
+    # First existing cache remains valid. A second distinct pool uses the
+    # same free-plan and account-quota guard.
     key="BACKUP-"+date+"-"+digest[:16]
-    texts=[c[-1] for c in choices]
-    binding=sha(canonical([model,texts]).encode())
-    prior=query("SELECT detail FROM execution_logs WHERE run_id=? AND stage='BACKUP_VECTORS'",[key])
-    if prior:
-        stored=json.loads(prior[0]["detail"])
-        if stored["binding"]!=binding:raise SmokeError("BACKUP_POOL_CHANGED")
-        batch=validate_vectors({"data":stored["vectors"]},len(choices))
-    else:
-        batch=validate_vectors(budget("embedding",model,{"text":texts}),len(choices))
-        query("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'BACKUP_VECTORS','VERIFIED',?)",[key,canonical({"binding":binding,"vectors":batch})])
-    ranked=sorted((max((round(cosine(v,h),6) for h in vectors),default=0),i) for i,v in enumerate(batch))
-    from background import VisualError
-    for score,i in ranked:
-        if score>=.658876:break
-        topic,seed,w,notes,prose=choices[i]
-        a,hid=seed["ayah_id"],seed["hadith_provider_id"]
-        q,h=quran(*map(int,a.split(":"))),hadith(hid)
-        meta=metadata(q,h,a,hid,seed)
-        disp={**h,"reference":seed["collection_reference"],"canonical_id":seed["canonical_id"]}
-        d={"date":date,"topic_id":topic,"writer":w,"source_metadata":meta,"caption_preview":format_reader_caption(w,q,disp),
-           "alias_status":"VERIFIED","prose_critic":"PENDING_PHASE15","relationship_status":"PENDING","production_gates":"HOLD",
-           "scope":"PRIVATE_REVIEW_ONLY","publishable":False,"replaces_sha256":digest,
-           "backup_vector":{"model":model,"text_sha256":sha(prose.encode()),"embedding":batch[i]}}
-        try:
-            with tempfile.TemporaryDirectory() as tmp:
-                render_once(q,h,d,notes,Image.new("RGB",(1080,1350),"#12382d"),Path(tmp))
-        except VisualError:continue
-        query("""INSERT INTO execution_logs(run_id,stage,outcome,detail)
-            SELECT ?,'DAILY_BACKUP_DRAFT','DRAFT_REVIEW_REQUIRED',?
-            WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='DAILY_BACKUP_DRAFT')
-            AND NOT EXISTS(SELECT 1 FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN'))""",[key,canonical(d),key,date])
-        return
+    for batch_number,choices in enumerate(batches):
+        vector_key=key if batch_number==0 else key+"-batch2"
+        texts=[c[-1] for c in choices]
+        binding=sha(canonical([model,texts]).encode())
+        prior=query("SELECT detail FROM execution_logs WHERE run_id=? AND stage='BACKUP_VECTORS'",[vector_key])
+        if prior:
+            stored=json.loads(prior[0]["detail"])
+            if stored["binding"]!=binding:raise SmokeError("BACKUP_POOL_CHANGED")
+            batch=validate_vectors({"data":stored["vectors"]},len(choices))
+        else:
+            batch=validate_vectors(budget("embedding",model,{"text":texts}),len(choices))
+            query("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'BACKUP_VECTORS','VERIFIED',?)",[vector_key,canonical({"binding":binding,"vectors":batch})])
+        ranked=sorted((max((round(cosine(v,h),6) for h in vectors),default=0),i) for i,v in enumerate(batch))
+        from background import VisualError
+        for score,i in ranked:
+            if score>=.658876:break
+            topic,seed,w,notes,prose=choices[i]
+            a,hid=seed["ayah_id"],seed["hadith_provider_id"]
+            q,h=quran(*map(int,a.split(":"))),hadith(hid)
+            meta=metadata(q,h,a,hid,seed)
+            disp={**h,"reference":seed["collection_reference"],"canonical_id":seed["canonical_id"]}
+            d={"date":date,"topic_id":topic,"writer":w,"source_metadata":meta,"caption_preview":format_reader_caption(w,q,disp),
+               "alias_status":"VERIFIED","prose_critic":"PENDING_PHASE15","relationship_status":"PENDING","production_gates":"HOLD",
+               "scope":"PRIVATE_REVIEW_ONLY","publishable":False,"replaces_sha256":digest,
+               "backup_vector":{"model":model,"text_sha256":sha(prose.encode()),"embedding":batch[i]}}
+            try:
+                with tempfile.TemporaryDirectory() as tmp:
+                    render_once(q,h,d,notes,Image.new("RGB",(1080,1350),"#12382d"),Path(tmp))
+            except VisualError:continue
+            query("""INSERT INTO execution_logs(run_id,stage,outcome,detail)
+                SELECT ?,'DAILY_BACKUP_DRAFT','DRAFT_REVIEW_REQUIRED',?
+                WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='DAILY_BACKUP_DRAFT')
+                AND NOT EXISTS(SELECT 1 FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN'))""",[key,canonical(d),key,date])
+            return
     raise SmokeError("NO_RENDERABLE_DISTINCT_BACKUP")

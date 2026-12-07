@@ -2,7 +2,7 @@
 No API inference. Only future authorized callers may use an admitted ticket once."""
 import datetime as dt,json,re
 from phase9_daily import date_ok,canonical,SmokeError
-LIMITS={"writer":1,"critic":1,"backup_critic":1,"embedding":2,"image":1,"semantic_calibration":8}
+LIMITS={"writer":1,"critic":1,"backup_critic":1,"embedding":3,"image":1,"semantic_calibration":8}
 CAP=10000
 def claim(query,*,ticket,post_date,role,utc_day,upper_neurons,remaining_neurons,confirmed_at,now,free_confirmed):
     if free_confirmed is not True or now.tzinfo is None or confirmed_at.tzinfo is None or not 0<=(now-confirmed_at).total_seconds()<=300 or confirmed_at.astimezone(dt.timezone.utc).date()!=now.astimezone(dt.timezone.utc).date():raise SmokeError("Current free-plan/quota confirmation required")
