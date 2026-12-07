@@ -86,12 +86,12 @@ export async function publishCarousel({mode,enabled,post,date,read,graph,store,i
   try{
     const children=[];
     for(const s of m.slides){const id=await create({image_url:s.url,is_carousel_item:"true"});await store.container(post.post_id,"child",id);await ready(id);children.push(id);}
-    if(new Set(children).size!==5)throw Error("DUPLICATE_CHILD");
+    if(new Set(children).size!==m.slides.length)throw Error("DUPLICATE_CHILD");
     // Native Instagram AI disclosure belongs on the carousel parent only.
     const parent=await create({media_type:"CAROUSEL",children:children.join(","),caption:m.caption,is_ai_generated:"true"});
     await store.container(post.post_id,"parent",parent);await ready(parent);
     // Durable intent is recorded BEFORE the one and only media_publish request.
-    await store.publishIntent(post.post_id,parent);publishing=true;
+    await store.publishIntent(post.post_id,parent,m.slides.length);publishing=true;
     const result=await graph("POST",igId+"/media_publish",{creation_id:parent});
     if(!numeric(result.id))throw Error("PUBLISH_RESPONSE");
     await store.published(post.post_id,result.id);

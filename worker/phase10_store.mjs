@@ -16,8 +16,9 @@ export function makePublishStore(db){
     if(!["child","parent"].includes(kind)||!/^[0-9]{1,32}$/.test(id))throw Error("CONTAINER_RECEIPT");
     await one(q("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?, 'PHASE10_CONTAINER', ?, ? WHERE EXISTS(SELECT 1 FROM posts WHERE post_id=? AND state='PUBLISHING') AND NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE10_CONTAINER' AND (detail=? OR (outcome='parent' AND ?='parent'))) RETURNING log_id",post,kind,id,post,post,id,kind),"CONTAINER_UNCONFIRMED");
   }
-  async function publishIntent(post,parent){
-    await one(q("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?, 'PHASE10_INTENT','PENDING',? WHERE EXISTS(SELECT 1 FROM posts WHERE post_id=? AND state='PUBLISHING') AND EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE10_CONTAINER' AND outcome='parent' AND detail=?) AND (SELECT COUNT(*) FROM execution_logs WHERE run_id=? AND stage='PHASE10_CONTAINER' AND outcome='child')=5 AND NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE10_INTENT') RETURNING log_id",post,parent,post,post,parent,post,post),"INTENT_UNCONFIRMED");
+  async function publishIntent(post,parent,expectedChildren=5){
+    if(expectedChildren!==5 && expectedChildren!==6)throw Error("INVALID_CHILD_COUNT");
+    await one(q("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?, 'PHASE10_INTENT','PENDING',? WHERE EXISTS(SELECT 1 FROM posts WHERE post_id=? AND state='PUBLISHING') AND EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE10_CONTAINER' AND outcome='parent' AND detail=?) AND (SELECT COUNT(*) FROM execution_logs WHERE run_id=? AND stage='PHASE10_CONTAINER' AND outcome='child')=? AND NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE10_INTENT') RETURNING log_id",post,parent,post,post,parent,post,expectedChildren,post),"INTENT_UNCONFIRMED");
   }
   async function published(post,id){
     if(!/^[0-9]{1,32}$/.test(id))throw Error("INVALID_MEDIA_ID");
