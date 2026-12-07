@@ -22,6 +22,16 @@ def run(query,day):
     out={"leads":0,"matched_full_quote":0,"queued":0,"held":0}
     if stock["needs_replenishment"]:
         limit=min(2,cfg["max_pending_candidates"]-stock["pending_review"])
+        from phase29_recitation import collect
+        from source_common import SourceError
+        try:
+            out["recitation"]=collect(query,stock,limit)
+            limit-=out["recitation"]["stored"]
+        except SourceError:
+            out["recitation"]={"status":"PROVIDER_UNAVAILABLE"}
+        if limit<=0:
+            print("PHASE29 TARGETED_DISCOVERY "+canonical(out),flush=True)
+            return out
         sub={**cfg,"topics":[r for r in cfg["topics"] if r["topic_id"] in TOPICS],"max_new_candidates":limit}
         leads=discover(sub,day,set(stock["blocked_ayahs"]),set(stock["blocked_hadiths"]))
         out["leads"]=len(leads)

@@ -6,6 +6,8 @@ on:
       - 'scripts/phase29_source_approval.py'
       - 'scripts/phase29_direct_approval.py'
       - 'scripts/phase29_direct_discovery.py'
+      - 'scripts/phase29_recitation.py'
+      - 'tests/test_phase29_recitation.py'
       - 'tests/test_phase29_direct_approval.py'
       - 'config/phase29_source_approval.json'
       - 'tests/test_phase29_source_approval.py'
