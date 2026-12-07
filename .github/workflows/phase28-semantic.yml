@@ -35,4 +35,21 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
           CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
-        run: python3 scripts/phase28_semantic.py
+        run: |
+          set -o pipefail
+          python3 scripts/phase28_semantic.py | tee "$RUNNER_TEMP/phase28-progress.log"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          lines=Path(os.environ["RUNNER_TEMP"],"phase28-progress.log").read_text().splitlines()
+          reports=[json.loads(s.removeprefix("PHASE28 REPORT ")) for s in lines if s.startswith("PHASE28 REPORT ")]
+          if len(reports)!=1:raise SystemExit("Expected one calibration report")
+          r=reports[0]
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+              out.write("# Phase 28 actual calibration progress\n\n")
+              out.write(f"- Training evaluated: {r['training_evaluated']}/{r['training_total']}\n")
+              out.write(f"- Holdout evaluated: {r['holdout_evaluated']}/{r['holdout_total']}\n")
+              out.write(f"- State: {r['status']}\n")
+              out.write(f"- Independent label review recorded: {r['independent_dataset_review']}\n")
+              out.write("- Production promotion: not performed by this workflow\n")
+          PY
