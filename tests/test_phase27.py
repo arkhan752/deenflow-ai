@@ -35,6 +35,10 @@ class Phase27(unittest.TestCase):
         self.assertFalse(put(query,{**c,"topic_id":"ibadat-02","ayah_id":"2:44"},{},"HOLD_SOURCE_VERIFICATION"))
     def test_rights_fail_closed(self):
         self.assertFalse(rights_ok(lambda *args:[]))
+    def test_pending_inventory_excludes_resolved(self):
+        from phase27_inventory import pending_count
+        self.assertEqual(pending_count([{"run_id":"a"},{"run_id":"b"},{"run_id":"c"}],{"a","c"}),1)
+        self.assertEqual(pending_count([],{"a"}),0)
     def test_monitor_distinguishes_stock(self):
         self.assertIn("VERIFIED_INVENTORY_BELOW_TARGET",summary({"verified_unused":12,"pending_review":3},3,3,0,30)["warnings"])
 if __name__=="__main__":unittest.main()
