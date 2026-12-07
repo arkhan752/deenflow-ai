@@ -22,6 +22,10 @@ def date_local(now):return now.astimezone(ZoneInfo("Asia/Kolkata")).date().isofo
 def allowed_window(now):
     n=now.astimezone(ZoneInfo("Asia/Kolkata"))
     return 480<=n.hour*60+n.minute<720
+def seconds_to_release(now):
+    local=now.astimezone(ZoneInfo("Asia/Kolkata"))
+    return (local.replace(hour=8,minute=0,second=0,microsecond=0)-local).total_seconds()
+
 def current_ready(query,date):
     rows=query("SELECT p.post_id,p.publish_date,p.state,p.manifest_sha256 FROM posts p JOIN reservations r ON p.post_id=r.post_id AND p.publish_date=r.publish_date WHERE p.publish_date=?",[date])
     if not rows:return None
@@ -158,11 +162,14 @@ def main():
         return
     today_check=os.environ.get("PILOT_PREFLIGHT_TODAY")=="true"
     date=date_local(now) if live or today_check else (dt.date.fromisoformat(date_local(now))+dt.timedelta(days=1)).isoformat()
-    if live and not allowed_window(now):print("PILOT OUTSIDE_WINDOW");return
+    requested=os.environ.get("PILOT_RELEASE_DATE","")
+    if live and requested and requested!=date:raise SmokeError("STALE_DISPATCH_DATE")
+    warmup=live and os.environ.get("PILOT_WARMUP")=="true" and 0<seconds_to_release(now)<=420
+    if live and not warmup and not allowed_window(now):print("PILOT OUTSIDE_WINDOW");return
     candidate,status=verify(query,date)
     print("PILOT_STATUS "+canonical(status),flush=True)
     if not candidate:
-        if today_check and not query("SELECT post_id FROM posts WHERE publish_date=? AND state='PUBLISHED'",[date]):raise SmokeError("TODAY_NOT_READY")
+        if (today_check or live) and not query("SELECT post_id FROM posts WHERE publish_date=? AND state='PUBLISHED'",[date]):raise SmokeError("TODAY_NOT_READY")
         print("PILOT NO_READY_POST_OR_ALREADY_PUBLISHED");return
     if not live:print("PILOT READ_ONLY_PREFLIGHT_PASS "+date);return
     key=hmac.new(secret("INTERNAL_APP_SECRET").encode(),b"DEENFLOW_DAILY_SUPERVISED_PILOT_V1",hashlib.sha256).hexdigest()
@@ -173,6 +180,10 @@ def main():
     fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
     with os.fdopen(fd,"w") as f:f.write(canonical({"candidate":candidate,"receipt":receipt}))
     print("PILOT FRESH_RECEIPT_ISSUED",flush=True)
+    if warmup:
+        import time
+        remaining=seconds_to_release(dt.datetime.now(dt.timezone.utc))
+        if 0<remaining<=420:time.sleep(remaining)
 if __name__=="__main__":
     try:main()
     except Exception as e:sys.exit("PILOT HOLD "+(str(e) if isinstance(e,SmokeError) and str(e).isupper() and len(str(e))<80 else type(e).__name__))

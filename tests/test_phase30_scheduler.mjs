@@ -12,7 +12,7 @@ test("scheduler failure recovery matrix: no real network",async()=>{
   Date.now=()=>epoch;globalThis.fetch=async(url,options)=>{calls.push({url,options});return response};
   await scheduler.scheduled({scheduledTime:epoch},env);
   assert.equal(calls.length,1);
-  assert.deepEqual(JSON.parse(calls[0].options.body),{ref:"main",inputs:{publish:true}});
+  assert.deepEqual(JSON.parse(calls[0].options.body),{ref:"main",inputs:{publish:true,warmup:false,release_date:"2026-12-08"}});
   assert.deepEqual(dbCalls[1],["2026-12-08","2026-12-08"]);
   assert.match(dbCalls[0],/PUBLISH_UNCERTAIN/);
   assert.match(dbCalls[0],/PUBLISHED/);
@@ -27,4 +27,28 @@ test("scheduler failure recovery matrix: no real network",async()=>{
   response={ok:false,status:503};await assert.rejects(scheduler.scheduled({scheduledTime:epoch},env),/503/);
   response={ok:true,status:204};await scheduler.scheduled({scheduledTime:epoch},env);assert.equal(calls.length,4);
  }finally{Date.now=realNow;globalThis.fetch=realFetch;console.log=realLog}
+});
+
+test("warmup is date-bound and preparation selects only an allowed workflow",async()=>{
+  const previousNow=Date.now, previousFetch=globalThis.fetch;
+  const calls=[];
+  let post=null;
+  const env={GITHUB_DISPATCH_TOKEN:"test",DB:{prepare(){return {bind(){return {async first(){return post;}};}};}}};
+  try {
+    globalThis.fetch=async(url,opts)=>{calls.push({url,inputs:JSON.parse(opts.body).inputs});return {ok:true,status:204};};
+    async function tick(utc) {
+      const epoch=Date.parse("2026-12-08T"+utc+"Z");
+      Date.now=()=>epoch;
+      await scheduler.scheduled({scheduledTime:epoch},env);
+    }
+    post={ready:1};await tick("02:23:00");
+    assert.deepEqual(calls.pop().inputs,{publish:true,warmup:true,release_date:"2026-12-08"});
+    post=null;await tick("09:52:00");
+    assert.match(calls.pop().url,/phase14-generation.yml\/dispatches$/);
+    post={state:"READY"};await tick("09:52:00");
+    assert.deepEqual(calls.pop().inputs,{publish:false});
+    await tick("13:52:00");assert.equal(calls.length,0);
+    post={state:"FAILED"};await assert.rejects(tick("15:52:00"),/unexpected state/);
+    assert.equal(calls.length,0);
+  } finally {Date.now=previousNow;globalThis.fetch=previousFetch;}
 });

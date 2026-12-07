@@ -1,4 +1,4 @@
-name: Phase 21 - Seven-day supervised publishing pilot
+name: Phase 21 - Daily verified Instagram publication
 on:
   push:
     branches: [main]
@@ -9,6 +9,7 @@ on:
       - 'config/phase21_pilot.json'
   schedule:
     - cron: '13 2 * * *' # 07:43 IST read-only current-date preflight
+    - cron: '23 2 * * *' # 07:53 IST pre-validate and wait for 08:00
     - cron: '30 2 * * *' # 08:00 IST
     - cron: '47 2 * * *' # 08:17 IST
     - cron: '30 3 * * *' # 09:00 IST guarded READY-only fallback
@@ -21,6 +22,14 @@ on:
         type: boolean
         default: false
         description: Publish current date's approved READY post within release window
+      warmup:
+        type: boolean
+        default: false
+        description: Start validation at 07:53 IST and wait until 08:00
+      release_date:
+        type: string
+        required: false
+        description: Optional expected IST publication date
 permissions:
   contents: read
 concurrency:
@@ -30,7 +39,7 @@ jobs:
   pilot:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,17 +54,19 @@ jobs:
           node --test tests/test_phase10_publisher.mjs tests/test_phase10_runtime.mjs tests/test_phase10_store.mjs
       - name: Recheck exact approved reservation and issue fresh receipt only on scheduled release
         env:
-          PILOT_LIVE_REQUEST: ${{ (github.event_name == 'schedule' && (github.event.schedule == '30 2 * * *' || github.event.schedule == '47 2 * * *' || github.event.schedule == '30 3 * * *' || github.event.schedule == '47 4 * * *' || github.event.schedule == '47 5 * * *')) || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+          PILOT_LIVE_REQUEST: ${{ (github.event_name == 'schedule' && (github.event.schedule == '23 2 * * *' || github.event.schedule == '30 2 * * *' || github.event.schedule == '47 2 * * *' || github.event.schedule == '30 3 * * *' || github.event.schedule == '47 4 * * *' || github.event.schedule == '47 5 * * *')) || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
           INTERNAL_APP_SECRET: ${{ secrets.INTERNAL_APP_SECRET }}
+          PILOT_WARMUP: ${{ (github.event_name == 'workflow_dispatch' && inputs.warmup) || (github.event_name == 'schedule' && github.event.schedule == '23 2 * * *') }}
+          PILOT_RELEASE_DATE: ${{ inputs.release_date }}
           PILOT_PREFLIGHT_TODAY: ${{ github.event_name == 'schedule' && github.event.schedule == '13 2 * * *' }}
           PILOT_STATUS_ONLY: ${{ github.event_name == 'schedule' && github.event.schedule == '45 14 * * *' }}
         run: python3 scripts/phase21_pilot.py
       - name: Supervised upload or read-only Meta preflight
         if: ${{ github.event_name != 'schedule' || github.event.schedule != '45 14 * * *' }}
         env:
-          PILOT_LIVE_REQUEST: ${{ (github.event_name == 'schedule' && (github.event.schedule == '30 2 * * *' || github.event.schedule == '47 2 * * *' || github.event.schedule == '30 3 * * *' || github.event.schedule == '47 4 * * *' || github.event.schedule == '47 5 * * *')) || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+          PILOT_LIVE_REQUEST: ${{ (github.event_name == 'schedule' && (github.event.schedule == '23 2 * * *' || github.event.schedule == '30 2 * * *' || github.event.schedule == '47 2 * * *' || github.event.schedule == '30 3 * * *' || github.event.schedule == '47 4 * * *' || github.event.schedule == '47 5 * * *')) || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
           INTERNAL_APP_SECRET: ${{ secrets.INTERNAL_APP_SECRET }}
