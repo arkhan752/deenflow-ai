@@ -1,0 +1,61 @@
+name: Phase 30 - Autonomous quality assurance
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/phase30_qa.py'
+      - 'tests/test_phase30*'
+      - '.github/workflows/phase30-autonomous-qa.yml'
+  schedule:
+    - cron: '15 7 * * *' # 12:45 IST, delivery audit
+    - cron: '15 17 * * *' # 22:45 IST, next release audit
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase30-autonomous-qa
+  cancel-in-progress: false
+jobs:
+  isolated-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install rendering dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-hosny-amiri fonts-dejavu-core
+          python3 -m pip install -r requirements-render.txt
+      - name: All isolated Python and Node tests including Phase 30 fault injection
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+          node --test tests/test_*.mjs
+          python3 visual/font_audit.py
+          python3 scripts/phase9_archive.py verify
+          python3 scripts/phase11_gate.py
+  live-readonly:
+    needs: isolated-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install -r requirements-render.txt
+      - name: Check real production evidence without publication or AI inference
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase30_qa.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase30-live-qa
+          path: ${{ runner.temp }}/phase30-qa-report.json
+          retention-days: 14
+          if-no-files-found: warn
