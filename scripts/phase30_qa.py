@@ -51,10 +51,30 @@ def sources(query):
         need(len(values)==len(set(values)),"DUPLICATE_ELIGIBLE_SOURCE")
     direct=admitted_pairs(query)
     need(all(s.get("automated_evidence_guardrails") and s.get("approval_basis") for _,s in direct),"DIRECT_GUARDRAILS_MISSING")
+    # Replay one currently available machine-admitted pair through the real provider and writer paths.
+    direct_origins={s["approval_id"] for _,s in direct}
+    replayed=None
+    for topic,seed in reversed(stock):
+        origin=seed.get("approval_id")
+        if origin not in direct_origins:continue
+        from phase29_direct_approval import prove
+        from phase27_approved import seed_for_draft
+        from phase14_generation import writer_payload
+        from phase15_review import exact_sources
+        c,ev,proof=prove(query,origin)
+        receipt=query("SELECT detail FROM execution_logs WHERE run_id=? AND stage=? AND outcome='APPROVED'",[origin,DIRECT])
+        need(len(receipt)==1 and proof==json.loads(receipt[0]["detail"])["proof"],"DIRECT_SOURCE_PROOF_CHANGED")
+        draft={"topic_id":topic,"source_pair_origin":origin,"source_metadata":seed["verified_source_metadata"]}
+        need(seed_for_draft(query,base,draft)==seed,"DIRECT_DRAFT_BINDING")
+        exact_sources(draft,seed)
+        payload=writer_payload({"topic_id":topic,"title":"","research_objective":""},seed)
+        need(json.loads(payload["messages"][1]["content"])["fixed_candidate"]["automated_evidence_guardrails"]==seed["automated_evidence_guardrails"],"DIRECT_WRITER_BINDING")
+        replayed={"ayah_id":c["ayah_id"],"canonical_id":ev["canonical_id"],"approval_basis":seed["approval_basis"]}
+        break
     partial=query("SELECT COUNT(*) AS n FROM execution_logs p WHERE p.stage=? AND p.outcome='PREPARED' AND NOT EXISTS(SELECT 1 FROM execution_logs a WHERE a.run_id=p.run_id AND a.stage=? AND a.outcome IN ('APPROVED','REVOKED'))",[PREPARED,DIRECT])[0]["n"]
     shadow=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE29_EDITORIAL_SHADOW' AND (COALESCE(json_extract(detail,'$.production_eligible'),1)<>0 OR COALESCE(json_extract(detail,'$.qualified_religious_review'),1)<>0 OR COALESCE(json_extract(detail,'$.source_text_to_ai'),1)<>0)")[0]["n"]
     need(shadow==0,"SHADOW_PROVENANCE")
-    return {"verified_unused_pairs":len(stock),"dynamic_approved_pairs":len(all_approved),"direct_approved_pairs":len(direct),"unresolved_prepared_receipts":partial}
+    return {"verified_unused_pairs":len(stock),"dynamic_approved_pairs":len(all_approved),"direct_approved_pairs":len(direct),"verified_direct_source_replay":replayed,"unresolved_prepared_receipts":partial}
 def publication(query,now,verify_fn=verify):
     policy()
     need(launch_qualified(query),"SCOPED_LAUNCH_NOT_QUALIFIED")

@@ -4,6 +4,12 @@ on:
     branches: [main]
     paths:
       - 'scripts/phase30_qa.py'
+      - 'scripts/phase21_pilot.py'
+      - 'scripts/phase21_publish.mjs'
+      - 'scripts/phase29*.py'
+      - 'worker/phase10_*.mjs'
+      - 'worker/release_scheduler.mjs'
+      - '.github/workflows/phase21-pilot.yml'
       - 'tests/test_phase30*'
       - '.github/workflows/phase30-autonomous-qa.yml'
   schedule:
