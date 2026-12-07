@@ -1,0 +1,70 @@
+name: Scheduler credential provisioning and audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/scheduler-binding.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deenflow-scheduler-binding
+  cancel-in-progress: false
+jobs:
+  bind:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Verify or provision scheduler binding from an existing repository secret
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_WORKER_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKER_API_TOKEN }}
+          GITHUB_DISPATCH_TOKEN: ${{ secrets.GITHUB_DISPATCH_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys, urllib.request, urllib.error
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect)
+          def call(url, token, method='GET', data=None):
+              req=urllib.request.Request(url, method=method,
+                  data=None if data is None else json.dumps(data).encode(),
+                  headers={'Authorization':'Bearer '+token,'Content-Type':'application/json',
+                           'Accept':'application/json','User-Agent':'DeenFlow-Scheduler-Provisioning'})
+              with opener.open(req,timeout=30) as response:
+                  raw=response.read(1048576)
+                  return response.status,json.loads(raw) if raw else None
+          def cf(url, token, method='GET', data=None):
+              _, v=call(url, token, method, data)
+              if not isinstance(v,dict) or v.get('success') is not True:
+                  raise RuntimeError('Cloudflare request not confirmed')
+              return v.get('result')
+          try:
+              account=os.environ.get('CLOUDFLARE_ACCOUNT_ID','').strip()
+              cf_token=os.environ.get('CLOUDFLARE_WORKER_API_TOKEN','').strip()
+              if not re.fullmatch('[0-9a-fA-F]{32}',account) or not cf_token:
+                  sys.exit('HOLD: existing Cloudflare worker credential unavailable')
+              url=f'https://api.cloudflare.com/client/v4/accounts/{account}/workers/scripts/deenflow-release-scheduler/secrets'
+              result=cf(url,cf_token)
+              if any(x.get('name')=='GITHUB_DISPATCH_TOKEN' and x.get('type')=='secret_text' for x in result):
+                  print('PASS: existing scheduler secret binding present; not overwritten')
+                  sys.exit(0)
+              token=os.environ.get('GITHUB_DISPATCH_TOKEN','').strip()
+              if not token:
+                  sys.exit('HOLD: add GITHUB_DISPATCH_TOKEN once in Cloudflare Worker secrets or repository Actions secrets')
+              # This dispatch is read-only: publish is explicitly false.
+              status,_=call('https://api.github.com/repos/arkhan752/deenflow-ai/actions/workflows/phase21-pilot.yml/dispatches',token,'POST',{'ref':'main','inputs':{'publish':False}})
+              if status not in (200,201,204):
+                  sys.exit('HOLD: read-only dispatch not accepted')
+              cf(url,cf_token,'PUT',{'name':'GITHUB_DISPATCH_TOKEN','type':'secret_text','text':token})
+              result=cf(url,cf_token)
+              if not any(x.get('name')=='GITHUB_DISPATCH_TOKEN' and x.get('type')=='secret_text' for x in result):
+                  sys.exit('HOLD: scheduler binding readback failed')
+              print('PASS: dispatch accepted and secret binding verified; no live post requested')
+          except urllib.error.HTTPError as e:
+              sys.exit('HOLD: provider HTTP '+str(e.code))
+          except Exception as e:
+              sys.exit('HOLD: '+type(e).__name__)
+          PY
