@@ -88,6 +88,11 @@ def review_critic(query,key,d,digest,seed,notes,budget):
     return result
 def safe(error):
     msg=str(error)
+    if isinstance(error, background.VisualError):
+        # These renderer messages contain layout fields and glyph IDs only.
+        prefixes = ("Text overflow at minimum font size:", "Required font missing:",
+                    "Font missing glyphs:", "Premium evidence overflow", "Invalid or oversized image result")
+        return msg[:160] if msg.startswith(prefixes) else "VisualError"
     return msg if isinstance(error,SmokeError) and msg in {"SOURCE_CHANGED","AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","CRITIC_SCHEMA","REVIEW_PASSWORD_MISSING","CRITIC_REJECTED_NO_REGENERATION","IMAGE_ATTEMPT_ALREADY_ADMITTED","RENDER_LOCK","PROSE_SCOPE"} else type(error).__name__
 def render_once(q,h,d,notes,bg,folder):
     w=ce.validate_writer(d["writer"])
@@ -138,17 +143,37 @@ def main():
     except Exception as e:
         print("PHASE15 CRITIC_HOLD "+safe(e));return
     # The exact existing draft is used. No rewrite/regeneration on rejection.
-    if query("SELECT outcome FROM execution_logs WHERE run_id=? AND stage=? LIMIT 1",[key,RENDER]):
-        print("PHASE15 SKIP_RENDER_ALREADY_ATTEMPTED");return
-    admitted=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? AND json_extract(detail,'$.role')='image'",[date])
-    if admitted!=[{"n":0}]:raise SmokeError("IMAGE_ATTEMPT_ALREADY_ADMITTED")
+    previous = query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id DESC LIMIT 1", [key, RENDER])
+    recovery = False
+    if previous:
+        last = previous[0]
+        if last["outcome"] == "ENCRYPTED_REVIEW_READY":
+            print("PHASE15 SKIP_COMPLETED_RENDER")
+            return
+        failure = json.loads(last["detail"])
+        if last["outcome"] != "HOLD" or failure.get("draft_sha256") != digest or failure.get("reason") != "VisualError":
+            raise SmokeError("RENDER_REQUIRES_ATTENTION")
+        recovery = True
     password=validate_password(os.environ.get("DEENFLOW_REVIEW_PASSWORD",""))
-    if not claim(query,key,RENDER,{"draft_sha256":digest}):raise SmokeError("RENDER_LOCK")
+    if recovery:
+        if not claim(query,key,"PHASE15_LOCAL_RENDER_RECOVERY",{"draft_sha256":digest}):
+            raise SmokeError("RENDER_RECOVERY_ALREADY_ATTEMPTED")
+    else:
+        admitted=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? AND json_extract(detail,'$.role')='image'",[date])
+        if admitted!=[{"n":0}]:raise SmokeError("IMAGE_ATTEMPT_ALREADY_ADMITTED")
+        if not claim(query,key,RENDER,{"draft_sha256":digest}):raise SmokeError("RENDER_LOCK")
     try:
         with tempfile.TemporaryDirectory() as tmp:
             folder=Path(tmp)/"private";folder.mkdir(mode=0o700)
             bgpath=Path(tmp)/"background"
-            background.generate(bgpath,attempt=0,topic_id=d["topic_id"],budget=budget)
+            if recovery:
+                # Retry the layout locally without consuming another image generation.
+                bgpath.mkdir()
+                gradient = Image.linear_gradient("L").resize((1080,1350))
+                from PIL import ImageOps
+                ImageOps.colorize(gradient, "#12382d", "#887447").save(bgpath/"background.jpg")
+            else:
+                background.generate(bgpath,attempt=0,topic_id=d["topic_id"],budget=budget)
             with Image.open(bgpath/"background.jpg") as im:
                 images=render_once(q,h,d,notes,im.convert("RGB"),folder)
             # Full exact notices remain in the encrypted package; placement not yet approved.
