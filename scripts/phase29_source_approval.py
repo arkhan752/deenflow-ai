@@ -37,7 +37,7 @@ def norm(text):
     return " ".join("".join(ch for ch in unicodedata.normalize("NFKC",text) if unicodedata.category(ch)!="Mn").split())
 def has_term(text,terms):
     t=norm(text)
-    return any(re.search(r"(?<!\\w)"+re.escape(norm(k))+r"(?!\\w)",t) is not None for k in terms)
+    return any(re.search(r"(?<!\w)"+re.escape(norm(k))+r"(?!\w)",t) is not None for k in terms)
 def signals(q,h,rule):
     # Never return or persist matched words or actual source passages.
     return {"quran_topic_signal":has_term(q["urdu"],rule["terms"]),

@@ -13,6 +13,7 @@ class Phase29(unittest.TestCase):
         r=p.settings()["topics"]["ibadat-01"]
         self.assertTrue(all(p.signals({"urdu":"نماز"},{"urdu":"نماز"},r).values()))
         self.assertFalse(all(p.signals({"urdu":"نماز"},{"urdu":"کتاب"},r).values()))
+        self.assertFalse(p.has_term("بنماز",["نماز"]))
     def test_payload_excludes_source_prose(self):
         q={"urdu":"نماز مخفی متن"};h={"urdu":"نماز دیگر متن"}
         r=p.settings()["topics"]["ibadat-01"];payload=p.payload(r["brief"],p.signals(q,h,r))
