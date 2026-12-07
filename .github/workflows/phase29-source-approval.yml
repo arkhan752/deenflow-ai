@@ -1,0 +1,39 @@
+name: Phase 29 - Automated source editorial review
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/phase29_source_approval.py'
+      - 'config/phase29_source_approval.json'
+      - 'tests/test_phase29_source_approval.py'
+      - '.github/workflows/phase29-source-approval.yml'
+  workflow_run:
+    workflows: ["Phase 27 - Bounded source discovery queue"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * *' # 11:30 IST, daily fallback
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase29-source-review
+  cancel-in-progress: false
+jobs:
+  review:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p 'test_phase29_source_approval.py' -v
+      - name: Evaluate source candidates in non-publishing shadow mode
+        env:
+          FREE_PLAN_CONFIRMED: 'true'
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+        run: python3 scripts/phase29_source_approval.py

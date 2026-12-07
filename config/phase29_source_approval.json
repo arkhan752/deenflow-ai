@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "enabled": true,
+  "mode": "SHADOW_AUTOMATED_EDITORIAL_REVIEW",
+  "production_admission": false,
+  "source_text_to_ai": false,
+  "paid_fallback": false,
+  "max_local_checks_per_run": 5,
+  "max_ai_pairs_per_utc_day": 1,
+  "min_remaining_neurons": 4000,
+  "topics": {
+    "ibadat-01": {
+      "terms": [
+        "نماز",
+        "صلوٰۃ",
+        "صلات"
+      ],
+      "brief": "Namaz ke liye rozmarrah waqt aur tawajjoh ka khayal rakhein."
+    },
+    "ibadat-03": {
+      "terms": [
+        "ذکر",
+        "یاد"
+      ],
+      "brief": "Allah ki yaad ke liye rozmarrah waqt nikalne par tawajjoh dein."
+    },
+    "ibadat-05": {
+      "terms": [
+        "شکر",
+        "شکرگزاری"
+      ],
+      "brief": "Naimaton par shukr aur khairkhwahi ki aadat apnayein."
+    },
+    "ibadat-06": {
+      "terms": [
+        "صبر"
+      ],
+      "brief": "Mushkil waqt mein sabr aur munasib amli koshish ki ahmiyat."
+    },
+    "akhlaq-01": {
+      "terms": [
+        "سچ",
+        "سچائی",
+        "راست گوئی"
+      ],
+      "brief": "Rozmarrah guftagu mein sachai aur imandari ki aadat apnayein."
+    },
+    "akhlaq-04": {
+      "terms": [
+        "معاف",
+        "درگزر"
+      ],
+      "brief": "Munasib halaat mein maafi aur doosron ki izzat ka khayal rakhein."
+    },
+    "akhlaq-09": {
+      "terms": [
+        "نرمی",
+        "نرم"
+      ],
+      "brief": "Guftagu aur mamlaat mein narmi aur izzat ka khayal rakhein."
+    },
+    "akhlaq-10": {
+      "terms": [
+        "زبان",
+        "بات"
+      ],
+      "brief": "Guftagu mein soch samajh aur doosron ki izzat ka khayal rakhein."
+    }
+  }
+}
