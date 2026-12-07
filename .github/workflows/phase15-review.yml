@@ -12,6 +12,8 @@ on:
     types: [completed]
   schedule:
     - cron: '47 13 * * *' # 19:17 IST, next-day preparation
+    - cron: '47 14 * * *' # 20:17 IST, guarded alternate after semantic HOLD
+    - cron: '47 15 * * *' # 21:17 IST, guarded recovery; existing admission and artifact locks remain
   workflow_dispatch:
 permissions:
   contents: read
