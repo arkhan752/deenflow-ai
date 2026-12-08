@@ -6,7 +6,7 @@ async function dispatch(env, workflow, inputs) {
   if (!token) throw new Error("GITHUB_DISPATCH_TOKEN missing");
   const response = await fetch(workflows + workflow + "/dispatches", {
     method: "POST",
-    redirect: "error",
+    redirect: "manual",
     headers: {
       Authorization: "Bearer " + token,
       Accept: "application/vnd.github+json",
@@ -15,6 +15,10 @@ async function dispatch(env, workflow, inputs) {
     },
     body: JSON.stringify({ref: "main", inputs})
   });
+  if (response.status >= 300 && response.status < 400) {
+    console.error("GitHub dispatch unexpected redirect: " + workflow + " HTTP " + response.status);
+    throw new Error("GitHub dispatch redirect HTTP " + response.status);
+  }
   if (!response.ok) {
     console.error("GitHub dispatch failed: " + workflow + " HTTP " + response.status);
     throw new Error("GitHub dispatch HTTP " + response.status);

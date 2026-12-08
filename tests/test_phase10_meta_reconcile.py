@@ -24,11 +24,13 @@ class MetaReconcileTests(unittest.TestCase):
                 "manifest_sha256": "a" * 64,
             }
         ]
+        expected_caption = json.loads((ROOT / "site/manifest/2026-12-08.json").read_text(encoding="utf-8"))["caption"]
         fetch = lambda base, token, mid: {
             "id": mid,
             "media_type": "CAROUSEL_ALBUM",
             "media_product_type": "FEED",
             "timestamp": "2026-12-08T04:07:24+0000",
+            "caption": expected_caption,
             "children": {"data": [{"id": str(i)} for i in range(6)]},
         }
         report = mr.reconcile(lambda sql, params=None: rows, "tok", self.cfg, fetch=fetch)
@@ -36,6 +38,23 @@ class MetaReconcileTests(unittest.TestCase):
         self.assertEqual(report["matched"], 1)
         self.assertEqual(report["mismatches"], 0)
         self.assertEqual(report["posts"][0]["status"], "MATCH")
+        self.assertTrue(report["posts"][0]["caption_ok"])
+        self.assertEqual(report["posts"][0]["meta_reference_line"], "Quran 98:5 | Sahih Al-Bukhari 1")
+
+        bad_caption = expected_caption.replace("Sahih Al-Bukhari 1", "Sahih Muslim 999")
+        bad_fetch = lambda base, token, mid: {
+            "id": mid,
+            "media_type": "CAROUSEL_ALBUM",
+            "media_product_type": "FEED",
+            "timestamp": "2026-12-08T04:07:24+0000",
+            "caption": bad_caption,
+            "children": {"data": [{"id": str(i)} for i in range(6)]},
+        }
+        cap_mismatch = mr.reconcile(lambda sql, params=None: rows, "tok", self.cfg, fetch=bad_fetch)
+        self.assertEqual(cap_mismatch["mismatches"], 1)
+        self.assertEqual(cap_mismatch["posts"][0]["status"], "MISMATCH")
+        self.assertFalse(cap_mismatch["posts"][0]["caption_ok"])
+        self.assertEqual(cap_mismatch["posts"][0]["meta_reference_line"], "Quran 98:5 | Sahih Muslim 999")
 
     def test_flags_slide_count_or_missing_media_mismatch(self):
         rows = [

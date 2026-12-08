@@ -52,12 +52,15 @@ test("warmup is date-bound and preparation selects only an allowed workflow",asy
     assert.equal(calls.length,0);
     // Trailing whitespace or newlines on copied dashboard secret must be trimmed before fetch headers.
     const spacedEnv={...env,GITHUB_DISPATCH_TOKEN:"  fixture-trimmed-token\r\n"};
-    let authHeader="";
-    globalThis.fetch=async(url,opts)=>{authHeader=opts.headers.Authorization;calls.push({url,inputs:JSON.parse(opts.body).inputs});return {ok:true,status:204};};
+    let authHeader="", seenRedirect="";
+    globalThis.fetch=async(url,opts)=>{authHeader=opts.headers.Authorization;seenRedirect=opts.redirect;calls.push({url,inputs:JSON.parse(opts.body).inputs});return {ok:true,status:204};};
     post={ready:1};
     const epoch=Date.parse("2026-12-08T02:30:00Z");
     Date.now=()=>epoch;
     await scheduler.scheduled({scheduledTime:epoch},spacedEnv);
     assert.equal(authHeader,"Bearer fixture-trimmed-token");
+    assert.equal(seenRedirect,"manual");
+    globalThis.fetch=async()=>({ok:false,status:302});
+    await assert.rejects(scheduler.scheduled({scheduledTime:epoch},spacedEnv),/redirect HTTP 302/);
   } finally {Date.now=previousNow;globalThis.fetch=previousFetch;}
 });

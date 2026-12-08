@@ -2,6 +2,7 @@
 Never creates containers or posts; never prints access tokens or source prose.
 """
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -38,7 +39,7 @@ def _graph_base(config):
 def fetch_media(base, token, media_id):
     if not re.fullmatch(r"[0-9]{1,32}", str(media_id or "")):
         raise ValueError("META_MEDIA_ID_FORMAT")
-    url = base + str(media_id) + "?fields=id,media_type,media_product_type,timestamp,children{id}"
+    url = base + str(media_id) + "?fields=id,media_type,media_product_type,timestamp,caption,children{id}"
     req = urllib.request.Request(
         url,
         headers={
@@ -70,13 +71,28 @@ def fetch_media(base, token, media_id):
         raise ValueError(f"META_RECONCILE_HTTP_{e.code}_CODE_{code}_SUBCODE_{subcode}") from None
 
 
-def _expected_slides(publish_date):
+def _expected_manifest(publish_date):
     path = ROOT / "site" / "manifest" / f"{publish_date}.json"
     if not path.is_file():
         return None
     data = json.loads(path.read_text(encoding="utf-8"))
     slides = data.get("slides")
-    return len(slides) if isinstance(slides, list) else None
+    caption = data.get("caption")
+    return {
+        "slides": len(slides) if isinstance(slides, list) else None,
+        "caption": caption if isinstance(caption, str) else None,
+    }
+
+
+def _reference_line(caption):
+    if not isinstance(caption, str):
+        return None
+    lines = [line.strip() for line in caption.splitlines() if line.strip()]
+    return lines[-1] if lines else ""
+
+
+def _sha256_hex(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def reconcile(query, token, config, fetch=fetch_media):
@@ -100,7 +116,10 @@ def reconcile(query, token, config, fetch=fetch_media):
             media = fetch(base, token, mid)
             children = (media.get("children") or {}).get("data") or []
             child_count = len(children) if isinstance(children, list) else None
-            expected_count = _expected_slides(date)
+            expected = _expected_manifest(date) or {}
+            expected_count = expected.get("slides")
+            expected_caption = expected.get("caption")
+            meta_caption = media.get("caption")
             ts = media.get("timestamp")
             date_ok = bool(row.get("published_at"))
             if isinstance(ts, str) and row.get("published_at"):
@@ -108,8 +127,15 @@ def reconcile(query, token, config, fetch=fetch_media):
                 d1_dt = dt.datetime.fromisoformat(row["published_at"].replace("Z", "+00:00"))
                 date_ok = abs((meta_dt - d1_dt).total_seconds()) <= 900
             slides_ok = expected_count is None or child_count is None or child_count == expected_count
+            if expected_caption is None:
+                caption_ok = True
+                caption_exact_ok = True
+            else:
+                caption_exact_ok = isinstance(meta_caption, str) and meta_caption == expected_caption
+                norm = lambda s: "\n".join(line.strip() for line in s.strip().splitlines())
+                caption_ok = isinstance(meta_caption, str) and norm(meta_caption) == norm(expected_caption)
             type_ok = media.get("media_type") == "CAROUSEL_ALBUM"
-            status = "MATCH" if (type_ok and date_ok and slides_ok) else "MISMATCH"
+            status = "MATCH" if (type_ok and date_ok and slides_ok and caption_ok) else "MISMATCH"
             if status != "MATCH":
                 mismatches += 1
             entry.update(
@@ -121,6 +147,12 @@ def reconcile(query, token, config, fetch=fetch_media):
                 expected_slides=expected_count,
                 date_ok=date_ok,
                 slides_ok=slides_ok,
+                caption_ok=caption_ok,
+                caption_exact_ok=caption_exact_ok,
+                expected_reference_line=_reference_line(expected_caption),
+                meta_reference_line=_reference_line(meta_caption),
+                expected_caption_sha256=_sha256_hex(expected_caption) if expected_caption is not None else None,
+                meta_caption_sha256=_sha256_hex(meta_caption) if isinstance(meta_caption, str) else None,
             )
         except Exception as exc:
             mismatches += 1

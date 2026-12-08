@@ -14,7 +14,7 @@ from phase6_seed_d1 import find_db,remote
 from phase3_cloudflare import secret,text_response
 from verbatim_source import quran,hadith
 import content_engine as ce
-from caption_format import format_reader_caption
+from caption_format import format_reader_caption, verified_collection_reference
 STAGE="PHASE14_PRIVATE_GENERATION"
 def settings():
     c=json.loads((ROOT/"config/phase14_generation.json").read_text())
@@ -134,7 +134,11 @@ def generate(query,topic,date,*,budget,qfetch=quran,hfetch=hadith,selected_seed=
         if alias and query("SELECT canonical_id FROM used_hadiths WHERE canonical_id=?",[alias["canonical_id"]]):raise SmokeError("CANONICAL_REUSED")
         if seed and alias and alias["canonical_id"]!=seed["canonical_id"]:raise SmokeError("CANONICAL_CONFLICT")
         state="CAPTION"
-        display_h={**h,"reference":seed["collection_reference"] if seed else (alias["collection_reference"] if alias else "HadeethEnc "+hid),"canonical_id":seed["canonical_id"] if seed else (alias["canonical_id"] if alias else "PENDING")}
+        display_ref=seed["collection_reference"] if seed else (alias["collection_reference"] if alias else "HadeethEnc "+hid)
+        canonical_id=seed["canonical_id"] if seed else (alias["canonical_id"] if alias else "PENDING")
+        if seed or alias:
+            display_ref=verified_collection_reference(canonical_id, display_ref, a)
+        display_h={**h,"reference":display_ref,"canonical_id":canonical_id}
         caption=format_reader_caption(w,q,display_h)
         state="PROSE_CRITIC"
         verdict="PENDING_PHASE15"

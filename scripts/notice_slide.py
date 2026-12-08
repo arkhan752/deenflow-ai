@@ -12,12 +12,30 @@ def render_notice_slide(text):
         font = ImageFont.truetype(regular, size)
         lines = []
         for source_line in text.splitlines():
+            stripped = source_line.strip()
+            if stripped and stripped.startswith("#") and set(stripped[1:]) == {"="}:
+                rule = "#"
+                while draw.textlength(rule + "=", font=font) <= 980:
+                    rule += "="
+                lines.append(rule)
+                continue
             line = ""
-            for char in source_line:
-                if line and draw.textlength(line + char, font=font) > 980:
-                    lines.append(line)
-                    line = ""
-                line += char
+            for token in source_line.split(" "):
+                candidate = (line + " " + token) if line else token
+                if draw.textlength(candidate, font=font) <= 980:
+                    line = candidate
+                else:
+                    if line:
+                        lines.append(line)
+                        line = ""
+                    if draw.textlength(token, font=font) <= 980:
+                        line = token
+                    else:
+                        for char in token:
+                            if line and draw.textlength(line + char, font=font) > 980:
+                                lines.append(line)
+                                line = ""
+                            line += char
             lines.append(line)
         if 98 + len(lines) * (size + 5) <= 1310:
             break

@@ -10,12 +10,13 @@ from phase9_daily import canonical,sha,get
 from phase15_review import load_candidate,exact_sources
 from phase14_generation import settings as generation_settings
 from phase17_compliance import verify_package
-from caption_format import concise_caption
+from caption_format import concise_caption, verified_collection_reference
 from phase10_release_preflight import tanzil_notice
 from phase9_review_bundle import validate_password
 from phase9_archive import immutable_write
 from phase6_seed_d1 import find_db,remote
 from phase3_cloudflare import secret,api,SmokeError
+from phase9_budget import LIMITS
 from phase6_registry_plan import history
 from phase16_semantic import validate_vectors
 from topic_engine import cosine
@@ -71,7 +72,8 @@ def context(query,date,a):
         need(row=={"rights_status":"APPROVED","social_media_allowed":1,"commercial_allowed":0,"roman_script_allowed":0,"source_version":version},"CURRENT_RIGHTS")
     terms=json.loads((ROOT/"config/phase17_public_terms.json").read_text())
     need(terms.get("daily_release_notices")=="FULL_VERBATIM_NOTICES_ON_REVIEWED_SOURCE_SLIDE","DAILY_NOTICE_POLICY")
-    caption=concise_caption(d["writer"]["caption"], meta["ayah_id"], a.get("display_reference",alias["collection_reference"]))
+    display_ref=verified_collection_reference(a["canonical_id"], a.get("display_reference", alias["collection_reference"]), meta["ayah_id"])
+    caption=concise_caption(d["writer"]["caption"], meta["ayah_id"], display_ref)
     need(render["slides"][-1].get("notice_sha256")==sha(q["source_notice"].encode()+b"\n\n"+h["source_notice"].encode()+b"\n\n"+tanzil_notice()), "NOTICE_SLIDE")
     need(sha(caption.encode())==a["caption_sha256"] and 0<len(caption)<=2200,"EXACT_FINAL_CAPTION")
     sem=audit(query,"SELECT detail FROM execution_logs WHERE stage='PHASE18_DAILY_SEMANTIC' AND outcome IN ('SCREEN_PASS','SCREEN_HOLD_ALIAS_UNVERIFIED') AND json_extract(detail,'$.date')=?",[date])
@@ -85,7 +87,7 @@ def context(query,date,a):
     from phase28_memory import recheck
     recheck(query,d,sem,hist,v)
     roles={r["role"]:r["n"] for r in query("SELECT json_extract(detail,'$.role') AS role,COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? GROUP BY role",[date])}
-    need(roles.get("image")==1 and roles.get("critic")==1 and roles.get("backup_critic",0)==int(bool(d.get("replaces_sha256"))) and 0<=roles.get("writer",0)<=1 and 0<=roles.get("embedding",0)<=(3 if d.get("replaces_sha256") else 2),"BUDGET_LEDGER")
+    need(roles.get("image")==1 and roles.get("critic")==1 and roles.get("backup_critic",0)==int(bool(d.get("replaces_sha256"))) and 0<=roles.get("writer",0)<=1 and 0<=roles.get("embedding",0)<=(LIMITS["embedding"] if d.get("replaces_sha256") else 2),"BUDGET_LEDGER")
     post="SUPERVISED-"+date+"-"+d["topic_id"].upper()
     m={"kind":"VERIFIED_SOURCE","status":"READY","verification_status":"PASS","publishable":True,"release_scope":"DAILY_SUPERVISED_REVIEWED","post_id":post,"post_date":date,"draft_sha256":digest,"caption_sha256":a["caption_sha256"],"source_ids":IDS,"caption":caption,"slides":[{"position":s["position"],"url":BASE+"media/"+date+"/slide-"+str(s["position"])+".jpg","sha256":s["sha256"],"dimensions":s["dimensions"]} for s in render["slides"]]}
     return d,render,q,h,sem,alias,m

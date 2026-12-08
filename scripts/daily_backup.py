@@ -68,6 +68,7 @@ def dynamic_backup_pool(query,date,original,hist,enabled,rows,past,seen_topics,s
 def prepare(query,date,original,digest,budget):
     from phase15_review import generation_settings, summaries, quran, hadith, metadata, render_once
     from phase14_generation import proposal, format_reader_caption
+    from caption_format import verified_collection_reference
     from PIL import Image
     import tempfile
     from pathlib import Path
@@ -137,7 +138,8 @@ def prepare(query,date,original,digest,budget):
             a,hid=seed["ayah_id"],seed["hadith_provider_id"]
             q,h=quran(*map(int,a.split(":"))),hadith(hid)
             meta=metadata(q,h,a,hid,seed)
-            disp={**h,"reference":seed.get("collection_reference") or seed["canonical_id"],"canonical_id":seed["canonical_id"]}
+            display_ref=verified_collection_reference(seed["canonical_id"], seed.get("collection_reference") or seed["canonical_id"], a)
+            disp={**h,"reference":display_ref,"canonical_id":seed["canonical_id"]}
             d={"date":date,"topic_id":topic,"writer":w,"source_metadata":meta,"caption_preview":format_reader_caption(w,q,disp),
                "alias_status":"VERIFIED","prose_critic":"PENDING_PHASE15","relationship_status":"PENDING","production_gates":"HOLD",
                "scope":"PRIVATE_REVIEW_ONLY","publishable":False,"replaces_sha256":digest,

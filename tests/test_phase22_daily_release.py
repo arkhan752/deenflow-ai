@@ -12,4 +12,34 @@ class Approval(unittest.TestCase):
             with self.assertRaises(p.SmokeError):p.approval({**a,key:value},"2026-12-07")
     def test_no_blanket_approval(self):
         with self.assertRaises(p.SmokeError):p.approval({},"2026-12-07")
+    def test_context_allows_recovery_embedding_budget_up_to_limits(self):
+        import json
+        from unittest.mock import patch
+        from phase9_budget import LIMITS
+        from phase9_daily import canonical, sha
+        a=self.fixture()
+        draft={"date":"2026-12-09","topic_id":"akhlaq-06","replaces_sha256":"9"*64,"writer":{"caption":"Aajizi aur insaf behtar rawaiya hai.","actions":["a","b","c"],"alt_text":["1","2","3","4","5"],"cta":"Amal karein","hashtags":[],"introduction":"Intro","status":"DRAFT","title":"Title","understanding":"Samajh"},"source_metadata":{"ayah_id":"31:18","hadith_provider_id":"5497","canonical_candidate":"muslim:2865"},"alias_status":"VERIFIED"}
+        digest=sha(canonical(draft).encode())
+        q={"id":"31:18","arabic":"A","urdu":"U","footnotes":"","source_notice":"QN","version":"1.1.3"}
+        h={"id":"5497","urdu":"H","reference":"Ref","grade":"صحيح","source_notice":"HN","version":"v1.36.0"}
+        notice=q["source_notice"].encode()+b"\n\n"+h["source_notice"].encode()+b"\n\n"+b"TZ"
+        cap="Aajizi aur insaf behtar rawaiya hai.\n\nQuran 31:18 | Sahih Muslim 2865"
+        a.update(date="2026-12-09",draft_sha256=digest,caption_sha256=sha(cap.encode()),canonical_id="muslim:2865",display_reference="Sahih Muslim 2865")
+        sem={"draft_sha256":digest,"model":"@cf/baai/bge-m3","benchmark_sha256":"2fbc35d0c910bf79b7f52c6ef6de08d93a918c57218d207facc99206d86f0c3d","decision":"PASS","history_ids":[],"embedding":[1.0]}
+        render={"draft_sha256":digest,"archive_sha256":"b"*64,"automatic_regeneration":False,"slides":[{"position":1,"sha256":"d"*64,"dimensions":[1080,1350]},{"position":2,"sha256":"d"*64,"dimensions":[1080,1350],"evidence_fields":["arabic","urdu"]},{"position":3,"sha256":"d"*64,"dimensions":[1080,1350],"evidence_fields":["urdu","reference","grade"]},{"position":4,"sha256":"d"*64,"dimensions":[1080,1350]},{"position":5,"sha256":"d"*64,"dimensions":[1080,1350]},{"position":6,"sha256":"d"*64,"dimensions":[1080,1350],"notice_sha256":sha(notice)}]}
+        critic={"draft_sha256":digest,"critic_result":{"decision":"PASS","checks":{"ok":True},"issues":[]}}
+        def fake_query(sql,params=None):
+            if "FROM posts" in sql:return []
+            if "PHASE15_CRITIC" in sql:return [{"detail":json.dumps(critic)}]
+            if "PHASE15_RENDER" in sql:return [{"detail":json.dumps(render)}]
+            if "FROM hadith_alias_registry" in sql:return [{"canonical_id":"muslim:2865","collection_reference":"Sahih Muslim 2865","status":"VERIFIED","evidence_id":"ev"}]
+            if "FROM used_" in sql:return []
+            if "FROM source_registry" in sql:return [{"rights_status":"APPROVED","social_media_allowed":1,"commercial_allowed":0,"roman_script_allowed":0,"source_version":"1.1" if params[0]=="tanzil-uthmani-1.1" else ("1.1.3" if "quranenc" in params[0] else "v1.36.0")}]
+            if "PHASE18_DAILY_SEMANTIC" in sql:return [{"detail":json.dumps(sem)}]
+            if "GROUP BY role" in sql:return [{"role":"image","n":1},{"role":"critic","n":1},{"role":"backup_critic","n":1},{"role":"writer","n":1},{"role":"embedding","n":LIMITS["embedding"]}]
+            return []
+        import phase28_memory
+        with patch.object(p,"policy"),patch.object(p,"load_candidate",return_value=(draft,digest)),patch.object(p,"exact_sources",return_value=(q,h)),patch.object(p,"tanzil_notice",return_value=b"TZ"),patch.object(p,"history",return_value=[]),patch.object(p,"validate_vectors",return_value=[[1.0]]),patch("phase27_approved.seed_for_draft",return_value=None),patch.object(phase28_memory,"recheck",return_value="PASS"):
+            out=p.context(fake_query,"2026-12-09",a)
+        self.assertEqual(out[6]["caption"],cap)
 if __name__=="__main__":unittest.main()
