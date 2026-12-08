@@ -27,7 +27,9 @@ class Review(unittest.TestCase):
                        "Text overflow at minimum font size: title"):
             self.assertFalse(layout_overflow(reason))
     def test_policy(self):
+        from phase9_budget import LIMITS
         c=p.settings()
+        self.assertGreaterEqual(LIMITS["embedding"],5)
         self.assertFalse(c["automatic_regeneration"]);self.assertEqual(c["max_image_attempts_per_date"],1)
         self.assertFalse(c["publishable"]);self.assertFalse(c["source_text_to_ai"])
     def test_locked_critic_does_not_infer(self):
