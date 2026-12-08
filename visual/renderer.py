@@ -48,7 +48,7 @@ def wrap(draw,text,font,direction,width):
     if line:spans.append((start,start+len(line),line))
     if "".join(text[a:b] for a,b,_ in spans)!=text:raise VisualError("Source wrap changed text")
     return spans
-def block(draw,text,box,role,maximum,minimum,blocks,field,*,direction="ltr",fill=INK,align="left",source_id=None,expected_hash=None):
+def block(draw,text,box,role,maximum,minimum,blocks,field,*,direction="ltr",fill=INK,align="left",source_id=None,expected_hash=None,gap_ratio=.23,min_gap=8):
     check_text(text,role)
     if expected_hash is not None and sha(text.encode())!=expected_hash:raise VisualError("Source checksum mismatch")
     x0,y0,x1,y1=box
@@ -59,7 +59,7 @@ def block(draw,text,box,role,maximum,minimum,blocks,field,*,direction="ltr",fill
         try:spans=wrap(draw,text,font,direction,x1-x0)
         except VisualError:continue
         metrics=[draw.textbbox((0,0),line,font=font,direction=direction) if line.strip() else (0,0,0,0) for _,_,line in spans]
-        gap=max(8,round(size*.23));heights=[max(round(size*.84),b[3]-b[1]) for b in metrics]
+        gap=max(min_gap,round(size*gap_ratio));heights=[max(round(size*.84),b[3]-b[1]) for b in metrics]
         if sum(heights)+gap*max(0,len(heights)-1)>y1-y0:continue
         y=y0;lines=[]
         for (a,b,line),bb,height in zip(spans,metrics,heights):

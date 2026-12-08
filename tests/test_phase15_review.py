@@ -40,4 +40,81 @@ class Review(unittest.TestCase):
         self.assertNotIn("first-release"," ".join(p.settings()["source_ids"]))
         result=p.rights(lambda *a:[{"rights_status":"PENDING","social_media_allowed":0,"evidence_id":None,"source_version":"v1"}])
         self.assertEqual(set(result.values()),{"PENDING"})
+    def test_dynamic_backup_writers_valid_and_pool3_recovers(self):
+        import json,sqlite3
+        from pathlib import Path
+        import caption_format, phase16_semantic, phase27_approved, phase27_review_intake, daily_backup
+        cfg=json.loads((Path(__file__).resolve().parents[1]/"config/dynamic_backup_writers.json").read_text(encoding="utf-8"))
+        writers=cfg["writers"]
+        self.assertGreaterEqual(len(writers),6)
+        for aid,item in writers.items():
+            w=p.ce.validate_writer(item["writer"])
+            cap=caption_format.format_reader_caption(w,{"id":item["ayah_id"]},{"reference":"Sahih Muslim 1"})
+            self.assertLessEqual(len(cap),650)
+            prose=phase16_semantic.full_prose(w,{"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."})
+            self.assertLessEqual(len(prose.encode()),1024)
+        # Isolated SQLite test: batch1+batch2 fail threshold, pool3 dynamic pair succeeds.
+        db=sqlite3.connect(":memory:");db.row_factory=sqlite3.Row
+        db.executescript("CREATE TABLE execution_logs(log_id INTEGER PRIMARY KEY,run_id TEXT,stage TEXT,outcome TEXT,detail TEXT);CREATE TABLE topics(topic_id TEXT,enabled INTEGER);CREATE TABLE posts(post_id TEXT,publish_date TEXT,topic_id TEXT,state TEXT,instagram_media_id TEXT,published_at TEXT);CREATE TABLE used_ayahs(ayah_id TEXT);CREATE TABLE used_hadiths(source_record_id TEXT,canonical_id TEXT);CREATE TABLE hadith_alias_registry(source_id TEXT,source_record_id TEXT,canonical_id TEXT,collection_reference TEXT,evidence_id TEXT,reviewed_at TEXT,status TEXT,PRIMARY KEY(source_id,source_record_id));CREATE TABLE source_registry(source_id TEXT,rights_status TEXT,social_media_allowed INTEGER,roman_script_allowed INTEGER,commercial_allowed INTEGER);CREATE TABLE editorial_relationships(relationship_id TEXT,status TEXT,topic_id TEXT);CREATE TABLE topic_concepts(topic_id TEXT,concept_id TEXT);")
+        for s in ("tanzil-uthmani-1.1","quranenc-urdu-junagarhi-1.1.3","hadeethenc-urdu-v1.36.0"):db.execute("INSERT INTO source_registry VALUES(?,'APPROVED',1,0,0)",[s])
+        for r in json.loads((Path(__file__).resolve().parents[1]/"data/topics/seed_topics.json").read_text())["topics"]:db.execute("INSERT INTO topics VALUES(?,1)",[r["topic_id"]])
+        q=lambda sql,params=None:[dict(x) for x in db.execute(sql,params or [])]
+        aid="SOURCE27-6c1e484fde156bad60e7583ca29412d3"
+        c={"topic_id":"akhlaq-07","ayah_id":"113:5","hadith_provider_id":"4706"}
+        ev={"canonical_id":"muslim:2564","canonical_evidence_status":"EXPLICIT_SINGLE_REFERENCE","source_metadata":{"ayah_id":"113:5","hadith_provider_id":"4706","grade":"SAHIH_SOURCE_METADATA","canonical_candidate":"muslim:2564"}}
+        rev={"candidate_run_id":aid,"verification_sha256":phase27_approved.digest(ev),"decision":"APPROVED","reviewer_id":"fixture-only","reviewed_at":"2026-01-01T00:00:00Z","canonical_id":"muslim:2564","relationship_kind":"THEMATIC","reviewed_brief":"Hasad aur dushmani se bachna.","evidence_links":["https://quran.com/113/5","https://hadeethenc.com/ar/browse/hadith/4706"]}
+        q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE27_SOURCE_CANDIDATE','HOLD_QUALIFIED_RELIGIOUS_REVIEW',?)",[aid,phase27_approved.canonical({"candidate":c,"evidence":ev,"publishable":False})])
+        phase27_review_intake.admit(q,rev,lambda *a:ev)
+        pool3=daily_backup.dynamic_backup_pool(q,"2026-12-09",{"topic_id":"akhlaq-06"},[],{r["topic_id"] for r in q("SELECT topic_id FROM topics WHERE enabled=1")},json.loads((Path(__file__).resolve().parents[1]/"data/topics/seed_topics.json").read_text())["topics"],[],set())
+        self.assertEqual(len(pool3),1)
+        self.assertEqual(pool3[0][0],"akhlaq-07")
+    def test_phase15_local_layout_v3_runs_before_daily_backup_prepare(self):
+        import datetime as dt, json, sqlite3, tempfile
+        from unittest.mock import patch
+        import daily_backup
+        db=sqlite3.connect(":memory:");db.row_factory=sqlite3.Row
+        db.executescript("""
+            CREATE TABLE execution_logs(log_id INTEGER PRIMARY KEY AUTOINCREMENT,run_id TEXT,stage TEXT,outcome TEXT,detail TEXT);
+            CREATE TABLE posts(post_id TEXT,publish_date TEXT,state TEXT);
+            CREATE TABLE topics(topic_id TEXT,enabled INTEGER);
+            CREATE TABLE source_registry(source_id TEXT,rights_status TEXT,social_media_allowed INTEGER,roman_script_allowed INTEGER,commercial_allowed INTEGER,evidence_id TEXT,source_version TEXT);
+        """)
+        for s in ("tanzil-uthmani-1.1","quranenc-urdu-junagarhi-1.1.3","hadeethenc-urdu-v1.36.0"):
+            db.execute("INSERT INTO source_registry VALUES(?,'APPROVED',1,0,0,'ev-1','1.0')",[s])
+        date=p.target_date(dt.datetime.now(dt.timezone.utc))
+        writer={"status":"DRAFT","title":"Takabbur se bachein, narmi apnaein","introduction":"Takabbur dil ko sakht karta hai aur narmi izzat barhati hai.","understanding":"Quran aur Sahih Hadith narmi aur aazizi ikhtiyar karne ki taleem dete hain.","actions":["Baat cheet mein aazizi rakhein","Doosron ki izzat karein","Ghusse mein narmi apnaein"],"caption":"Aazizi aur narmi behtareen akhlaq hain.","alt_text":["Taaruf","Quran hawala","Hadith hawala","Samajh","Amal"],"cta":"Rozana narmi ke saath baat karein.","hashtags":["#DeenFlowAI","#Akhlaq","#Aazizi"]}
+        draft={"date":date,"topic_id":"akhlaq-06","writer":writer,"source_metadata":{"ayah_id":"31:18","hadith_provider_id":"5497"},"caption_preview":"cap","alias_status":"VERIFIED","publishable":False,"scope":"PRIVATE_REVIEW_ONLY","production_gates":"HOLD"}
+        digest=p.sha(p.canonical(draft).encode())
+        key=daily_backup.review_key(date,draft)
+        db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE14_PRIVATE_GENERATION','DRAFT_REVIEW_REQUIRED',?)",["PHASE14-"+date,p.canonical(draft)])
+        db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,?,'HOLD',?)",[key,p.RENDER,p.canonical({"draft_sha256":digest,"reason":"Text overflow at minimum font size: footnotes"})])
+        db.commit()
+        def fake_remote(_db,_tok,sql,params=None):
+            cur=db.execute(sql,params or []);out=[dict(x) for x in cur.fetchall()];db.commit();return out
+        prepare_calls=[]
+        with tempfile.TemporaryDirectory() as tmp:
+            def fake_encrypt(_folder,dest,_pw):
+                dest.write_bytes(b"7z-test")
+            dest_file=p.ROOT/"phase15-review-encrypted.7z"
+            try:
+                with patch.dict("os.environ",{"DEENFLOW_REVIEW_PASSWORD":"test-review-password-32chars-minimum-123","GITHUB_RUN_ID":"999"},clear=False), \
+                     patch.object(p,"secret",return_value="tok"), \
+                     patch.object(p,"find_db",return_value="db-id"), \
+                     patch.object(p,"remote",side_effect=fake_remote), \
+                     patch.object(daily_backup,"prepare",side_effect=lambda *a,**kw:prepare_calls.append(a)), \
+                     patch.object(p,"build",return_value={"fake":True}), \
+                     patch.object(p,"exact_sources",return_value=({"source_notice":"qn","arabic":"ar","urdu":"ur","attribution":"qa"},{"source_notice":"hn","version":"1.0"})), \
+                     patch.object(p,"summaries",return_value={"quran":"qs","hadith":"hs"}), \
+                     patch.object(p,"review_critic",return_value={"decision":"PASS","checks":{},"issues":[]}), \
+                     patch.object(p,"tanzil_notice",return_value=b"tz"), \
+                     patch.object(p,"render_once",return_value=[{"position":1,"sha256":"a"*64,"dimensions":[1080,1350],"bytes":1000,"evidence_fields":[]},{"position":6,"sha256":"b"*64,"dimensions":[1080,1350],"bytes":1000,"evidence_fields":["source_notices"],"notice_sha256":"c"*64}]), \
+                     patch.object(p,"encrypt",side_effect=fake_encrypt):
+                    p.main()
+            finally:
+                dest_file.unlink(missing_ok=True)
+                rows=[dict(x) for x in db.execute("SELECT stage,outcome FROM execution_logs WHERE run_id=? ORDER BY log_id",[key]).fetchall()]
+                db.close()
+        self.assertEqual(prepare_calls,[])
+        self.assertIn({"stage":"PHASE15_LOCAL_LAYOUT_V3","outcome":"STARTED"},rows)
+        self.assertEqual(rows[-1],{"stage":p.RENDER,"outcome":"ENCRYPTED_REVIEW_READY"})
 if __name__=="__main__":unittest.main()

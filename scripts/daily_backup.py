@@ -38,6 +38,33 @@ def layout_overflow(reason):
         "Text overflow at minimum font size: arabic",
         "Text overflow at minimum font size: urdu"))
 
+def dynamic_backup_pool(query,date,original,hist,enabled,rows,past,seen_topics):
+    from phase15_review import summaries
+    from phase14_generation import proposal
+    from phase27_approved import approved_pairs
+    import pathlib
+    cfg_path=pathlib.Path(__file__).resolve().parents[1]/"config/dynamic_backup_writers.json"
+    if not cfg_path.is_file():return []
+    writers=json.loads(cfg_path.read_text(encoding="utf-8")).get("writers",{})
+    out=[]
+    picked_topics=set(seen_topics)
+    for topic,seed in approved_pairs(query):
+        aid=seed.get("approval_id")
+        if not aid or aid not in writers:continue
+        if topic==original["topic_id"] or topic not in enabled or topic in picked_topics:continue
+        entry=writers[aid]
+        if entry.get("topic_id")!=topic or entry.get("ayah_id")!=seed["ayah_id"] or entry.get("hadith_provider_id")!=seed["hadith_provider_id"]:continue
+        lib=[{**t,"enabled":t["topic_id"]==topic} for t in rows]
+        if select_daily(date,lib,hist,"backup-"+date,history_complete=True)["status"]!="SELECTED":continue
+        a,hid,w=proposal({"ayah_id":seed["ayah_id"],"hadith_provider_id":seed["hadith_provider_id"],"writer":entry["writer"]},seed)
+        notes=summaries({"topic_id":topic},seed)
+        prose=full_prose(w,notes)
+        if any(concepts(prose)&concepts(text) for text in past):continue
+        picked_topics.add(topic)
+        out.append((topic,seed,w,notes,prose))
+        if len(out)>=8:break
+    return out
+
 def prepare(query,date,original,digest,budget):
     from phase15_review import generation_settings, summaries, quran, hadith, metadata, render_once
     from phase14_generation import proposal, format_reader_caption
@@ -86,31 +113,34 @@ def prepare(query,date,original,digest,budget):
     # First existing cache remains valid. A second distinct pool uses the
     # same free-plan and account-quota guard.
     key="BACKUP-"+date+"-"+digest[:16]
-    for batch_number,choices in enumerate(batches):
-        vector_key=key if batch_number==0 else key+"-batch2"
-        texts=[c[-1] for c in choices]
+    pools=[(batch_number,b,key if batch_number==0 else key+"-batch2") for batch_number,b in enumerate(batches)]
+    pool3=dynamic_backup_pool(query,date,original,hist,enabled,rows,past,[c[0] for c in choices])
+    if pool3:pools.append((2,pool3,key+"-batch3"))
+    for _,choices_batch,vector_key in pools:
+        texts=[c[-1] for c in choices_batch]
         binding=sha(canonical([model,texts]).encode())
         prior=query("SELECT detail FROM execution_logs WHERE run_id=? AND stage='BACKUP_VECTORS'",[vector_key])
         if prior:
             stored=json.loads(prior[0]["detail"])
             if stored["binding"]!=binding:raise SmokeError("BACKUP_POOL_CHANGED")
-            batch=validate_vectors({"data":stored["vectors"]},len(choices))
+            batch=validate_vectors({"data":stored["vectors"]},len(choices_batch))
         else:
-            batch=validate_vectors(budget("embedding",model,{"text":texts}),len(choices))
+            batch=validate_vectors(budget("embedding",model,{"text":texts}),len(choices_batch))
             query("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'BACKUP_VECTORS','VERIFIED',?)",[vector_key,canonical({"binding":binding,"vectors":batch})])
         ranked=sorted((max((round(cosine(v,h),6) for h in vectors),default=0),i) for i,v in enumerate(batch))
         from background import VisualError
         for score,i in ranked:
             if score>=.658876:break
-            topic,seed,w,notes,prose=choices[i]
+            topic,seed,w,notes,prose=choices_batch[i]
             a,hid=seed["ayah_id"],seed["hadith_provider_id"]
             q,h=quran(*map(int,a.split(":"))),hadith(hid)
             meta=metadata(q,h,a,hid,seed)
-            disp={**h,"reference":seed["collection_reference"],"canonical_id":seed["canonical_id"]}
+            disp={**h,"reference":seed.get("collection_reference") or seed["canonical_id"],"canonical_id":seed["canonical_id"]}
             d={"date":date,"topic_id":topic,"writer":w,"source_metadata":meta,"caption_preview":format_reader_caption(w,q,disp),
                "alias_status":"VERIFIED","prose_critic":"PENDING_PHASE15","relationship_status":"PENDING","production_gates":"HOLD",
                "scope":"PRIVATE_REVIEW_ONLY","publishable":False,"replaces_sha256":digest,
                "backup_vector":{"model":model,"text_sha256":sha(prose.encode()),"embedding":batch[i]}}
+            if seed.get("approval_id"):d["source_pair_origin"]=seed["approval_id"]
             try:
                 with tempfile.TemporaryDirectory() as tmp:
                     render_once(q,h,d,notes,Image.new("RGB",(1080,1350),"#12382d"),Path(tmp))

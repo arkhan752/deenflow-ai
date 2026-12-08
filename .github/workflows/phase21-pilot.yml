@@ -33,6 +33,7 @@ on:
       release_date:
         type: string
         required: false
+        default: ""
         description: Optional expected IST publication date
 permissions:
   contents: read

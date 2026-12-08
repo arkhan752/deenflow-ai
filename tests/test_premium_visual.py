@@ -41,4 +41,15 @@ class PremiumTests(unittest.TestCase):
         record["urdu"]=record["urdu"]*500
         record["urdu_sha256"]=self.r.sha(record["urdu"].encode())
         with self.assertRaises(self.r.VisualError):self.p.evidence(self.bg,3,record,"Farzi misaal","Khulasa")
+    def test_moderately_long_footnotes_fit_compact_panel_without_truncation(self):
+        e,_=self.r.fixture()
+        q=e["quran"]
+        q["footnotes"]=((q["footnotes"]+" ") * 18).strip()
+        q["footnotes_sha256"]=self.r.sha(q["footnotes"].encode())
+        im,b=self.p.evidence(self.bg,2,q,"Quran (Tilawat)","Khulasa")
+        self.assertEqual(im.size,(1080,1350))
+        fn=next(x for x in b if x["field"]=="footnotes")
+        self.assertEqual(fn["text"],q["footnotes"])
+        self.assertEqual(fn["source_sha256"],q["footnotes_sha256"])
+        self.assertGreaterEqual(fn["font_size"],23)
 if __name__=="__main__":unittest.main()

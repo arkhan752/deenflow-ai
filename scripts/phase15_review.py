@@ -137,9 +137,22 @@ def main():
     try:d,digest=load_candidate(query,date)
     except SmokeError:
         print("PHASE15 HOLD_NO_UNIQUE_PRIVATE_DRAFT");return
-    from daily_backup import prepare,review_key
+    from daily_backup import layout_overflow,prepare,review_key
     budget=build(query,date)
-    prepare(query,date,d,digest,budget)
+    initial_key=review_key(date,d)
+    prev_render=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id DESC LIMIT 1",[initial_key,RENDER])
+    prev_local=query("SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE15_LOCAL_LAYOUT_V3' LIMIT 1",[initial_key])
+    local_recoverable=False
+    if prev_render and not prev_local and prev_render[0]["outcome"]=="HOLD":
+        try:
+            fail_detail=json.loads(prev_render[0]["detail"])
+            local_recoverable=fail_detail.get("draft_sha256")==digest and (
+                fail_detail.get("reason")=="VisualError" or layout_overflow(fail_detail.get("reason"))
+            )
+        except Exception:
+            local_recoverable=False
+    if not local_recoverable:
+        prepare(query,date,d,digest,budget)
     d,digest=load_candidate(query,date)
     key=review_key(date,d)
     from phase27_approved import seed_for_draft
@@ -159,7 +172,7 @@ def main():
             print("PHASE15 SKIP_COMPLETED_RENDER")
             return
         failure = json.loads(last["detail"])
-        if last["outcome"] != "HOLD" or failure.get("draft_sha256") != digest or failure.get("reason") not in ("VisualError", "Premium evidence overflow; do not truncate", "Text overflow at minimum font size: reference"):
+        if last["outcome"] != "HOLD" or failure.get("draft_sha256") != digest or (failure.get("reason") != "VisualError" and not layout_overflow(failure.get("reason"))):
             raise SmokeError("RENDER_REQUIRES_ATTENTION")
         recovery = True
     password=validate_password(os.environ.get("DEENFLOW_REVIEW_PASSWORD",""))

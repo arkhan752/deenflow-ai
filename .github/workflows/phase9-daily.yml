@@ -1,7 +1,7 @@
 name: Phase 9 - Daily generation orchestration
 on:
-  schedule:
-    - cron: '17 13 * * *'
+  # Consolidated next-day generation schedule runs via Phase 14 + deenflow-release-scheduler;
+  # manual dispatch retained for on-demand Phase 9 plan verification.
   workflow_dispatch:
     inputs:
       synthetic_https_test:

@@ -19,17 +19,19 @@ def audit(query):
     enabled={r["topic_id"] for r in query("SELECT topic_id FROM topics WHERE enabled=1")}
     stock=[(t,s) for t,s in stock if t in enabled]
     mapped={t["topic_id"] for t in cfg["topics"]}=={t["topic_id"] for t in load_library()}
-    published=query("SELECT post_id,publish_date FROM posts WHERE state='PUBLISHED' AND instagram_media_id IS NOT NULL ORDER BY publish_date")
+    published=query("SELECT post_id,publish_date,topic_id FROM posts WHERE state='PUBLISHED' AND instagram_media_id IS NOT NULL ORDER BY publish_date")
     dynamic_live=[]
     for p in published:
-        rows=query("SELECT detail FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION' AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=?",[p["publish_date"]])
+        rows=query("SELECT detail FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION' AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=? AND json_extract(detail,'$.topic_id')=?",[p["publish_date"],p["topic_id"]])
         if len(rows)!=1:continue
         d=json.loads(rows[0]["detail"])
         if not d.get("source_pair_origin"):continue
         seed=seed_for_draft(query,base,d)
         if seed and seed.get("approval_id")==d["source_pair_origin"]:
+            used_a=query("SELECT ayah_id FROM used_ayahs WHERE post_id=? AND ayah_id=?",[p["post_id"],seed["ayah_id"]])
+            used_h=query("SELECT source_record_id FROM used_hadiths WHERE post_id=? AND source_record_id=?",[p["post_id"],seed["hadith_provider_id"]])
             receipts=query("SELECT post_id FROM posts WHERE post_id=? AND state='PUBLISHED' AND instagram_media_id IS NOT NULL AND published_at IS NOT NULL",[p["post_id"]])
-            if len(receipts)==1:dynamic_live.append(p["post_id"])
+            if len(receipts)==1 and len(used_a)==1 and len(used_h)==1:dynamic_live.append(p["post_id"])
     holds={}
     for row in candidates:holds[row["outcome"]]=holds.get(row["outcome"],0)+1
     rights=rights_ok(query);qualified=launch_qualified(query)

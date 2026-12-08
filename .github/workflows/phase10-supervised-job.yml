@@ -6,10 +6,8 @@ on:
       - '.github/workflows/phase10-supervised-job.yml'
       - 'worker/phase10_runtime.mjs'
       - 'scripts/phase10_supervised_job.mjs'
-  schedule:
-    - cron: '13 2 * * *' # 07:43 IST readiness audit
-    - cron: '30 2 * * *' # 08:00 IST primary supervised release
-    - cron: '47 2 * * *' # 08:17 IST guarded catch-up
+  # Scheduled supervised release consolidated into Phase 21 + deenflow-release-scheduler.
+  # Keep manual dispatch and PR/push regression validation active without duplicate morning crons.
   workflow_dispatch:
     inputs:
       publish_approved:

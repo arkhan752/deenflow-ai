@@ -12,7 +12,7 @@ from phase27_verification import rights_ok
 from phase3_cloudflare import secret
 from phase6_seed_d1 import find_db,remote
 def dynamic_publications(query):
-    return query("SELECT p.post_id,p.publish_date FROM posts p WHERE p.state='PUBLISHED' AND p.instagram_media_id IS NOT NULL AND EXISTS(SELECT 1 FROM execution_logs e WHERE e.stage='PHASE14_PRIVATE_GENERATION' AND e.outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(e.detail,'$.date')=p.publish_date AND json_extract(e.detail,'$.source_pair_origin') IS NOT NULL)")
+    return query("SELECT p.post_id,p.publish_date FROM posts p JOIN used_ayahs ua ON ua.post_id=p.post_id JOIN used_hadiths uh ON uh.post_id=p.post_id WHERE p.state='PUBLISHED' AND p.instagram_media_id IS NOT NULL AND EXISTS(SELECT 1 FROM execution_logs e WHERE e.stage='PHASE14_PRIVATE_GENERATION' AND e.outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(e.detail,'$.date')=p.publish_date AND json_extract(e.detail,'$.topic_id')=p.topic_id AND json_extract(e.detail,'$.source_metadata.ayah_id')=ua.ayah_id AND json_extract(e.detail,'$.source_metadata.hadith_provider_id')=uh.source_record_id AND json_extract(e.detail,'$.source_pair_origin') IS NOT NULL)")
 def preferred_map(query,base,date):
     pairs=available_pairs(query,base)
     normal={}

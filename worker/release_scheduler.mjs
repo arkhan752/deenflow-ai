@@ -2,19 +2,23 @@ const workflows = "https://api.github.com/repos/arkhan752/deenflow-ai/actions/wo
 const istOffset = 330 * 60000;
 
 async function dispatch(env, workflow, inputs) {
-  if (!env.GITHUB_DISPATCH_TOKEN) throw new Error("GITHUB_DISPATCH_TOKEN missing");
+  const token = typeof env.GITHUB_DISPATCH_TOKEN === "string" ? env.GITHUB_DISPATCH_TOKEN.trim() : "";
+  if (!token) throw new Error("GITHUB_DISPATCH_TOKEN missing");
   const response = await fetch(workflows + workflow + "/dispatches", {
     method: "POST",
     redirect: "error",
     headers: {
-      Authorization: "Bearer " + env.GITHUB_DISPATCH_TOKEN,
+      Authorization: "Bearer " + token,
       Accept: "application/vnd.github+json",
       "User-Agent": "DeenFlow-Release-Scheduler",
       "Content-Type": "application/json"
     },
     body: JSON.stringify({ref: "main", inputs})
   });
-  if (!response.ok) throw new Error("GitHub dispatch HTTP " + response.status);
+  if (!response.ok) {
+    console.error("GitHub dispatch failed: " + workflow + " HTTP " + response.status);
+    throw new Error("GitHub dispatch HTTP " + response.status);
+  }
   console.log("Dispatched " + workflow + " HTTP " + response.status);
 }
 

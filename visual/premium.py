@@ -108,19 +108,40 @@ def evidence(bg,n,record,title,summary):
         except VisualError:continue
     # Long source records get the whole panel. The editorial summary is already
     # shown on slide four. Keep every source field and its original checksum.
-    im,d,b,t=base(bg,n)
-    panel(d,(74,145,1006,1190))
-    t(title,(96,162,514,211),"serif_bold",30,26,"heading",fill=GOLD)
-    if n==3:
-        t(record["grade"],(520,156,678,219),"urdu",30,24,"grade",direction="rtl",align="right",
-          fill=GOLD,source_id=record["id"],expected_hash=r.sha(record["grade"].encode()))
-    t(("Tanzil | QuranEnc " if n==2 else "HadeethEnc ")+record["version"],(680,163,985,211),
-      "serif",24,23,"provider",fill=GOLD,align="right")
-    y=225
-    for field,role,maximum,minimum in fields:
-        value=record[field]
-        if value:
-            t(value,(88,y,992,1176),role,minimum,minimum,field,direction="rtl",align="right",
-              fill=LIGHT,source_id=record["id"],expected_hash=record.get(field+"_sha256",r.sha(value.encode())))
-            y=max(line["ink_box"][3] for line in b[-1]["lines"])+8
-    return im,b
+    def render_whole_panel(sizes, x_box=(88, 992), y_bounds=(225, 1176), gap_ratio=.23, min_gap=8, line_pad=8):
+        im,d,b,t=base(bg,n)
+        panel(d,(74,145,1006,1190))
+        t(title,(96,162,514,211),"serif_bold",30,26,"heading",fill=GOLD)
+        if n==3:
+            t(record["grade"],(520,156,678,219),"urdu",30,24,"grade",direction="rtl",align="right",
+              fill=GOLD,source_id=record["id"],expected_hash=r.sha(record["grade"].encode()))
+        t(("Tanzil | QuranEnc " if n==2 else "HadeethEnc ")+record["version"],(680,163,985,211),
+          "serif",24,23,"provider",fill=GOLD,align="right")
+        y=y_bounds[0]
+        for (field,role,_,_), sz in zip(fields, sizes):
+            value=record[field]
+            if value:
+                t(value,(x_box[0],y,x_box[1],y_bounds[1]),role,sz,sz,field,direction="rtl",align="right",
+                  fill=LIGHT,source_id=record["id"],expected_hash=record.get(field+"_sha256",r.sha(value.encode())),
+                  gap_ratio=gap_ratio,min_gap=min_gap)
+                y=max(line["ink_box"][3] for line in b[-1]["lines"])+line_pad
+        return im,b
+
+    try:
+        return render_whole_panel([f[3] for f in fields])
+    except VisualError as exc:
+        compact_tiers = [
+            ([42, 36, 24], (84, 996), (220, 1180), .14, 4, 6),
+            ([42, 34, 24], (84, 996), (220, 1180), .14, 4, 6),
+            ([40, 32, 23], (84, 996), (220, 1180), .12, 4, 6),
+        ] if n == 2 else [
+            ([36, 24], (84, 996), (220, 1180), .14, 4, 6),
+            ([32, 23], (84, 996), (220, 1180), .12, 4, 6),
+        ]
+        last_err = exc
+        for sizes, x_box, y_bounds, gr, mg, lp in compact_tiers:
+            try:
+                return render_whole_panel(sizes, x_box, y_bounds, gr, mg, lp)
+            except VisualError as retry_err:
+                last_err = retry_err
+        raise last_err
