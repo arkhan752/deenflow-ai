@@ -209,5 +209,59 @@
         "hashtags": ["#DeenFlowAI", "#Ikhlas", "#Taqwa"]
       }
     }
+  },
+  "writers_batch4": {
+    "SOURCE27-ace6afa15fd6ecd7a103a287219d1a89": {
+      "topic_id": "huqooq-10",
+      "ayah_id": "26:80",
+      "hadith_provider_id": "5542",
+      "writer": {
+        "status": "DRAFT",
+        "title": "Bimari mein ilaj aur ayadat",
+        "introduction": "Mariiz ki khairiyat maloom karna aur dawa ilaj karana donon ek saath zaroori hain.",
+        "understanding": "Tabeeb se mashwara aur dawa lene ke saath bimar ki timardari karna aur sehatyabi ke liye dua mangna ek musbat amli tariqa hai; dua dawa ka badal nahin hoti.",
+        "actions": [
+          "Bimar rishtedar ya padosi ki ayadat zaroor karein",
+          "Tabeeb ki tajweez karda dawa waqt par istemal karein",
+          "Mariiz ke aaram aur tandurusti ki dua karein"
+        ],
+        "caption": "Bimari ke waqt ilaj aur dawa ke saath mariiz ki ayadat aur shifa ki dua zaroor apnaein.",
+        "alt_text": [
+          "Bimar ki ayadat aur ilaj ki ahmiyat",
+          "Surah Ash-Shuara 26 ayat 80 ka matn",
+          "Sahih hadith se ayadat aur shifa ki dua",
+          "Dawa aur dua ko saath rakhne ki wazahat",
+          "Bimar ki madad aur timardari ke teen qadam"
+        ],
+        "cta": "Kisi bimar ki khabar lein aur shifa ki dua karein.",
+        "hashtags": ["#DeenFlowAI", "#Huqooq", "#Ayadat"]
+      }
+    },
+    "SOURCE27-07564f90b80d19bd45e2744852ef71e1": {
+      "topic_id": "ibadat-05",
+      "ayah_id": "14:7",
+      "hadith_provider_id": "4568",
+      "writer": {
+        "status": "DRAFT",
+        "title": "Sehat aur joron ki qadr",
+        "introduction": "Jismani tandurusti aur har jor ki salamat quwat ek badi rozana nemat hai.",
+        "understanding": "Tandurusti ki qadr nafili bhalai, narmi, aur rozana bache hue waqt mein madadgari se zahir hoti hai; yeh nafili bhalai farz zakah ka badal nahin ban sakti.",
+        "actions": [
+          "Apni sehatmand quwat se kisi buzurg ki madad karein",
+          "Do logon ke beech sulah aur asani paida karein",
+          "Har subah tandurusti milne par qadrdani mehsoos karein"
+        ],
+        "caption": "Jismani sehat ki asli qadr nafili bhalaai aur doosron ki asani mein madad karne se hoti hai.",
+        "alt_text": [
+          "Sehat aur tandurusti ka amli pehlu",
+          "Surah Ibrahim 14 ayat 7 ka matn",
+          "Sahih hadith mein joron ki qadr ka bayan",
+          "Nafili bhalai aur farz zakah ka farq",
+          "Tandurusti mein bhalai ke teen amli qadam"
+        ],
+        "cta": "Apni tandurusti mein aaj kisi ki madad zaroor karein.",
+        "hashtags": ["#DeenFlowAI", "#Ibadat", "#Tandurusti"]
+      }
+    }
   }
 }

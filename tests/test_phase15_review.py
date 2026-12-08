@@ -29,7 +29,7 @@ class Review(unittest.TestCase):
     def test_policy(self):
         from phase9_budget import LIMITS
         c=p.settings()
-        self.assertGreaterEqual(LIMITS["embedding"],5)
+        self.assertGreaterEqual(LIMITS["embedding"],6)
         self.assertFalse(c["automatic_regeneration"]);self.assertEqual(c["max_image_attempts_per_date"],1)
         self.assertFalse(c["publishable"]);self.assertFalse(c["source_text_to_ai"])
     def test_locked_critic_does_not_infer(self):

@@ -38,14 +38,14 @@ def layout_overflow(reason):
         "Text overflow at minimum font size: arabic",
         "Text overflow at minimum font size: urdu"))
 
-def dynamic_backup_pool(query,date,original,hist,enabled,rows,past,seen_topics):
+def dynamic_backup_pool(query,date,original,hist,enabled,rows,past,seen_topics,section="writers"):
     from phase15_review import summaries
     from phase14_generation import proposal
     from phase27_approved import approved_pairs
     import pathlib
     cfg_path=pathlib.Path(__file__).resolve().parents[1]/"config/dynamic_backup_writers.json"
     if not cfg_path.is_file():return []
-    writers=json.loads(cfg_path.read_text(encoding="utf-8")).get("writers",{})
+    writers=json.loads(cfg_path.read_text(encoding="utf-8")).get(section,{})
     out=[]
     picked_topics=set(seen_topics)
     for topic,seed in approved_pairs(query):
@@ -116,6 +116,8 @@ def prepare(query,date,original,digest,budget):
     pools=[(batch_number,b,key if batch_number==0 else key+"-batch2") for batch_number,b in enumerate(batches)]
     pool3=dynamic_backup_pool(query,date,original,hist,enabled,rows,past,[c[0] for c in choices])
     if pool3:pools.append((2,pool3,key+"-batch3"))
+    pool4=dynamic_backup_pool(query,date,original,hist,enabled,rows,past,[c[0] for c in choices]+[c[0] for c in pool3],section="writers_batch4")
+    if pool4:pools.append((3,pool4,key+"-batch4"))
     for _,choices_batch,vector_key in pools:
         texts=[c[-1] for c in choices_batch]
         binding=sha(canonical([model,texts]).encode())
