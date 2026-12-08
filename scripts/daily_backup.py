@@ -132,8 +132,10 @@ def prepare(query,date,original,digest,budget):
             query("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'BACKUP_VECTORS','VERIFIED',?)",[vector_key,canonical({"binding":binding,"vectors":batch})])
         ranked=sorted((max((round(cosine(v,h),6) for h in vectors),default=0),i) for i,v in enumerate(batch))
         from background import VisualError
+        from phase28_memory import daily_thresholds
+        review,_=daily_thresholds()
         for score,i in ranked:
-            if score>=.658876:break
+            if score>=review:break
             topic,seed,w,notes,prose=choices_batch[i]
             a,hid=seed["ayah_id"],seed["hadith_provider_id"]
             q,h=quran(*map(int,a.split(":"))),hadith(hid)

@@ -10,7 +10,7 @@ from phase9_inference import MODELS
 from phase6_registry_plan import history
 from phase16_semantic import validate_vectors
 from phase25_hybrid_diagnostic import historical_prose
-from phase28_memory import recheck
+from phase28_memory import daily_thresholds, recheck
 from phase28_review import read,label_digest
 from phase28_semantic import load,digest,history_audit,REPORT
 from hybrid_semantic import decide
@@ -52,12 +52,13 @@ def stored_replay(query):
         need(sha(text.encode())==screen["semantic_text_sha256"],"LIVE_PROSE_BINDING")
         scores={x["post_id"]:x for x in screen["comparisons"]}
         need(len(scores)==len(prior)==len(screen["comparisons"]) and set(scores)==set(prior),"LIVE_COMPARISON_COVERAGE")
+        review,hard=daily_thresholds()
         for pid in prior:
             old=query("SELECT embedding_model,embedding_json FROM post_topic_metadata WHERE post_id=?",[pid])
             need(len(old)==1 and old[0]["embedding_model"]==MODELS["embedding"],"HISTORY_MODEL")
             ov=validate_vectors({"data":[json.loads(old[0]["embedding_json"])]},1)[0]
             score=round(cosine(v,ov),6)
-            decision,overlap=decide(score,.658876,.82,text,historical_prose(query,byid[pid]))
+            decision,overlap=decide(score,review,hard,text,historical_prose(query,byid[pid]))
             need(scores[pid]["score"]==score and scores[pid]["decision"]==decision=="PASS","LIVE_DECISION_REPLAY_MISMATCH")
             if "concept_overlap" in scores[pid]:need(scores[pid]["concept_overlap"]==overlap,"LIVE_CONCEPT_REPLAY_MISMATCH")
             comparisons+=1

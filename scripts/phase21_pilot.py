@@ -135,8 +135,10 @@ def verify(query,date,*,staged=None):
     vector=validate_vectors({"data":[json.loads(sem["embedding_json"])]},1)[0]
     hist=query("SELECT p.post_id,m.embedding_model,m.embedding_json FROM posts p LEFT JOIN post_topic_metadata m ON p.post_id=m.post_id WHERE p.state='PUBLISHED' ORDER BY p.post_id")
     need([r["post_id"] for r in hist]==sorted(a["history_ids"]),"HISTORY_CHANGED")
+    from phase28_memory import daily_thresholds
+    review,_=daily_thresholds()
     for r in hist:
-        need(r["embedding_model"]==sem["embedding_model"] and cosine(vector,validate_vectors({"data":[json.loads(r["embedding_json"])]},1)[0])<.658876,"SEMANTIC_RECHECK")
+        need(r["embedding_model"]==sem["embedding_model"] and cosine(vector,validate_vectors({"data":[json.loads(r["embedding_json"])]},1)[0])<review,"SEMANTIC_RECHECK")
     screens=query("SELECT detail FROM execution_logs WHERE stage='PHASE18_DAILY_SEMANTIC' AND outcome='SCREEN_PASS' AND json_extract(detail,'$.date')=? LIMIT 2",[date])
     need(len(screens)<=1,"SCREEN_EVIDENCE_AMBIGUOUS")
     if screens:

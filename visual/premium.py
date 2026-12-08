@@ -111,9 +111,9 @@ def evidence(bg,n,record,title,summary):
     def render_whole_panel(sizes, x_box=(88, 992), y_bounds=(225, 1176), gap_ratio=.23, min_gap=8, line_pad=8):
         im,d,b,t=base(bg,n)
         panel(d,(74,145,1006,1190))
-        t(title,(96,162,514,211),"serif_bold",30,26,"heading",fill=GOLD)
+        t(title,(96,162,548,211),"serif_bold",30,16,"heading",fill=GOLD)
         if n==3:
-            t(record["grade"],(520,156,678,219),"urdu",30,24,"grade",direction="rtl",align="right",
+            t(record["grade"],(552,156,678,219),"urdu",30,24,"grade",direction="rtl",align="right",
               fill=GOLD,source_id=record["id"],expected_hash=r.sha(record["grade"].encode()))
         t(("Tanzil | QuranEnc " if n==2 else "HadeethEnc ")+record["version"],(680,163,985,211),
           "serif",24,23,"provider",fill=GOLD,align="right")

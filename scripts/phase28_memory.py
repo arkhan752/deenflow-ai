@@ -12,6 +12,10 @@ from topic_engine import cosine
 from hybrid_semantic import decide
 def need(ok,reason):
     if not ok:raise SmokeError(reason)
+def daily_thresholds(cfg=None):
+    if cfg is None:
+        cfg=json.loads((ROOT/"config/topic_engine_config.json").read_text(encoding="utf-8"))["similarity"]["supervised_policy"]
+    return cfg.get("autonomous_review_threshold",cfg["review_threshold"]),cfg["hard_reject"]
 def fingerprint():
     names=("topics/hybrid_semantic.py","topics/supervised_semantic.py","topics/topic_engine.py")
     return sha(canonical({p:sha((ROOT/p).read_bytes()) for p in names}).encode())
@@ -36,12 +40,13 @@ def recheck(query,draft,report,hist,vector):
     need(report["history_ids"]==[h["post_id"] for h in hist] and len(report["comparisons"])==len(hist),"SCREEN_HISTORY")
     byid={r["post_id"]:r for r in report["comparisons"]}
     need(len(byid)==len(hist),"SCREEN_COMPARISON_DUPLICATE")
+    review,hard=daily_thresholds()
     for h in hist:
         rows=query("SELECT embedding_model,embedding_json FROM post_topic_metadata WHERE post_id=?",[h["post_id"]])
         need(len(rows)==1 and rows[0]["embedding_model"]==MODELS["embedding"],"HISTORY_MODEL")
         old=validate_vectors({"data":[json.loads(rows[0]["embedding_json"])]},1)[0]
         score=round(cosine(vector,old),6)
-        verdict,overlap=decide(score,.658876,.82,text,historical_prose(query,h))
+        verdict,overlap=decide(score,review,hard,text,historical_prose(query,h))
         r=byid.get(h["post_id"],{})
         need(verdict=="PASS" and r.get("decision")==verdict and r.get("score")==score and r.get("concept_overlap")==overlap and r.get("hybrid_policy")=="CONSERVATIVE_CONCEPT_V1","HYBRID_RECHECK")
     return "PASS"

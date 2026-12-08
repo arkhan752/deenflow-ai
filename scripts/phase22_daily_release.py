@@ -80,10 +80,12 @@ def context(query,date,a):
     need(sem["draft_sha256"]==digest and sem["model"]=="@cf/baai/bge-m3" and sem["benchmark_sha256"]=="2fbc35d0c910bf79b7f52c6ef6de08d93a918c57218d207facc99206d86f0c3d" and sem["decision"] in ("PASS","HOLD_ALIAS_UNVERIFIED"),"SEMANTIC_EVIDENCE")
     hist=history(query);ids=[r["post_id"] for r in hist]
     need(all(r["state"]=="PUBLISHED" for r in hist) and ids==sem["history_ids"],"HISTORY_CHANGED")
+    from phase28_memory import daily_thresholds
+    review,_=daily_thresholds()
     v=validate_vectors({"data":[sem["embedding"]]},1)[0]
     for r in hist:
         stored=one(query,"SELECT embedding_model,embedding_json FROM post_topic_metadata WHERE post_id=?",[r["post_id"]])
-        need(stored["embedding_model"]==sem["model"] and cosine(v,validate_vectors({"data":[json.loads(stored["embedding_json"])]},1)[0])<.658876,"SEMANTIC_HOLD")
+        need(stored["embedding_model"]==sem["model"] and cosine(v,validate_vectors({"data":[json.loads(stored["embedding_json"])]},1)[0])<review,"SEMANTIC_HOLD")
     from phase28_memory import recheck
     recheck(query,d,sem,hist,v)
     roles={r["role"]:r["n"] for r in query("SELECT json_extract(detail,'$.role') AS role,COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? GROUP BY role",[date])}

@@ -47,7 +47,9 @@ def run(query,date,budget):
     notes=json.loads((ROOT/"config/phase15_review.json").read_text())["visual_summaries"].get(draft["topic_id"],{"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."})
     if draft.get("source_pair_origin"):notes={"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."}
     prose=full_prose(draft["writer"],notes);ph=sha(prose.encode())
-    key="PHASE18-DAILY-"+date+"-"+digest[:16]
+    from phase28_memory import daily_thresholds, notes_snapshot
+    review,hard=daily_thresholds(cfg)
+    key="PHASE18-DAILY-"+date+"-"+digest[:16]+("" if review==cfg["review_threshold"] else "-r"+str(review).replace(".",""))
     # Scheduled reruns must not treat this exact already-screened reservation as
     # uncertain history or repeat inference. Never convert a prior HOLD to PASS.
     existing=query("SELECT outcome FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id",[key,STAGE])
@@ -63,23 +65,27 @@ def run(query,date,budget):
     try:
         old=query("SELECT detail FROM execution_logs WHERE stage='PHASE16_SEMANTIC' AND outcome='SCREENING_COMPLETE' AND run_id=? AND json_extract(detail,'$.draft_sha256')=?",["PHASE16-"+date,digest])
         cached=json.loads(old[0]["detail"]) if len(old)==1 else {}
+        prior_hold=query("SELECT detail FROM execution_logs WHERE stage=? AND outcome='SCREEN_HOLD' AND json_extract(detail,'$.date')=? AND json_extract(detail,'$.draft_sha256')=? ORDER BY log_id DESC LIMIT 1",[STAGE,date,digest])
+        prior_sem=json.loads(prior_hold[0]["detail"]) if len(prior_hold)==1 else {}
         if draft.get("replaces_sha256"):
             backup=draft["backup_vector"]
             if backup["model"]!=MODELS["embedding"] or backup["text_sha256"]!=ph:raise SmokeError("BACKUP_VECTOR_BINDING")
             vector=validate_vectors({"data":[backup["embedding"]]},1)[0];origin="VERIFIED_BACKUP_EMBEDDING"
         elif cached.get("model")==MODELS["embedding"] and cached.get("semantic_text_sha256")==ph:
             vector=validate_vectors({"data":[cached["candidate_embedding"]]},1)[0];origin="EXISTING_VERIFIED_EMBEDDING"
+        elif prior_sem.get("model")==MODELS["embedding"] and prior_sem.get("semantic_text_sha256")==ph and isinstance(prior_sem.get("embedding"),list):
+            vector=validate_vectors({"data":[prior_sem["embedding"]]},1)[0];origin="EXISTING_VERIFIED_EMBEDDING"
         else:
             vector=validate_vectors(budget("embedding",MODELS["embedding"],{"text":[prose]}),1)[0];origin="BUDGETED_NEW_EMBEDDING"
         scores=[]
         for h in hist:
             rows=query("SELECT post_id,embedding_model,embedding_json FROM post_topic_metadata WHERE post_id=?",[h["post_id"]])
-            comparison=compare(vector,rows,[h],cfg["review_threshold"],cfg["hard_reject"])[0]
+            comparison=compare(vector,rows,[h],review,hard)[0]
             # Additional conservative concept check; never downgrade HOLD/REJECT.
             from phase25_hybrid_diagnostic import historical_prose
             from hybrid_semantic import decide
             previous_text=historical_prose(query,h)
-            decision,overlap=decide(comparison["score"],cfg["review_threshold"],cfg["hard_reject"],prose,previous_text)
+            decision,overlap=decide(comparison["score"],review,hard,prose,previous_text)
             comparison.update(decision=decision,concept_overlap=overlap,hybrid_policy="CONSERVATIVE_CONCEPT_V1")
             scores.append(comparison)
         if history(query)!=hist:raise SmokeError("HISTORY_CHANGED")
@@ -87,8 +93,7 @@ def run(query,date,budget):
         if not m.get("canonical_candidate"):decision="HOLD_ALIAS_UNVERIFIED"
         elif query("SELECT ayah_id FROM used_ayahs WHERE ayah_id=?",[m["ayah_id"]]) or query("SELECT canonical_id FROM used_hadiths WHERE canonical_id=? OR source_record_id=?",[m["canonical_candidate"],m["hadith_provider_id"]]):decision="REJECT_REFERENCE_REUSED"
         else:decision="REJECT" if any(s["decision"]=="REJECT" for s in scores) else "HOLD" if any(s["decision"]=="HOLD" for s in scores) else "PASS"
-        report={"date":date,"draft_sha256":digest,"semantic_text_sha256":ph,"model":MODELS["embedding"],"embedding":vector,"embedding_origin":origin,"history_ids":history_ids,"comparisons":scores,"benchmark_sha256":cfg["benchmark_sha256"],"decision":decision,"scope":"SUPERVISED_ORIGINAL_PROSE_SCREEN_ONLY","production_autonomous_calibrated":False,"publishable":False}
-        from phase28_memory import notes_snapshot
+        report={"date":date,"draft_sha256":digest,"semantic_text_sha256":ph,"model":MODELS["embedding"],"embedding":vector,"embedding_origin":origin,"history_ids":history_ids,"comparisons":scores,"benchmark_sha256":cfg["benchmark_sha256"],"review_threshold":review,"hard_threshold":hard,"decision":decision,"scope":"SUPERVISED_ORIGINAL_PROSE_SCREEN_ONLY","production_autonomous_calibrated":False,"publishable":False}
         report["semantic_snapshot"]=notes_snapshot(draft,notes)
         outcome="SCREEN_"+decision
     except Exception as e:

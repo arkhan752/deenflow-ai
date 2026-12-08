@@ -7,7 +7,7 @@ for f in ("scripts","topics","editorial","research","visual"):sys.path.insert(0,
 from phase9_daily import canonical,sha,SmokeError
 from phase6_registry_plan import history
 from phase16_semantic import validate_vectors
-from phase28_memory import notes_snapshot,recheck
+from phase28_memory import daily_thresholds,notes_snapshot,recheck
 from phase25_hybrid_diagnostic import historical_prose
 from phase28_readiness import stored_replay
 from phase3_cloudflare import secret
@@ -23,6 +23,7 @@ def rejects(query,draft,report,hist,vector):
     except SmokeError:return True
     return False
 def run(query):
+    review,hard=daily_thresholds()
     prior=stored_replay(query);hist=history(query);byid={h["post_id"]:h for h in hist}
     rows=sorted((h for h in hist if h["post_id"]!="FIRST-2026-12-05-IBADAT-06"),key=lambda h:h["publish_date"])[-2:]
     verified=0;negative=0;exact=0
@@ -46,7 +47,7 @@ def run(query):
         if "semantic_snapshot" not in screen:
             current=historical_prose(query,h)
             for comparison in temporary["comparisons"]:
-                decision,overlap=decide(comparison["score"],.658876,.82,current,historical_prose(query,byid[comparison["post_id"]]))
+                decision,overlap=decide(comparison["score"],review,hard,current,historical_prose(query,byid[comparison["post_id"]]))
                 need(decision==comparison["decision"]=="PASS","LEGACY_REPLAY_DECISION")
                 comparison.setdefault("concept_overlap",overlap)
                 comparison.setdefault("hybrid_policy","CONSERVATIVE_CONCEPT_V1")
@@ -68,7 +69,7 @@ def run(query):
             bad=copy.deepcopy(temporary);bad["comparisons"][0]["score"]=-1 if bad["comparisons"][0]["score"]!=-1 else 1
             need(rejects(query,draft,bad,old,vector),"SCORE_TAMPER_NOT_REJECTED");negative+=1
         text=historical_prose(query,h)
-        verdict,_=decide(round(cosine(vector,vector),6),.658876,.82,text,text)
+        verdict,_=decide(round(cosine(vector,vector),6),review,hard,text,text)
         need(verdict=="REJECT","EXACT_REAL_PROSE_COPY");exact+=1
     need(verified>0,"NO_ACTUAL_DRAFT")
     return {"scope":"READ_ONLY_SHADOW_INTEGRATION_ON_STORED_LIVE_EVIDENCE","stored_screen_replay":prior["stored_replay"],"actual_drafts_replayed":verified,"negative_integrity_cases_rejected":negative,"exact_real_prose_copy_rejections":exact,"ai_calls":0,"new_live_screen_created":False,"publication_changes":False,"production_autonomous_calibrated":False}

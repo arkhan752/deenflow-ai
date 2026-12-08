@@ -97,6 +97,30 @@ def safe(error):
                     "Font missing glyphs:", "Premium evidence overflow", "Invalid or oversized image result")
         return msg[:160] if msg.startswith(prefixes) else "VisualError"
     return msg if isinstance(error,SmokeError) and msg in {"SOURCE_CHANGED","AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","CRITIC_SCHEMA","REVIEW_PASSWORD_MISSING","CRITIC_REJECTED_NO_REGENERATION","IMAGE_ATTEMPT_ALREADY_ADMITTED","RENDER_LOCK","PROSE_SCOPE","NO_DISTINCT_BACKUP","NO_RENDERABLE_DISTINCT_BACKUP","BACKUP_POOL_CHANGED","HISTORY_UNCERTAIN","HISTORY_MODEL"} else type(error).__name__
+def hadith_slide_title(d):
+    meta=d["source_metadata"]
+    hid="HadeethEnc "+meta["hadith_provider_id"]
+    if str(d.get("date",""))<"2026-12-10":
+        return hid
+    canon=str(meta.get("canonical_candidate") or "").strip()
+    caption=d.get("caption_preview")
+    ref=None
+    if isinstance(caption,str) and caption.strip():
+        last=caption.strip().splitlines()[-1]
+        if " | " in last:
+            ref=last.split(" | ",1)[1].strip()
+    if ref is None and canon:
+        import re
+        m=re.fullmatch(r"(?:sahih-)?(bukhari|muslim):([1-9][0-9]{0,5})",canon)
+        if m:
+            col,num=m.groups()
+            ref=("Sahih Al-Bukhari " if col=="bukhari" else "Sahih Muslim ")+num
+    if not ref:
+        return hid
+    if canon:
+        from caption_format import verified_collection_reference
+        ref=verified_collection_reference(canon,ref)
+    return hid if ref==hid else f"{ref} | {hid}"
 def render_once(q,h,d,notes,bg,folder):
     w=ce.validate_writer(d["writer"])
     meta=d["source_metadata"]
@@ -105,7 +129,7 @@ def render_once(q,h,d,notes,bg,folder):
     images=[]
     for n in range(1,6):
         if n==2:im,blocks=premium.evidence(bg,n,q,"Quran "+meta["ayah_id"],notes["quran"])
-        elif n==3:im,blocks=premium.evidence(bg,n,h,"HadeethEnc "+meta["hadith_provider_id"],notes["hadith"])
+        elif n==3:im,blocks=premium.evidence(bg,n,h,hadith_slide_title(d),notes["hadith"])
         else:im,blocks=premium.ordinary(bg,ordinary[n],notes)
         for b in blocks:
             if renderer.sha(b["text"].encode())!=b["sha256"] or b["source_sha256"] is not None and b["source_sha256"]!=b["sha256"]:raise SmokeError("VISUAL_TEXT_INTEGRITY")

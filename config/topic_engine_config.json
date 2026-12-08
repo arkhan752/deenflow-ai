@@ -30,6 +30,8 @@
     "supervised_policy": {
       "status": "SUPERVISED_BENCHMARK_PASS",
       "review_threshold": 0.658876,
+      "autonomous_review_threshold": 0.76,
+      "autonomous_threshold_approved_by": "arkhan752",
       "hard_reject": 0.82,
       "gray_zone": "HOLD_FOR_DISTINCTNESS_REVIEW_NO_AUTOMATIC_REGENERATION",
       "benchmark_sha256": "2fbc35d0c910bf79b7f52c6ef6de08d93a918c57218d207facc99206d86f0c3d",

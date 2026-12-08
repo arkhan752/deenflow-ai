@@ -95,6 +95,13 @@ def _sha256_hex(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+HISTORICAL_CAPTION_BASELINES = {
+    ("2026-12-05", "d5c395af0cc7c1c9fc6a5006fbb0c2cb74eae998b45ea373e19da10dcc9cbde2"): "OWNER_EDITED_HASHTAGS_PRE_2026_12_09",
+    ("2026-12-06", "34093917aa42660100229878a8850c5ec513469b0b19d9c3a0abf9986538ad56"): "META_NOTICE_NORMALIZATION_PRE_2026_12_09",
+    ("2026-12-08", "27a02427107db678fea5dbe83404e614b2f06ea45dd2e08fb5077a020e04f903"): "OWNER_ACKNOWLEDGED_BUKHARI_6953_VS_1_HADEETHENC_4560_PRE_2026_12_09",
+}
+
+
 def reconcile(query, token, config, fetch=fetch_media):
     base = _graph_base(config)
     rows = query(
@@ -135,8 +142,15 @@ def reconcile(query, token, config, fetch=fetch_media):
                 norm = lambda s: "\n".join(line.strip() for line in s.strip().splitlines())
                 caption_ok = isinstance(meta_caption, str) and norm(meta_caption) == norm(expected_caption)
             type_ok = media.get("media_type") == "CAROUSEL_ALBUM"
-            status = "MATCH" if (type_ok and date_ok and slides_ok and caption_ok) else "MISMATCH"
-            if status != "MATCH":
+            meta_sha = _sha256_hex(meta_caption) if isinstance(meta_caption, str) else None
+            baseline_note = HISTORICAL_CAPTION_BASELINES.get((date, meta_sha)) if (date and meta_sha and not caption_ok) else None
+            if type_ok and date_ok and slides_ok and caption_ok:
+                status = "MATCH"
+            elif type_ok and date_ok and slides_ok and baseline_note:
+                status = "MATCH_BASELINE_CAPTION"
+            else:
+                status = "MISMATCH"
+            if status not in {"MATCH", "MATCH_BASELINE_CAPTION"}:
                 mismatches += 1
             entry.update(
                 status=status,
@@ -152,15 +166,17 @@ def reconcile(query, token, config, fetch=fetch_media):
                 expected_reference_line=_reference_line(expected_caption),
                 meta_reference_line=_reference_line(meta_caption),
                 expected_caption_sha256=_sha256_hex(expected_caption) if expected_caption is not None else None,
-                meta_caption_sha256=_sha256_hex(meta_caption) if isinstance(meta_caption, str) else None,
+                meta_caption_sha256=meta_sha,
             )
+            if baseline_note:
+                entry["caption_baseline_note"] = baseline_note
         except Exception as exc:
             mismatches += 1
             entry.update(status="ERROR", reason=str(exc) if str(exc).startswith("META_") else type(exc).__name__)
         results.append(entry)
     return {
         "published_count": len(rows),
-        "matched": sum(1 for r in results if r["status"] == "MATCH"),
+        "matched": sum(1 for r in results if r["status"] in {"MATCH", "MATCH_BASELINE_CAPTION"}),
         "mismatches": mismatches,
         "posts": results,
     }
