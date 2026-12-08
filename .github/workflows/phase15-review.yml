@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/phase15-review.yml'
       - 'scripts/phase15_review.py'
+      - 'scripts/daily_backup.py'
+      - 'tests/test_phase15_review.py'
       - 'config/phase15_review.json'
   workflow_run:
     workflows: ["Phase 14 - Daily private content generation"]
