@@ -6,7 +6,8 @@ on:
       - '.github/workflows/phase9-10-health.yml'
       - 'scripts/phase9_real_candidate.py'
   schedule:
-    - cron: '20 2 * * *'
+    - cron: '20 2 * * *' # 07:50 IST primary read-only Meta health
+    - cron: '10 3 * * *' # 08:40 IST independent guarded release recovery prerequisite
   workflow_dispatch:
 permissions:
   contents: read
