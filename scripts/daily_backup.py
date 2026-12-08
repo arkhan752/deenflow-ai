@@ -1,4 +1,4 @@
-"""Select one different source pair after a completed semantic hold. Keep earlier evidence."""
+"""Select one different source pair after a semantic hold or verified layout overflow. Keep earlier evidence."""
 import json
 from phase9_daily import canonical, sha, SmokeError
 from phase9_inference import MODELS
@@ -31,6 +31,13 @@ def candidate_batches(choices):
     # Preserve the first batch and its evidence binding; one additional bounded batch.
     return [choices[i:i+8] for i in (0,8) if choices[i:i+8]]
 
+def layout_overflow(reason):
+    return isinstance(reason,str) and (reason=="Premium evidence overflow; do not truncate" or reason in (
+        "Text overflow at minimum font size: footnotes",
+        "Text overflow at minimum font size: reference",
+        "Text overflow at minimum font size: arabic",
+        "Text overflow at minimum font size: urdu"))
+
 def prepare(query,date,original,digest,budget):
     from phase15_review import generation_settings, summaries, quran, hadith, metadata, render_once
     from phase14_generation import proposal, format_reader_caption
@@ -41,7 +48,14 @@ def prepare(query,date,original,digest,budget):
     held=query("""SELECT outcome FROM execution_logs WHERE stage='PHASE18_DAILY_SEMANTIC'
         AND json_extract(detail,'$.draft_sha256')=? AND outcome IN ('SCREEN_HOLD','SCREEN_REJECT')
         AND json_extract(detail,'$.date')=?""",[digest,date])
-    if not held:return
+    # A deterministic layout failure also permits a single independently screened
+    # alternate. Never bypass the failed evidence slide or regenerate its source.
+    if not held:
+        layout=query("""SELECT outcome,detail FROM execution_logs WHERE run_id=?
+            AND stage='PHASE15_RENDER' ORDER BY log_id DESC LIMIT 1""",[review_key(date,original)])
+        if len(layout)!=1 or layout[0]["outcome"]!="HOLD":return
+        failure=json.loads(layout[0]["detail"])
+        if failure.get("draft_sha256")!=digest or not layout_overflow(failure.get("reason")):return
     hist=history(query)
     if any(r["state"]!="PUBLISHED" or r["publish_date"]==date for r in hist):raise SmokeError("HISTORY_UNCERTAIN")
     seeds=generation_settings()["candidate_seeds"]
