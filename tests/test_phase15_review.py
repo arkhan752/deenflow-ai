@@ -15,6 +15,17 @@ class Review(unittest.TestCase):
         self.assertEqual(candidate_batches([]),[])
         self.assertEqual(candidate_batches(list(range(5))),[list(range(5))])
         self.assertEqual(candidate_batches(list(range(25))),[list(range(8)),list(range(8,16))])
+    def test_layout_backup_only_for_exact_overflow(self):
+        from daily_backup import layout_overflow
+        for reason in ("Text overflow at minimum font size: footnotes",
+                       "Text overflow at minimum font size: reference",
+                       "Text overflow at minimum font size: arabic",
+                       "Text overflow at minimum font size: urdu",
+                       "Premium evidence overflow; do not truncate"):
+            self.assertTrue(layout_overflow(reason))
+        for reason in (None, "VisualError", "SOURCE_CHANGED", "Font missing glyphs: U+1234",
+                       "Text overflow at minimum font size: title"):
+            self.assertFalse(layout_overflow(reason))
     def test_policy(self):
         c=p.settings()
         self.assertFalse(c["automatic_regeneration"]);self.assertEqual(c["max_image_attempts_per_date"],1)
