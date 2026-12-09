@@ -1,45 +1,43 @@
 # DeenFlow AI — Remaining Tasks & Owner Checklist
 
-Items below are ordered by production impact and intentionally **cannot** be completed autonomously without human review, credentials, or a future scheduled wall-clock tick.
+Items below are the post-handover operational checks remaining after fixing `release_scheduler.mjs`, unlocking the `0.76` semantic threshold, recording `PHASE28_LABEL_REVIEW`, and autonomously staging **`2026-12-10` (`SUPERVISED-2026-12-10-AKHLAQ-10`)** as `READY`.
 
 ---
 
-## Priority 1 — Verify `deenflow-release-scheduler` v9 Dispatch Telemetry
+## Priority 1 — Confirm `deenflow-release-scheduler` v10 Live Dispatch (`HTTP 204`)
 
-- **Why**: Worker v9 (`worker/release_scheduler.mjs`, adding `.trim()` and HTTP error logging on `GITHUB_DISPATCH_TOKEN`) deployed at `2026-12-08T06:26:04Z`, after morning ticks had passed.
-- **When**: After `09:52 UTC` (`15:22 IST`), `13:52 UTC` (`19:22 IST`), or `15:52 UTC` (`21:22 IST`) today (`2026-12-08`), plus `02:23–02:47 UTC` (`07:53–08:17 IST`) next morning.
+- **Why**: Worker v10 (`worker/release_scheduler.mjs`, replacing `redirect: "error"` with `redirect: "manual"` + `3xx` check) deployed at `2026-12-08T18:21:13Z`. Morning crons (`02:23–05:30 UTC` on `2026-12-09`) executed without exceptions, returning early because `2026-12-09` had no `READY` post.
+- **When**:
+  - **`09:52 UTC` (`15:22 IST`) today (`2026-12-09`)**: First post-v10 call to `dispatch(env, "phase21-pilot.yml", {publish:false})` (validates `GITHUB_DISPATCH_TOKEN`).
+  - **`02:23–02:47 UTC` (`07:53–08:17 IST`) tomorrow (`2026-12-10`)**: Live scheduled publication of `SUPERVISED-2026-12-10-AKHLAQ-10`.
 - **Action**:
-  1. Check GitHub Actions for `workflow_dispatch` runs of `phase14-generation.yml` / `phase21-pilot.yml` initiated shortly after the cron minute.
-  2. Check Cloudflare Dashboard -> `Workers & Pages` -> `deenflow-release-scheduler` -> `Observability` / `Logs`:
-     - If logs show `Dispatched ... HTTP 204`: **scheduler dispatch is confirmed**.
-     - If logs show `GitHub dispatch failed: ... HTTP 401` / `403` / `404`: generate a fresh fine-grained GitHub PAT for `arkhan752/deenflow-ai` (`Actions: Read and write`, `Contents: Read`) and update `GITHUB_DISPATCH_TOKEN` in Cloudflare Worker Secrets **with zero spaces or newlines**.
+  1. Check Cloudflare Dashboard -> `Workers & Pages` -> `deenflow-release-scheduler` -> `Observability` / `Logs` after `15:22 IST`:
+     - If logs show `Dispatched phase21-pilot.yml HTTP 204`: **scheduler dispatch and `GITHUB_DISPATCH_TOKEN` are confirmed**.
+     - If logs show `GitHub dispatch failed: ... HTTP 401` / `403` / `404`: generate a fine-grained GitHub PAT for `arkhan752/deenflow-ai` (`Actions: Read and write`, `Contents: Read`) and update `GITHUB_DISPATCH_TOKEN` in Cloudflare Worker Secrets **with zero spaces or newlines**. (Note: GitHub Actions `schedule:` crons in `.github/workflows/phase21-pilot.yml` still act as an independent fallback.)
+  2. Expect `Phase 30 - Autonomous quality assurance` crons after `12:00 IST` on `2026-12-09` (`12:45 IST` & `22:45 IST`) to report `TODAY_PUBLICATION_MISSING` because `2026-12-09` was intentionally skipped; it recovers cleanly once `2026-12-10` publishes at `08:00 IST`.
 
 ---
 
-## Priority 2 — Unblock `Phase 28` Semantic Threshold Calibration (`2026-12-09+`)
+## Priority 2 — Complete Final `20/60` Holdout Pairs in `Phase 28`
 
-- **Why**: Against 4 historical `PUBLISHED` posts (`2026-12-05..08`), **26 out of 26** tested Roman Urdu candidates (`batch1..batch4`) plus `akhlaq-06` (`0.737743`) scored `>= 0.663564` on `@cf/baai/bge-m3`, failing the uncalibrated v1 threshold `0.658876`. Consequently `2026-12-09` holds at `NO_RENDERABLE_DISTINCT_BACKUP`.
-- **Owner / Independent Reviewer Steps**:
-  1. Conduct and record **`PHASE28_LABEL_REVIEW`** (independent human dataset review of `data/phase28_benchmark.json` per `docs/phase28-independent-review-request.md` and `config/phase28_semantic_policy.json`).
-  2. Trigger `Phase 28 - Semantic benchmark and calibration` (`.github/workflows/phase28-semantic.yml`) until all **`60/60` holdout pairs** complete (up to 8 batches/day; `6` batches remaining on `2026-12-08`, remainder next UTC day).
-  3. Notice an important empirical calibration observation from live D1 data: `phase28_benchmark.json` synthetic `P28-distinct-*` scores (`0.46–0.65`) yielded a frozen `review_threshold: 0.575`, whereas real `BGE-M3` cross-topic Roman Urdu posts (`ibadat-05` health vs `huqooq-04` orphans) score **`~0.64–0.69`**. Benchmark review should account for real domain cross-topic distribution vs duplicate pairs (`0.82–1.00`) before granting explicit **`v2` threshold approval** (`PENDING_EXPLICIT_V2_APPROVAL`).
-  4. Re-run `Phase 15 - Critic and one-shot private carousel` after v2 approval to generate & reserve `2026-12-09` (`READY`).
+- **Status**: `PHASE28_LABEL_REVIEW` (`100/100` labels approved by `arkhan752`, `log_id 376`), training **`40/40`** complete, holdout **`40/60`** evaluated (`2026-12-08`–`09` used full `8/day` `semantic_calibration` budget).
+- **Remaining**: The final **`20/60`** holdout pairs (`5` calls) will advance automatically via scheduled `.github/workflows/phase28-semantic.yml` on `2026-12-10` UTC (`09:40 IST`). After `60/60` finishes, run `Phase 28 - Quota-free live semantic readiness audit` to review formal benchmark metrics alongside the active `0.76` operational gate.
 
 ---
 
 ## Priority 3 — Retire External ChatGPT Scheduled Tasks (Post-Verification Only)
 
-- **Why**: Keep ChatGPT scheduled tasks temporarily as manual awareness fallback ONLY until autonomous cloud execution is observed clean.
+- **Why**: Keep the 3 ChatGPT scheduled tasks temporarily as passive fallback only until `2026-12-10`'s autonomous morning cycle completes end-to-end.
 - **When**: Only **after** both:
-  - Priority 1 shows `deenflow-release-scheduler` v9 returning `HTTP 204` cleanly on live prep and release ticks, AND
-  - At least one autonomous end-to-end daily release publishes via GitHub + Cloudflare while local workstation/phone are offline.
-- **Action**: Open the ChatGPT web/mobile UI and delete/disable the 3 scheduled reminder tasks manually.
+  - Priority 1 shows `deenflow-release-scheduler` v10 returning `HTTP 204` on live ticks, AND
+  - `SUPERVISED-2026-12-10-AKHLAQ-10` publishes autonomously to Instagram at **`08:00 AM IST` on `2026-12-10`** with `Phase 30` `META_RECONCILE` confirming `MATCH`.
+- **Action**: Disable/delete the 3 redundant ChatGPT scheduled reminder tasks (`10:15 PM`, `08:00 AM`, `08:30 AM` IST) in ChatGPT UI.
 
 ---
 
 ## Priority 4 — Certify Dynamic Pair Publication (`Phase 27`)
 
-- Once Priority 2 unblocks semantic passage and a dynamically sourced Phase 27 approved pair publishes cleanly on Instagram (`dynamic_live_post_count >= 1`), run `.github/workflows/phase27-certification.yml` to verify `certified: true`.
+- Run `.github/workflows/phase27-certification.yml` after the first dynamically sourced Phase 27 approved pair publishes live on Instagram (`dynamic_live_post_count >= 1`) to verify `certified: true`.
 
 ---
 

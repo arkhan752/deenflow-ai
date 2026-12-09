@@ -18,7 +18,7 @@
 | Worker | Binding / Secret Name | Type | Notes |
 | :--- | :--- | :--- | :--- |
 | `deenflow-release-scheduler` | `DB` | D1 Binding | `d32741aa-85de-4d70-9db0-bbe4f46c5b79` |
-| `deenflow-release-scheduler` | `GITHUB_DISPATCH_TOKEN` | `secret_text` | Set in Cloudflare Dashboard/API (NOT in GitHub Actions Secrets). Requires fine-grained PAT on `arkhan752/deenflow-ai` with `Actions: Read and write` and `Contents: Read`. **Must contain zero leading/trailing newlines** (Worker v9 also `.trim()`s defensively). |
+| `deenflow-release-scheduler` | `GITHUB_DISPATCH_TOKEN` | `secret_text` | Set in Cloudflare Dashboard/API (NOT in GitHub Actions Secrets). Requires fine-grained PAT on `arkhan752/deenflow-ai` with `Actions: Read and write` and `Contents: Read`. **Must contain zero leading/trailing newlines** (Worker v9+ `.trim()`s defensively and v10 uses `redirect: "manual"`). |
 | `deenflow-phase3` | `DB` + auth secret | D1 + `secret_text` | Read-only public `/health`; internal routes require authenticated token |
 | `deenflow-publisher` | `DB` + Meta / signing secrets | D1 + `secret_text` | `workers.dev` disabled; runs via Cloudflare runtime / supervised triggers |
 

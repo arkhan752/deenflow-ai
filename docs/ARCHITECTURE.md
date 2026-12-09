@@ -10,7 +10,7 @@
   - AI models (`writer`, `critic`) **never** supply, normalize, paraphrase, truncate, or transliterate sacred texts; only short Roman Urdu educational framing is model-generated.
 - **No Unreviewed Autonomous Authority Expansion**:
   - Commercial monetization, affiliate links, Instagram Reels audio API, and Facebook Page cross-posting remain hard-blocked (`commercial_allowed=0`, rights registry gates, config policy gates).
-  - Semantic deduplication threshold (`0.658876` on `@cf/baai/bge-m3`) cannot be relaxed without Phase 28 independent dataset review + explicit owner v2 approval.
+  - Daily autonomous semantic deduplication threshold is set to the owner-approved `0.76` (`supervised_policy.autonomous_review_threshold` in `config/topic_engine_config.json`, preserving `0.82` hard reject, `hybrid_semantic` concept-overlap holds, and `0.658876` legacy benchmark baseline), while Phase 28 formal holdout evaluation (`40/60`) finishes its remaining batches.
 
 ## 2. Core Components
 
@@ -64,12 +64,12 @@
 | Database | Cloudflare D1 | `d32741aa-85de-4d70-9db0-bbe4f46c5b79` | Authoritative release ledger, AI admission tickets, source locks, logs |
 | Worker 1 | `deenflow-phase3` | `https://deenflow-phase3.arkhan752a.workers.dev` | Read-only `/health` status, D1 schema & reservation inspection |
 | Worker 2 | `deenflow-publisher` | Cloudflare Cron (`workers.dev` disabled) | Supervised Meta Graph publisher runtime |
-| Worker 3 | `deenflow-release-scheduler` | Cloudflare Cron (`workers.dev` disabled, v9) | Primary IST scheduler triggering `phase14-generation.yml` and `phase21-pilot.yml` |
+| Worker 3 | `deenflow-release-scheduler` | Cloudflare Cron (`workers.dev` disabled, v10) | Primary IST scheduler triggering `phase14-generation.yml` and `phase21-pilot.yml` |
 | Workers AI | `@cf/openai/gpt-oss-20b` | `writer`, `source_review` roles | Bounded JSON Roman Urdu draft writer |
 | Workers AI | `@cf/meta/llama-4-scout-17b-16e-instruct` | `critic`, `backup_critic`, `source_review_critic` | Schema-locked editorial safety critic |
 | Workers AI | `@cf/baai/bge-m3` | `embedding`, `semantic_calibration` (1024-D) | Cosine similarity semantic duplicate screening |
 | Workers AI | `@cf/black-forest-labs/flux-1-schnell` | `image` | Single non-text Islamic geometric background image per date |
-| Visual Renderer | `visual/renderer.py` + `visual/premium.py` | Pillow + LibreRaqm (`Amiri` + `DejaVu`), `1080x1350` JPEG | Renders 6 slides (`Intro`, `Quran`, `Hadith`, `Understanding`, `Actions`, `Source Notices`) |
+| Visual Renderer | `visual/renderer.py` + `visual/premium.py` | Pillow + LibreRaqm (`Amiri` + `DejaVu`), `1080x1350` JPEG | Renders 6 slides (`Intro`, `Quran`, `Hadith` with canonical collection ref on `2026-12-10+`, `Understanding`, `Actions`, `Source Notices`) |
 | Social Publisher | `scripts/phase21_publish.mjs` | Meta Graph API `v27.0` (`graph.facebook.com`, Unified Login) | Creates 6 child containers + 1 `CAROUSEL` parent + verifies `AI generated` label |
 
 ## 4. Pipeline Flow & State Machine

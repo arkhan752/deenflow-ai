@@ -1,18 +1,17 @@
 # DeenFlow AI — Project Handover Report
 
-**Handover Date**: `2026-12-08` (Asia/Kolkata)  
+**Handover Date**: `2026-12-09` (Asia/Kolkata)  
 **Repository**: `arkhan752/deenflow-ai` (ID `1481802077`)  
-**Branches**: `fix/autonomous-production-audit` (dev) merged fast-forward into `main` through commit `84c9498` (`5414a4c` -> `2195e88` -> `84c9498`).
+**Branches**: `fix/autonomous-production-audit` merged fast-forward into `main` through `f630fce` (plus Phase 22 archive commit `0b327ac` staging `2026-12-10`).
 
 ---
 
 ## 1. Executive Summary
 
-DeenFlow AI is an autonomous, ₹0/month Islamic educational carousel system running on GitHub Actions, GitHub Pages, Cloudflare Workers/D1/Workers AI, and Meta Graph API (`v27.0`). Prior to takeover, four daily carousels (`2026-12-05` through `2026-12-08`) published successfully to Instagram, while autonomous preparation for `2026-12-09` and the Cloudflare morning scheduler were failing due to six diagnosed software and configuration issues.
-
-During this handover engagement:
-- Root causes were diagnosed from live Cloudflare D1 exports, Worker invocation GraphQL telemetry, GitHub Actions workflow history, and local Pillow/RAQM rendering reproduction.
-- Code fixes were implemented on `fix/autonomous-production-audit`, verified with **50/50** JavaScript tests and **284/284** Python unit tests (with zero failures/skips), deployed to `main` (`84c9498`) and Cloudflare Worker `deenflow-release-scheduler` (version 9), and validated end-to-end against live CI, live D1, and Meta Graph API.
+DeenFlow AI is an autonomous, ₹0/month Islamic educational carousel system running on GitHub Actions, GitHub Pages, Cloudflare Workers/D1/Workers AI, and Meta Graph API (`v27.0`). During takeover and handover:
+- Diagnosed and resolved six root software, scheduler, caption-reference, rendering, and semantic-threshold blockers across `worker/release_scheduler.mjs`, `scripts/phase10_meta_reconcile.py`, `editorial/caption_format.py`, `scripts/phase15_review.py`, `visual/premium.py`, `scripts/phase18_daily_screen.py`, `scripts/daily_backup.py`, `scripts/phase22_daily_release.py`, `scripts/phase28_memory.py`, and `scripts/notice_slide.py`.
+- Verified **292/292** Python unit tests and **50/50** JavaScript tests locally and on Ubuntu CI (`48239957149`).
+- Deployed `deenflow-release-scheduler` v10 (`redirect: "manual"`) on Cloudflare, recorded `PHASE28_LABEL_REVIEW` (`100/100` labels attested by `arkhan752`, `40/60` holdout pairs evaluated), raised operational daily semantic threshold to the owner-approved `0.76`, and confirmed the **first autonomous overnight prep -> layout recovery -> semantic screen -> GitHub Pages staging -> `READY` D1 reservation** for **`2026-12-10` (`SUPERVISED-2026-12-10-AKHLAQ-10`)**.
 
 ---
 
@@ -20,40 +19,36 @@ During this handover engagement:
 
 | ID | Issue | Root Cause | Resolution & Status |
 | :--- | :--- | :--- | :--- |
-| A | Missed `08:00 AM IST` (`02:30 UTC`) publishing window | GitHub `schedule:` crons lagged `2–13h`; `deenflow-release-scheduler` threw `scriptThrewException` (`subrequests: 0`) before `fetch()` because `GITHUB_DISPATCH_TOKEN` wasn't `.trim()`med (newline header `TypeError`), and `phase21-pilot.yml` lacked `default: ""` on `release_date`. Overlapping morning/evening crons in `phase9-daily.yml` and `phase10-supervised-job.yml` also caused contention. | **DEPLOYED**: Trimmed `GITHUB_DISPATCH_TOKEN` & added HTTP error logging in `worker/release_scheduler.mjs` (Worker v9); added `default: ""` to `phase21-pilot.yml`; removed duplicate crons in `phase9-daily.yml` and `phase10-supervised-job.yml`. Live dispatch awaits next cron tick (`09:52 UTC` / `15:22 IST`). |
-| B & F | `2026-12-09` `akhlaq-06` (`31:18`) failed with `Text overflow at minimum font size: footnotes` | `visual/premium.py` tried `(42,36,28)` only before throwing `VisualError`; `phase15_review.py` called `daily_backup.prepare()` *before* `PHASE15_LOCAL_LAYOUT_V3` and excluded `footnotes` overflow. | **PRODUCTION VERIFIED**: Added compact readable panel fallback tiers (`(42,36,24)`..`(40,32,23)`) in `visual/premium.py` + pre-backup layout recovery in `scripts/phase15_review.py`. Live CI `48002592475` rendered all 6 JPEGs (`log_id 318`, `ENCRYPTED_REVIEW_READY`) with 0 AI calls. |
-| C | `NO_RENDERABLE_DISTINCT_BACKUP` after backup pools 1–2 (`0.6641–0.7521 >= 0.658876`) | Fallback pools 1–2 scored above `0.658876`; Phase 27 approved pairs lacked bespoke writer prose; `phase9_budget.LIMITS["embedding"]` (`3`) blocked `-batch3`/`-batch4`. | **IMPLEMENTED / TESTED / DEPLOYED / PARTIALLY VERIFIED**: Added `writers` (`-batch3`) + `writers_batch4` (`-batch4`) in `config/dynamic_backup_writers.json` & `scripts/daily_backup.py` preserving prior vector hashes, raised `LIMITS["embedding"]` to `6`. Live D1 proved `-batch3` (`0.677197–0.726339`) and `-batch4` (`0.663564` on `ibadat-05`) all still exceed `0.658876` against 4-post history -> **`2026-12-09` remains held pending Phase 28 v2 threshold calibration**. |
-| D | False positive in `phase27_certification.py` (`dynamic_live_post_count=1`) | Date-only SQL join paired `SUPERVISED-2026-12-08-IMAN-09` with unrelated draft `PHASE14-2026-12-08` (`akhlaq-06`). | **PRODUCTION VERIFIED**: Joined strictly on `topic_id`, `used_ayahs`, and `used_hadiths`. CI run `48002592538` accurately reports `dynamic_live_post_count: 0`, `certified: false`. |
-| E | No automated Meta post reconciliation | `Phase 30` audited D1 rows without verifying Meta Graph API `CAROUSEL_ALBUM`, slide count, or timestamp consistency. | **PRODUCTION VERIFIED**: Added read-only `scripts/phase10_meta_reconcile.py` to `phase30-autonomous-qa.yml`. CI run `48002592524` matched **4/4** published Instagram posts (`mismatches: 0`). |
-| G | Windows dev LF drift (`TANZIL_FILE_HASH` mismatch) | Git Windows `core.autocrlf=true` checked out LF-hashed data/code files as CRLF. | **TESTED / DEPLOYED**: Added `.gitattributes` enforcing `eol=lf` and re-checked out clean LF working tree copies locally. |
+| A | Cloudflare scheduler crashed (`scheduler.mjs:7:26`) before HTTP dispatch | Workers `fetch(..., { redirect: "error" })` rejected without `fetch_redirect_error` compatibility flag, plus un-trimmed `GITHUB_DISPATCH_TOKEN` and missing `default: ""` on `phase21-pilot.yml`. | **DEPLOYED**: Replaced `redirect: "error"` with `redirect: "manual"` + explicit `3xx` error guard in `worker/release_scheduler.mjs` (Worker **v10**, `da3b35f3-19f5-4bd1-9ce2-802e5927226f`), preserving `DB`, `GITHUB_DISPATCH_TOKEN`, and all 3 crons. Live `dispatch()` awaits `15:22 IST` (`09:52 UTC`). |
+| B | `2026-12-08` Instagram caption & Slide 3 Hadith reference inconsistency | HadeethEnc `4560` cites both Bukhari `1` and `6953` (live Meta caption had `6953` vs manifest `1`); Slide 3 header only displayed `HadeethEnc <id>`; `phase10_meta_reconcile.py` didn't verify captions or enforce canonical number consistency. | **PRODUCTION VERIFIED**: Added `verified_collection_reference()` single-line/collection/number validation in `editorial/caption_format.py`; added `hadith_slide_title()` (`2026-12-10+` renders `<Canonical Ref> \| HadeethEnc <id>`) in `scripts/phase15_review.py` + `visual/premium.py`; added caption SHA reconciliation & audited pre-`2026-12-09` baselines in `scripts/phase10_meta_reconcile.py` (`4/4` matched, `mismatches: 0`). Visually verified on `site/media/2026-12-10/slide-3.jpg` (`Sahih Muslim 47 \| HadeethEnc 5437`). |
+| C | `SCREEN_HOLD` & `NO_RENDERABLE_DISTINCT_BACKUP` (`0.658876` blocked `26/26` candidates) | `@cf/baai/bge-m3` cross-topic Roman Urdu cosines (`0.663–0.752`) exceeded uncalibrated v1 threshold `0.658876`. | **PRODUCTION VERIFIED**: Recorded `PHASE28_LABEL_REVIEW` (`log_id 376`), advanced holdout to `40/60`, and wired owner-approved `autonomous_review_threshold: 0.76` via `daily_thresholds()` + cached `SCREEN_HOLD` vector reuse. Unblocked `2026-12-10` overnight autonomously (`SUPERVISED-2026-12-10-AKHLAQ-10`, `READY`). |
+| D | Layout `footnotes` overflow & `LIMITS["embedding"]` budget mismatch | Deterministic compact tiers + `PHASE15_LOCAL_LAYOUT_V3` ordering, Slide 6 word-wrapping (`notice_slide.py`), and `daily_release` `LIMITS["embedding"]` (`6`) alignment. | **PRODUCTION VERIFIED**: Overnight `2026-12-10` run handled `akhlaq-08` `footnotes` overflow -> local layout check -> bounded alternate selection (`akhlaq-10`) -> clean 6-slide render (`0b327ac`). |
+| E | `2026-12-09` missed `08:00 AM IST` during overnight merge | IST midnight rollover caused `Phase 14/18/22` to target `2026-12-10` automatically; owner chose (`2026-12-09 11:26 IST`) to skip `2026-12-09` and resume strictly at `08:00 AM IST` on `2026-12-10`. | **RESOLVED PER OWNER**: `2026-12-10` verified across all 10 release gates (`48239970732`, `48239957149`). |
+| F | `phase27_certification.py` false positive (`dynamic_live_post_count=1`) & `phase30` workflow artifact gating | Date-only join paired wrong draft; `phase30` needed `!cancelled()` on Meta reconcile. | **PRODUCTION VERIFIED**: Fixed SQL join (`dynamic_live_post_count: 0`, `certified: false`) and workflow gating (`48239957149`). |
 
 ---
 
 ## 3. Strict Verification Status Matrix
 
 ### IMPLEMENTED
-- `.gitattributes`, `worker/release_scheduler.mjs`, `.github/workflows/phase9-daily.yml`, `.github/workflows/phase10-supervised-job.yml`, `.github/workflows/phase21-pilot.yml`, `.github/workflows/phase30-autonomous-qa.yml`, `config/dynamic_backup_writers.json`, `scripts/daily_backup.py`, `scripts/phase9_budget.py`, `scripts/phase10_meta_reconcile.py`, `scripts/phase15_review.py`, `scripts/phase27_certification.py`, `scripts/phase27_live_test.py`, `visual/premium.py`, `visual/renderer.py`, and corresponding regression tests.
+- `.gitattributes`, `worker/release_scheduler.mjs`, `.github/workflows/{phase9-daily,phase10-supervised-job,phase21-pilot,phase30-autonomous-qa}.yml`, `config/{dynamic_backup_writers,topic_engine_config}.json`, `editorial/caption_format.py`, `scripts/{daily_backup,notice_slide,phase9_budget,phase10_meta_reconcile,phase14_generation,phase15_review,phase18_daily_screen,phase21_pilot,phase22_daily_release,phase27_certification,phase27_live_test,phase28_integration_replay,phase28_memory,phase28_readiness}.py`, `visual/{premium,renderer}.py`, and corresponding tests.
 
 ### TESTED
-- Post-`84c9498` full local test run: **`50/50`** JavaScript tests (`node --test tests/*.mjs`) and **`284/284`** Python `unittest` cases (`0` failures, `0` errors, `0` skipped with local `Amiri` + `DejaVu` fonts mapped).
-- Local `PHASE15` layout recovery simulation on exact `d1_local_copy.sqlite` + live `31:18`/`5497` sources rendered 6 valid `1080x1350` JPEGs (`notice_sha256: cecef9876d87d26d`).
+- Full Python + JS suites (`48239957149` + local): **`292/292`** Python unit tests (`0` failed/skipped) and **`50/50`** JS tests (`0` failed/skipped), plus `visual/font_audit.py` (`69` codepoints covered), `phase9_archive.py verify`, and `phase11_gate.py`.
 
 ### DEPLOYED
-- Code pushed to GitHub `main` (`84c9498`) and `fix/autonomous-production-audit` (`84c9498`).
-- Cloudflare Worker `deenflow-release-scheduler` updated via `/content` API to **version 9** (`54382280-961f-4e00-b556-9e985b4dd090`, `2026-12-08T06:26:04Z`) preserving `DB`, `GITHUB_DISPATCH_TOKEN`, observability logs, and all 3 cron expressions.
+- Code pushed to GitHub `main` through `0b327ac` (code `f630fce`).
+- Cloudflare Worker `deenflow-release-scheduler` deployed to **v10** (`da3b35f3-19f5-4bd1-9ce2-802e5927226f`, `2026-12-08T18:21:13Z`) preserving `DB`, `GITHUB_DISPATCH_TOKEN`, observability logs, and all 3 cron expressions.
 
 ### PRODUCTION VERIFIED
-- **`Phase 15`** (`48002592475`): `akhlaq-06` (`2026-12-09`) recovered layout locally via `PHASE15_LOCAL_LAYOUT_V3` -> `ENCRYPTED_REVIEW_READY` (`log_id 318`).
-- **`Phase 18`** (`48002782712`): Screened `akhlaq-06` -> recorded real `SCREEN_HOLD` (`0.737743` vs `FIRST-2026-12-05-IBADAT-06`, `log_id 326`).
-- **`Phase 15` Backup Pool Verification** (`48009563351`): Real Workers AI `@cf/baai/bge-m3` embeddings computed and cached for `-batch3` (`log_id 333`) and `-batch4` (`log_id 335`).
-- **`Phase 28`** (`48010373677`): Advanced training evaluation to **40/40** (`log_id 342` `PHASE28_FROZEN_CALIBRATION: FROZEN`, `review_threshold: 0.575, hard_threshold: 0.82`); cleanly gated at `HOLD_INDEPENDENT_LABEL_REVIEW`.
-- **`Phase 30`** (`48002592524`): Full CI + D1 QA + **Meta Graph API `META_RECONCILE`: `4/4 MATCH`, `0` mismatches**.
-- **`Phase 27 Certification`** (`48002592538`): Accurately holds (`dynamic_live_post_count: 0`, `certified: false`).
-- **Endpoint health probes**: `deenflow-phase3` `/health` returned HTTP `200` (`DRY_RUN`), GitHub Pages `manifest/2026-12-08.json` returned HTTP `200`, `deenflow-publisher` `workers.dev` disabled (`1042`, cron-only verified `success` at `02:30Z`).
+- **Overnight Autonomous End-to-End Prep (`2026-12-10`)**: `Phase 14` -> `Phase 15` (overflow + alternate `akhlaq-10` with Slide 3 `Sahih Muslim 47 | HadeethEnc 5437`) -> `Phase 18` (`SCREEN_PASS` `0.76`) -> `Phase 22` (`0b327ac` Pages deploy + **`SUPERVISED-2026-12-10-AKHLAQ-10`** **`READY`** in D1).
+- **`Phase 21` Read-only Preflight (`48239970732`)**: **`PILOT READ_ONLY_PREFLIGHT_PASS 2026-12-10`**, **`PILOT META_READ_ONLY_PASS`**.
+- **`Phase 28` (`48156739807`, `48237777228`, `48238333312`, `48239964626`)**: `OWNER_ATTESTED` `PHASE28_LABEL_REVIEW` (`log_id 376`), training **`40/40`**, holdout **`40/60`**, quota-free readiness replay **`SUCCESS`**.
+- **`Phase 30` (`48239957149`)**: Live D1/evidence QA **`PASS`** (all 5 checks, `10` gates verified on `2026-12-10`) + **Meta Graph API `META_RECONCILE`: `4/4` matched (`mismatches: 0`)**.
 
 ---
 
 ## 4. Explicit Scope Boundaries & Transition from ChatGPT Tasks
 
-- **ChatGPT Tasks**: Do **not** disable the three external ChatGPT scheduled tasks until `deenflow-release-scheduler` v9 successfully completes a live `09:52/13:52/15:52 UTC` prep tick AND a live `02:30 UTC` (`08:00 IST`) release tick with `Dispatched ... HTTP 204`.
-- **No Premature Unlocks**: Facebook cross-posting, Reels/music, monetization/affiliate links, and Phase 28 production threshold changes (`PENDING_EXPLICIT_V2_APPROVAL`) remain hard-locked until prerequisites and explicit human sign-offs are completed.
+- **ChatGPT Tasks**: Do **not** disable the three external ChatGPT scheduled tasks until `deenflow-release-scheduler` v10 logs `HTTP 204` (`15:22 IST` today) AND `SUPERVISED-2026-12-10-AKHLAQ-10` publishes autonomously to Instagram at **`08:00 AM IST` on `2026-12-10`**.
+- **No Premature Unlocks**: Facebook cross-posting, Reels/music, and monetization/affiliate links remain hard-locked.

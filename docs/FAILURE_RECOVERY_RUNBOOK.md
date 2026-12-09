@@ -14,7 +14,7 @@
 - Cloudflare GraphQL `workersInvocationsAdaptive` shows `deenflow-release-scheduler` with `status: "scriptThrewException"`, `subrequests: 0`.
 
 **Root Causes**:
-1. Trailing whitespace or newline in Worker secret `GITHUB_DISPATCH_TOKEN` causing Fetch header `TypeError` before HTTP dispatch.
+1. Cloudflare Workers runtime rejection on `fetch(..., { redirect: "error" })` when `fetch_redirect_error` compatibility flag is unset (fixed in Worker v10 using `redirect: "manual"` with explicit `3xx` check), or trailing whitespace/newline in Worker secret `GITHUB_DISPATCH_TOKEN`.
 2. Expired, revoked, or under-scoped `GITHUB_DISPATCH_TOKEN` (logs `GitHub dispatch failed: ... HTTP 401/403/404` on Worker v9+).
 3. GitHub `schedule:` cron delay (`2–13h` queue lag during UTC peak minutes).
 
@@ -50,9 +50,9 @@
 1. Check `execution_logs` for `BACKUP-<date>-<hash16>*` (`BACKUP_VECTORS`) and `PHASE9_AI_ADMISSION` for `post_date=<date>`:
    - Confirm `LIMITS["embedding"]` (`scripts/phase9_budget.py`, currently `6`) was not exhausted.
    - Check D1 `post_topic_metadata` cosine scores of `batch1..batch4`.
-2. **Never weaken `0.658876`** directly in config without Phase 28 authorization.
+2. **Never weaken semantic thresholds** without explicit owner authorization recorded in `config/topic_engine_config.json` (`autonomous_review_threshold: 0.76`, hard reject `0.82`).
 3. If a `BACKUP_POOL_CHANGED` error occurs: confirm nobody altered candidate ordering or text in `batch1`/`batch2`/`batch3` (`config/phase14_generation.json` or `config/dynamic_backup_writers.json` `"writers"`). New backup candidates must be appended in an isolated new pool section (e.g., `writers_batch4`) so prior cached `BACKUP_VECTORS` hashes stay immutable.
-4. If all pools exceed `0.658876` against existing history on `@cf/baai/bge-m3`, complete the owner review steps in `docs/REMAINING_TASKS.md` to finalize **Phase 28 v2 semantic calibration**.
+4. Confirm Phase 28 holdout batches (`phase28-semantic.yml`) progress cleanly within daily `LIMITS["semantic_calibration"] = 8` quota (`40/60` completed as of `2026-12-09`).
 
 ---
 

@@ -7,7 +7,7 @@
 - **Pre-push Local Test Suite**:
   - JavaScript tests: `node --test tests/*.mjs` (expect `50/50 pass, 0 fail`).
   - Python tests (on Ubuntu/Linux with `fonts-hosny-amiri`, `fonts-dejavu-core`, `librsvg`/`libraqm`):
-    `python3 -m unittest discover -s tests -t tests -p 'test_*.py'` (expect `284/284 OK`).
+    `python3 -m unittest discover -s tests -t tests -p 'test_*.py'` (expect `292/292 OK`).
   - Font audit: `python3 visual/font_audit.py`.
 
 ## 2. GitHub Actions Deployment
