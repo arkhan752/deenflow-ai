@@ -165,13 +165,20 @@ def main():
     today_check=os.environ.get("PILOT_PREFLIGHT_TODAY")=="true"
     date=date_local(now) if live or today_check else (dt.date.fromisoformat(date_local(now))+dt.timedelta(days=1)).isoformat()
     requested=os.environ.get("PILOT_RELEASE_DATE","")
-    if live and requested and requested!=date:raise SmokeError("STALE_DISPATCH_DATE")
+    if live and requested and requested!=date:
+        # Delayed dispatch for a date that has already rolled over: an expected
+        # skip, not a failure. The scheduler re-dispatches on its live ticks.
+        print("::warning::PILOT HOLD STALE_DISPATCH_DATE");return
     warmup=live and os.environ.get("PILOT_WARMUP")=="true" and 0<seconds_to_release(now)<=420
     if live and not warmup and not allowed_window(now):print("PILOT OUTSIDE_WINDOW");return
     candidate,status=verify(query,date)
     print("PILOT_STATUS "+canonical(status),flush=True)
     if not candidate:
-        if (today_check or live) and not query("SELECT post_id FROM posts WHERE publish_date=? AND state='PUBLISHED'",[date]):raise SmokeError("TODAY_NOT_READY")
+        if (today_check or live) and not query("SELECT post_id FROM posts WHERE publish_date=? AND state='PUBLISHED'",[date]):
+            if live:raise SmokeError("TODAY_NOT_READY")
+            # Read-only preflight finding no READY post is an expected HOLD
+            # (Phase30/26 remain the missing-publication alerts), not a crash.
+            print("::warning::PILOT HOLD TODAY_NOT_READY");return
         print("PILOT NO_READY_POST_OR_ALREADY_PUBLISHED");return
     if not live:print("PILOT READ_ONLY_PREFLIGHT_PASS "+date);return
     key=hmac.new(secret("INTERNAL_APP_SECRET").encode(),b"DEENFLOW_DAILY_SUPERVISED_PILOT_V1",hashlib.sha256).hexdigest()
