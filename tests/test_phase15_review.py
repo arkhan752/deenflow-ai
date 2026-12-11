@@ -32,6 +32,28 @@ class Review(unittest.TestCase):
         self.assertGreaterEqual(LIMITS["embedding"],6)
         self.assertFalse(c["automatic_regeneration"]);self.assertEqual(c["max_image_attempts_per_date"],1)
         self.assertFalse(c["publishable"]);self.assertFalse(c["source_text_to_ai"])
+    def test_critic_failure_triggers_alternate(self):
+        import json
+        import daily_backup
+        digest="a"*64;original={"topic_id":"iman-04"};date="2026-12-12"
+        def fake(outcome,bound_digest):
+            def query(sql,params=None):
+                if "PHASE18_DAILY_SEMANTIC" in sql:return []
+                if "PHASE15_RENDER" in sql:return []
+                if "PHASE15_CRITIC" in sql:
+                    return [] if outcome is None else [{"outcome":outcome,"detail":json.dumps({"draft_sha256":bound_digest})}]
+                self.fail("Unexpected query: "+sql)
+            return query
+        self.assertFalse(daily_backup.needs_alternate(fake(None,digest),date,original,digest))
+        self.assertTrue(daily_backup.needs_alternate(fake("HOLD",digest),date,original,digest))
+        self.assertTrue(daily_backup.needs_alternate(fake("REJECT",digest),date,original,digest))
+        self.assertFalse(daily_backup.needs_alternate(fake("PROSE_PASS",digest),date,original,digest))
+        self.assertFalse(daily_backup.needs_alternate(fake("HOLD","b"*64),date,original,digest))
+    def test_safe_surfaces_editorial_and_critic_lock_reasons(self):
+        self.assertEqual(p.safe(p.ce.EditorialError("Invalid model JSON")),"Invalid model JSON")
+        self.assertEqual(p.safe(p.ce.EditorialError("Invalid original Roman Urdu field: title")),"Invalid original Roman Urdu field: title")
+        self.assertEqual(p.safe(p.SmokeError("CRITIC_ALREADY_ATTEMPTED_OR_REJECTED")),"CRITIC_ALREADY_ATTEMPTED_OR_REJECTED")
+        self.assertEqual(p.safe(p.SmokeError("NO_DISTINCT_BACKUP")),"NO_DISTINCT_BACKUP")
     def test_locked_critic_does_not_infer(self):
         d={"topic_id":"huqooq-04","writer":p.ce.fixture_writer()}
         def query(sql,params=None):

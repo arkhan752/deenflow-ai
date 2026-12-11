@@ -144,12 +144,20 @@ def main():
             need(len(existing)==1 and existing[0]["state"] in ("READY","PUBLISHED") and hex64(existing[0]["manifest_sha256"]),"EXISTING_RESERVATION_UNCERTAIN")
             with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("eligible=false\n")
             print("DAILY_RELEASE SKIP_ALREADY_"+existing[0]["state"],flush=True);return
-    if a is None:a=automatic_approval(query,date)
+    hold_reason=None
+    if a is None:
+        try:a=automatic_approval(query,date)
+        except SmokeError as e:
+            # Business HOLD (pilot not qualified, no semantic pass, no verified
+            # relationship brief, render binding): plan skips cleanly with
+            # eligible=false instead of a red run. Stage/reserve still fail
+            # hard below when a release was actually claimed eligible.
+            a=None;hold_reason=str(e)
     if mode=="plan":
         with open(os.environ["GITHUB_OUTPUT"],"a") as f:
             f.write("eligible="+("true" if a else "false")+"\n")
             if a:f.write("date="+date+"\nartifact_run_id="+str(a["artifact_run_id"])+"\n")
-        print("DAILY_RELEASE "+(("AUTOMATED_APPROVAL_READY" if a.get("review_mode")=="AUTOMATED" else "APPROVAL_FILE_PRESENT") if a else "HOLD_NO_EXACT_APPROVAL"))
+        print("DAILY_RELEASE "+(("AUTOMATED_APPROVAL_READY" if a.get("review_mode")=="AUTOMATED" else "APPROVAL_FILE_PRESENT") if a else "HOLD_NO_EXACT_APPROVAL"+((":"+hold_reason) if hold_reason else "")))
         return
     need(a is not None,"NO_APPROVAL")
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token);query=lambda sql,params=None:remote(db,token,sql,params)
