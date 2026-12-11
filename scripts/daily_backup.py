@@ -65,6 +65,25 @@ def dynamic_backup_pool(query,date,original,hist,enabled,rows,past,seen_topics,s
         if len(out)>=8:break
     return out
 
+def critic_failed(query,date,original,digest):
+    # The Phase15 critic is one-shot per draft by design. Its HOLD/REJECT must
+    # permit the single bounded alternate, otherwise the date deadlocks:
+    # critic locked, semantic screen missing PROSE_PASS, release never READY.
+    rows=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_CRITIC' ORDER BY log_id DESC LIMIT 1",[review_key(date,original)])
+    if len(rows)!=1 or rows[0]["outcome"] not in ("HOLD","REJECT"):return False
+    try:return json.loads(rows[0]["detail"]).get("draft_sha256")==digest
+    except Exception:return False
+def needs_alternate(query,date,original,digest):
+    held=query("""SELECT outcome FROM execution_logs WHERE stage='PHASE18_DAILY_SEMANTIC'
+        AND json_extract(detail,'$.draft_sha256')=? AND outcome IN ('SCREEN_HOLD','SCREEN_REJECT')
+        AND json_extract(detail,'$.date')=?""",[digest,date])
+    if held:return True
+    layout=query("""SELECT outcome,detail FROM execution_logs WHERE run_id=?
+        AND stage='PHASE15_RENDER' ORDER BY log_id DESC LIMIT 1""",[review_key(date,original)])
+    if len(layout)==1 and layout[0]["outcome"]=="HOLD":
+        failure=json.loads(layout[0]["detail"])
+        if failure.get("draft_sha256")==digest and layout_overflow(failure.get("reason")):return True
+    return critic_failed(query,date,original,digest)
 def prepare(query,date,original,digest,budget):
     from phase15_review import generation_settings, summaries, quran, hadith, metadata, render_once
     from phase14_generation import proposal, format_reader_caption
@@ -73,17 +92,10 @@ def prepare(query,date,original,digest,budget):
     import tempfile
     from pathlib import Path
     if original.get("replaces_sha256"):return
-    held=query("""SELECT outcome FROM execution_logs WHERE stage='PHASE18_DAILY_SEMANTIC'
-        AND json_extract(detail,'$.draft_sha256')=? AND outcome IN ('SCREEN_HOLD','SCREEN_REJECT')
-        AND json_extract(detail,'$.date')=?""",[digest,date])
-    # A deterministic layout failure also permits a single independently screened
-    # alternate. Never bypass the failed evidence slide or regenerate its source.
-    if not held:
-        layout=query("""SELECT outcome,detail FROM execution_logs WHERE run_id=?
-            AND stage='PHASE15_RENDER' ORDER BY log_id DESC LIMIT 1""",[review_key(date,original)])
-        if len(layout)!=1 or layout[0]["outcome"]!="HOLD":return
-        failure=json.loads(layout[0]["detail"])
-        if failure.get("draft_sha256")!=digest or not layout_overflow(failure.get("reason")):return
+    # A semantic hold, a deterministic layout failure, or a failed one-shot
+    # critic each permit a single independently screened alternate. Never
+    # bypass the failed evidence or regenerate its source.
+    if not needs_alternate(query,date,original,digest):return
     hist=history(query)
     if any(r["state"]!="PUBLISHED" or r["publish_date"]==date for r in hist):raise SmokeError("HISTORY_UNCERTAIN")
     seeds=generation_settings()["candidate_seeds"]

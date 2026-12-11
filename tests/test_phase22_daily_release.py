@@ -12,6 +12,14 @@ class Approval(unittest.TestCase):
             with self.assertRaises(p.SmokeError):p.approval({**a,key:value},"2026-12-07")
     def test_no_blanket_approval(self):
         with self.assertRaises(p.SmokeError):p.approval({},"2026-12-07")
+    def test_plan_business_hold_is_eligible_false_not_error(self):
+        import os,tempfile
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            out=os.path.join(tmp,"out.txt");open(out,"w").close()
+            with patch.dict("os.environ",{"GITHUB_OUTPUT":out}),patch.object(sys,"argv",["prog","plan"]),patch.object(p,"next_date",return_value="2026-12-12"),patch.object(p,"load",return_value=None),patch.object(p,"secret",return_value="tok"),patch.object(p,"find_db",return_value="db"),patch.object(p,"remote",side_effect=lambda *a,**kw:[]),patch.object(p,"automatic_approval",side_effect=p.SmokeError("NO_VERIFIED_RELATIONSHIP_BRIEF")):
+                p.main()
+            self.assertEqual(open(out).read(),"eligible=false\n")
     def test_context_allows_recovery_embedding_budget_up_to_limits(self):
         import json
         from unittest.mock import patch

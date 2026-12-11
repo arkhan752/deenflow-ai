@@ -91,12 +91,17 @@ def review_critic(query,key,d,digest,seed,notes,budget):
     return result
 def safe(error):
     msg=str(error)
+    if isinstance(error, ce.EditorialError):
+        # EditorialError messages carry only field/schema names (never draft
+        # prose), e.g. "Invalid model JSON" or "...field: title". Surfacing
+        # them distinguishes critic-output vs writer-validation failures.
+        return msg[:160] if msg and all(32<=ord(c)<127 for c in msg) else "EditorialError"
     if isinstance(error, background.VisualError):
         # These renderer messages contain layout fields and glyph IDs only.
         prefixes = ("Text overflow at minimum font size:", "Required font missing:",
                     "Font missing glyphs:", "Premium evidence overflow", "Invalid or oversized image result")
         return msg[:160] if msg.startswith(prefixes) else "VisualError"
-    return msg if isinstance(error,SmokeError) and msg in {"SOURCE_CHANGED","AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","CRITIC_SCHEMA","REVIEW_PASSWORD_MISSING","CRITIC_REJECTED_NO_REGENERATION","IMAGE_ATTEMPT_ALREADY_ADMITTED","RENDER_LOCK","PROSE_SCOPE","NO_DISTINCT_BACKUP","NO_RENDERABLE_DISTINCT_BACKUP","BACKUP_POOL_CHANGED","HISTORY_UNCERTAIN","HISTORY_MODEL"} else type(error).__name__
+    return msg if isinstance(error,SmokeError) and msg in {"SOURCE_CHANGED","AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","CRITIC_SCHEMA","CRITIC_ALREADY_ATTEMPTED_OR_REJECTED","REVIEW_PASSWORD_MISSING","CRITIC_REJECTED_NO_REGENERATION","IMAGE_ATTEMPT_ALREADY_ADMITTED","RENDER_LOCK","PROSE_SCOPE","NO_DISTINCT_BACKUP","NO_RENDERABLE_DISTINCT_BACKUP","BACKUP_POOL_CHANGED","HISTORY_UNCERTAIN","HISTORY_MODEL"} else type(error).__name__
 def hadith_slide_title(d):
     meta=d["source_metadata"]
     hid="HadeethEnc "+meta["hadith_provider_id"]
@@ -176,7 +181,12 @@ def main():
         except Exception:
             local_recoverable=False
     if not local_recoverable:
-        prepare(query,date,d,digest,budget)
+        try:prepare(query,date,d,digest,budget)
+        except Exception as e:
+            # Backup exhaustion (no distinct/renderable alternate today) is a
+            # business HOLD for this date, not a crash. Tomorrow's fresh draft
+            # is unaffected; the failed evidence is never bypassed.
+            print("PHASE15 BACKUP_HOLD "+safe(e));return
     d,digest=load_candidate(query,date)
     key=review_key(date,d)
     from phase27_approved import seed_for_draft

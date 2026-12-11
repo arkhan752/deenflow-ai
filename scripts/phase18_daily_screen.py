@@ -25,14 +25,14 @@ def compare(vector,rows,expected,review,hard):
         score=round(cosine(vector,h),6)
         results.append({"post_id":r["post_id"],"score":score,"decision":classify(score,review,hard)})
     return results
-def one(query,sql,params):
+def one(query,sql,params,label):
     rows=query(sql,params)
-    if len(rows)!=1:raise SmokeError("MISSING_OR_AMBIGUOUS_EVIDENCE")
+    if len(rows)!=1:raise SmokeError("MISSING_OR_AMBIGUOUS_"+label)
     return json.loads(rows[0]["detail"])
 def run(query,date,budget):
     cfg=json.loads((ROOT/"config/topic_engine_config.json").read_text())["similarity"]["supervised_policy"]
     if cfg["daily_screening_enabled"] is not True:raise SmokeError("SCREENING_DISABLED")
-    benchmark=one(query,"SELECT detail FROM execution_logs WHERE stage='PHASE18_SEMANTIC_CALIBRATION' AND outcome='BENCHMARK_PASS' AND json_extract(detail,'$.benchmark_sha256')=?",[cfg["benchmark_sha256"]])
+    benchmark=one(query,"SELECT detail FROM execution_logs WHERE stage='PHASE18_SEMANTIC_CALIBRATION' AND outcome='BENCHMARK_PASS' AND json_extract(detail,'$.benchmark_sha256')=?",[cfg["benchmark_sha256"]],"BENCHMARK")
     verify_benchmark(benchmark,cfg)
     from daily_backup import candidate_rows,review_key
     draft_rows=candidate_rows(query,date)
@@ -41,15 +41,21 @@ def run(query,date,budget):
     if len(draft_rows)!=1:raise SmokeError("AMBIGUOUS_WRITER_DRAFT")
     draft=json.loads(draft_rows[0]["detail"])
     digest=sha(canonical(draft).encode())
-    critic=one(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_CRITIC' AND outcome='PROSE_PASS'",[review_key(date,draft)])
-    render=one(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_RENDER' AND outcome='ENCRYPTED_REVIEW_READY'",[review_key(date,draft)])
-    if critic["draft_sha256"]!=digest or render["draft_sha256"]!=digest:raise SmokeError("DRAFT_HASH")
     notes=json.loads((ROOT/"config/phase15_review.json").read_text())["visual_summaries"].get(draft["topic_id"],{"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."})
     if draft.get("source_pair_origin"):notes={"quran":"Asal ayat ka matn aur tarjuma parhein.","hadith":"Asal hadith aur uska hawala parhein."}
     prose=full_prose(draft["writer"],notes);ph=sha(prose.encode())
     from phase28_memory import daily_thresholds, notes_snapshot
     review,hard=daily_thresholds(cfg)
     key="PHASE18-DAILY-"+date+"-"+digest[:16]+("" if review==cfg["review_threshold"] else "-r"+str(review).replace(".",""))
+    try:
+        critic=one(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_CRITIC' AND outcome='PROSE_PASS'",[review_key(date,draft)],"CRITIC")
+        render=one(query,"SELECT detail FROM execution_logs WHERE run_id=? AND stage='PHASE15_RENDER' AND outcome='ENCRYPTED_REVIEW_READY'",[review_key(date,draft)],"RENDER")
+        if critic["draft_sha256"]!=digest or render["draft_sha256"]!=digest:raise SmokeError("DRAFT_HASH")
+    except SmokeError as e:
+        # Durable SCREEN_HOLD for this exact draft: Phase15 backup recovery keys
+        # off it, and reruns stay idempotent instead of dying before any audit row.
+        query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'SCREEN_HOLD',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?)",[key,STAGE,canonical({"date":date,"draft_sha256":digest,"reason":str(e),"publishable":False}),key,STAGE])
+        raise
     # Scheduled reruns must not treat this exact already-screened reservation as
     # uncertain history or repeat inference. Never convert a prior HOLD to PASS.
     existing=query("SELECT outcome FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id",[key,STAGE])
@@ -105,6 +111,17 @@ def main():
     query=lambda sql,params=None:remote(db,token,sql,params)
     date=target_date(dt.datetime.now(dt.timezone.utc))
     run(query,date,build(query,date))
-if __name__=="__main__":
+def entry():
+    # A controlled SmokeError is a fail-closed business HOLD (missing evidence,
+    # semantic hold, already screened), not an infrastructure failure: exit 0
+    # so GitHub does not mail "run failed" for an expected outcome, and the
+    # downstream Phase22 plan can run and skip cleanly. Unexpected exceptions
+    # (DB/auth/network/programming errors) still fail the run.
     try:main()
-    except Exception as e:sys.exit("PHASE18 DAILY HOLD "+(str(e) if isinstance(e,SmokeError) and str(e).isupper() and len(str(e))<80 else type(e).__name__))
+    except SmokeError as e:
+        print("::warning::PHASE18 DAILY HOLD "+str(e),flush=True);return 0
+    except Exception as e:
+        print("PHASE18 DAILY ERROR "+type(e).__name__,flush=True);return 1
+    return 0
+if __name__=="__main__":
+    sys.exit(entry())

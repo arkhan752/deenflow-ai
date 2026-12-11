@@ -26,4 +26,32 @@ class DailyScreen(unittest.TestCase):
         from unittest.mock import patch
         with patch.object(p,"full_prose",return_value="test"):
             p.run(query,"2026-12-07",lambda *args:self.fail("No inference on existing pass"))
+    def test_missing_critic_records_screen_hold_with_labelled_reason(self):
+        inserts=[]
+        def query(sql,params=None):
+            if "PHASE18_SEMANTIC_CALIBRATION" in sql:
+                cfg=json.loads((p.ROOT/"config/topic_engine_config.json").read_text())["similarity"]["supervised_policy"]
+                report={"supervised_benchmark":"PASS","benchmark_sha256":cfg["benchmark_sha256"],"model":p.MODELS["embedding"],"review_threshold":cfg["review_threshold"],"hard_threshold":cfg["hard_reject"],"duplicate_misses":0,"distinct_hard_rejects":0,"production_autonomous_calibrated":False}
+                return [{"detail":json.dumps(report)}]
+            if "PHASE14_PRIVATE_GENERATION" in sql:return [{"stage":"PHASE14_PRIVATE_GENERATION","detail":json.dumps(draft)}]
+            if "PHASE15_CRITIC" in sql:return []
+            if "INSERT INTO execution_logs" in sql and "SCREEN_HOLD" in sql:
+                inserts.append(params);return [{"run_id":params[0]}]
+            self.fail("Unexpected database operation: "+sql)
+        draft={"topic_id":"iman-04","writer":{"title":"test","introduction":"test","understanding":"test","caption":"test","actions":["test"],"cta":"test","alt_text":[],"hashtags":[]}}
+        from unittest.mock import patch
+        with patch.object(p,"full_prose",return_value="test"):
+            with self.assertRaisesRegex(p.SmokeError,"MISSING_OR_AMBIGUOUS_CRITIC"):
+                p.run(query,"2026-12-07",lambda *args:self.fail("No inference without critic evidence"))
+        self.assertEqual(len(inserts),1)
+        self.assertEqual(json.loads(inserts[0][2])["reason"],"MISSING_OR_AMBIGUOUS_CRITIC")
+        self.assertEqual(json.loads(inserts[0][2])["date"],"2026-12-07")
+    def test_entry_business_hold_exits_zero_unexpected_error_exits_one(self):
+        from unittest.mock import patch
+        with patch.object(p,"main",side_effect=p.SmokeError("MISSING_OR_AMBIGUOUS_CRITIC")):
+            self.assertEqual(p.entry(),0)
+        with patch.object(p,"main",side_effect=RuntimeError("database unreachable")):
+            self.assertEqual(p.entry(),1)
+        with patch.object(p,"main",return_value=None):
+            self.assertEqual(p.entry(),0)
 if __name__=="__main__":unittest.main()
