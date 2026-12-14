@@ -5,7 +5,7 @@ stalled daily preparation, transient workflow failures, or missed morning
 publication triggers, and dispatches bounded idempotent recovery actions without
 weakening source, semantic, budget, or publication safety gates.
 """
-import datetime as dt, json, os, sys, urllib.error, urllib.request
+import datetime as dt, json, os, sys, time, urllib.error, urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -257,7 +257,35 @@ def dispatch_workflow(gh, active, query, workflow_file, lock_key, reason, *, inp
     return {"action": "DISPATCHED", "workflow": workflow_file, "recovery_id": slot, "reason": reason}
 
 
-def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", dry_run=False):
+def wait_for_workflow_completion(gh, workflow_file, prev_run_id, *, timeout_seconds=240, poll_seconds=15, sleep_fn=time.sleep):
+    """Wait boundedly until a newly dispatched workflow run appears and completes."""
+    if gh is None:
+        return None
+    deadline = time.monotonic() + timeout_seconds
+    seen_new = False
+    while True:
+        sleep_fn(poll_seconds)
+        snap = recent_runs_snapshot(gh)
+        latest = snap["latest"].get(workflow_file)
+        if latest and latest.get("id") != prev_run_id:
+            seen_new = True
+            if workflow_file not in snap["active"] and latest.get("status") == "completed":
+                return snap
+        if time.monotonic() >= deadline or (seen_new is False and time.monotonic() >= deadline - max(0, timeout_seconds - 45) and workflow_file not in snap["active"] and latest and latest.get("status") == "completed"):
+            return snap
+
+
+def _next_step_map():
+    return {
+        "DISPATCH_PHASE14": ("phase14-generation.yml", True),
+        "DISPATCH_PHASE15": ("phase15-review.yml", True),
+        "DISPATCH_PHASE15_BACKUP": ("phase15-review.yml", True),
+        "DISPATCH_PHASE18": ("phase18-daily-screen.yml", True),
+        "DISPATCH_PHASE22": ("phase22-daily-release.yml", False),
+    }
+
+
+def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", dry_run=False, follow=False, sleep_fn=time.sleep, max_follow_steps=4, follow_timeout_seconds=240, poll_seconds=15):
     """Run end-to-end health detection and bounded self-healing recovery."""
     now = now or dt.datetime.now(dt.timezone.utc)
     now_ist = now.astimezone(IST)
@@ -268,6 +296,7 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
     budget = utc_budget_used(query, now=now)
     snapshot = recent_runs_snapshot(gh, now=now)
     active = set(snapshot["active"])
+    prev_run_ids = {wf: (snapshot["latest"].get(wf) or {}).get("id") for wf in PIPELINE_WORKFLOWS}
     actions = []
     blockers = []
 
@@ -296,27 +325,37 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
     elif now_ist.hour >= 12 and (not today_posts or today_posts[0]["state"] != "PUBLISHED"):
         blockers.append({"code": "TODAY_PUBLICATION_MISSED", "today": today, "post": today_posts[0] if today_posts else None})
 
-    # 2. Next-day preparation pipeline verification & self-healing.
-    tomorrow_diag = inspect_tomorrow_pipeline(query, tomorrow)
-    step_map = {
-        "DISPATCH_PHASE14": ("phase14-generation.yml", True),
-        "DISPATCH_PHASE15": ("phase15-review.yml", True),
-        "DISPATCH_PHASE15_BACKUP": ("phase15-review.yml", True),
-        "DISPATCH_PHASE18": ("phase18-daily-screen.yml", True),
-        "DISPATCH_PHASE22": ("phase22-daily-release.yml", False),
-    }
+    # 2. Next-day preparation pipeline verification & self-healing (with optional wait-and-chain continuation).
+    step_map = _next_step_map()
     should_check_tomorrow = (now_ist.hour >= 15 or trigger_event in ("workflow_run", "workflow_dispatch"))
-    next_act = tomorrow_diag["next_action"]
-    if should_check_tomorrow and next_act in step_map:
+    tomorrow_diag = inspect_tomorrow_pipeline(query, tomorrow)
+    steps_done = 0
+    while should_check_tomorrow:
+        next_act = tomorrow_diag["next_action"]
+        if next_act not in step_map:
+            if next_act.startswith("HOLD_") or next_act.startswith("BLOCKED_"):
+                blockers.append({"code": next_act, "tomorrow": tomorrow, "detail": tomorrow_diag})
+            break
         wf, needs_ai = step_map[next_act]
+        budget = utc_budget_used(query, now=now)
         if needs_ai and budget["exhausted"]:
             blockers.append({"code": "AI_BUDGET_EXHAUSTED", "tomorrow": tomorrow, "pending_step": next_act})
-        else:
-            actions.append(dispatch_workflow(
-                gh, active, query, wf, f"{tomorrow}:{next_act}", f"Stalled tomorrow pipeline step {next_act}", dry_run=dry_run
-            ))
-    elif next_act.startswith("HOLD_") or next_act.startswith("BLOCKED_"):
-        blockers.append({"code": next_act, "tomorrow": tomorrow, "detail": tomorrow_diag})
+            break
+        act = dispatch_workflow(
+            gh, active, query, wf, f"{tomorrow}:{next_act}", f"Stalled tomorrow pipeline step {next_act}", dry_run=dry_run
+        )
+        actions.append(act)
+        if not follow or dry_run or gh is None or act.get("action") != "DISPATCHED" or steps_done >= max_follow_steps:
+            break
+        steps_done += 1
+        snap = wait_for_workflow_completion(
+            gh, wf, prev_run_ids.get(wf), timeout_seconds=follow_timeout_seconds, poll_seconds=poll_seconds, sleep_fn=sleep_fn
+        )
+        if snap:
+            active = set(snap["active"])
+            prev_run_ids = {w: (snap["latest"].get(w) or {}).get("id") for w in PIPELINE_WORKFLOWS}
+            snapshot = snap
+        tomorrow_diag = inspect_tomorrow_pipeline(query, tomorrow)
 
     # 3. Transient failed non-publish workflow runs (max 1 rerun per exact run ID).
     dispatched_workflows = {a.get("workflow") for a in actions if a.get("action") == "DISPATCHED"}
@@ -380,9 +419,10 @@ def main():
     db = find_db(token)
     query = lambda sql, params=None: remote(db, token, sql, params)
     dry_run = os.environ.get("RECOVERY_DRY_RUN", "").lower() == "true"
+    follow = os.environ.get("RECOVERY_FOLLOW", "true").lower() == "true" and not dry_run
     trigger = os.environ.get("GITHUB_EVENT_NAME", "schedule")
     gh = github_client()
-    report = diagnose_and_recover(query, gh, trigger_event=trigger, dry_run=dry_run)
+    report = diagnose_and_recover(query, gh, trigger_event=trigger, dry_run=dry_run, follow=follow)
     write_summary(report)
     print("AUTONOMOUS_RECOVERY_REPORT " + canonical(report), flush=True)
 

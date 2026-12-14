@@ -106,6 +106,36 @@ class AutonomousRecoveryTests(unittest.TestCase):
         self.assertEqual(rep1["actions"][0]["action"], "RERUN_FAILED_JOBS")
         self.assertEqual(rep2["actions"], [])
 
+    def test_follow_mode_chains_phase18_to_phase22_to_complete(self):
+        self.q("INSERT INTO posts VALUES('P1','2026-12-14','iman-04','PUBLISHED','m1','2026-12-14T02:30:00Z','h1')")
+        draft = {"date": "2026-12-15", "topic_id": "huqooq-02", "writer": {"title": "t"}}
+        digest = sha(canonical(draft).encode())
+        rkey = "PHASE15-2026-12-15"
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES('PHASE14-2026-12-15','PHASE14_PRIVATE_GENERATION','DRAFT_REVIEW_REQUIRED',?)", [canonical(draft)])
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE15_CRITIC','PROSE_PASS',?)", [rkey, canonical({"draft_sha256": digest})])
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE15_RENDER','ENCRYPTED_REVIEW_READY',?)", [rkey, canonical({"draft_sha256": digest})])
+        now = dt.datetime(2026, 12, 14, 15, 0, tzinfo=dt.timezone.utc)
+        runs = [{"id": 100, "path": ".github/workflows/phase18-daily-screen.yml", "status": "completed", "conclusion": "success", "created_at": "2026-12-14T09:00:00Z"}]
+        seq = {"n": 0}
+
+        def chained_gh(method, path, body=None):
+            if method == "GET" and path.startswith("/actions/runs"):
+                return 200, {"workflow_runs": runs}
+            self.dispatches.append((method, path, body))
+            seq["n"] += 1
+            if path.endswith("phase18-daily-screen.yml/dispatches"):
+                runs.insert(0, {"id": 101, "path": ".github/workflows/phase18-daily-screen.yml", "status": "completed", "conclusion": "success", "created_at": "2026-12-14T15:00:10Z"})
+                self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES('PHASE18-DAILY-2026-12-15-s','PHASE18_DAILY_SEMANTIC','SCREEN_PASS',?)", [canonical({"date": "2026-12-15", "draft_sha256": digest})])
+            elif path.endswith("phase22-daily-release.yml/dispatches"):
+                runs.insert(0, {"id": 102, "path": ".github/workflows/phase22-daily-release.yml", "status": "completed", "conclusion": "success", "created_at": "2026-12-14T15:00:20Z"})
+                self.q("INSERT INTO posts VALUES('SUPERVISED-2026-12-15-HUQOOQ-02','2026-12-15','huqooq-02','READY',NULL,NULL,'h2')")
+            return 204, {}
+
+        rep = agent.diagnose_and_recover(self.q, chained_gh, now=now, trigger_event="workflow_dispatch", follow=True, sleep_fn=lambda _: None, poll_seconds=0)
+        self.assertEqual([a["workflow"] for a in rep["actions"]], ["phase18-daily-screen.yml", "phase22-daily-release.yml"])
+        self.assertEqual(rep["tomorrow_pipeline"]["next_action"], "COMPLETE")
+        self.assertEqual(rep["blockers"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -38,7 +38,7 @@ jobs:
   recover:
     if: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,6 +55,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           RECOVERY_DRY_RUN: ${{ github.event_name == 'push' || inputs.dry_run || false }}
+          RECOVERY_FOLLOW: 'true'
         run: python3 scripts/autonomous_recovery_agent.py
       - uses: actions/upload-artifact@v4
         if: always()
