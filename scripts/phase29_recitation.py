@@ -104,12 +104,15 @@ def collect(query, stock, limit):
 
     candidates = leads(stock["blocked_ayahs"], stock["blocked_hadiths"])
     counts = {"matched":len(candidates), "stored":0, "held":0}
-    for candidate in candidates[:5]:
+    for candidate in candidates[:20]:
         if counts["stored"] >= limit:
             break
         if not eligible(candidate):
             continue
         hid = candidate["hadith_provider_id"]
+        if query("SELECT canonical_id FROM hadith_alias_registry WHERE source_record_id=?", [hid]):
+            counts["held"] += 1
+            continue
         url = "https://hadeethenc.com/en/browse/hadith/" + hid
         refs = page_refs(http(url, headers={"Accept":"text/html"}, attempts=2))
         if len(refs) != 1:

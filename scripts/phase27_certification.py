@@ -22,7 +22,7 @@ def audit(query):
     published=query("SELECT post_id,publish_date,topic_id FROM posts WHERE state='PUBLISHED' AND instagram_media_id IS NOT NULL ORDER BY publish_date")
     dynamic_live=[]
     for p in published:
-        rows=query("SELECT detail FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION' AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=? AND json_extract(detail,'$.topic_id')=?",[p["publish_date"],p["topic_id"]])
+        rows=query("SELECT detail FROM execution_logs WHERE stage IN ('PHASE14_PRIVATE_GENERATION','DAILY_BACKUP_DRAFT') AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=? AND json_extract(detail,'$.topic_id')=? ORDER BY log_id DESC LIMIT 1",[p["publish_date"],p["topic_id"]])
         if len(rows)!=1:continue
         d=json.loads(rows[0]["detail"])
         if not d.get("source_pair_origin"):continue

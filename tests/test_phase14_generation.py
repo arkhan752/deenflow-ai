@@ -52,4 +52,47 @@ class PrivateGeneration(unittest.TestCase):
             if "used_hadiths" in sql:return [{"source_record_id":"other","canonical_id":seeds["akhlaq-10"]["canonical_id"]}]
             self.fail("unexpected query")
         self.assertEqual(eligible_topics(query,seeds),{"akhlaq-01"})
+    def test_model_json_extracts_single_wrapped_object_and_rejects_multiple(self):
+        obj={"ayah_id":"4:10","hadith_provider_id":"3331","writer":self.w}
+        wrapped={"response":"Sure, here is the JSON:\n```json\n"+g.canonical(obj)+"\n```\nHope that helps."}
+        self.assertEqual(g.model_json(wrapped),obj)
+        ambiguous={"response":g.canonical(obj)+" "+g.canonical({**obj,"ayah_id":"2:153"})}
+        with self.assertRaises(g.ce.EditorialError):
+            g.model_json(ambiguous)
+    def test_generate_recovers_writer_editorial_hold_via_validated_seed(self):
+        import sqlite3
+        from unittest.mock import patch
+        db=sqlite3.connect(":memory:");db.row_factory=sqlite3.Row
+        db.executescript("CREATE TABLE execution_logs(log_id INTEGER PRIMARY KEY AUTOINCREMENT,run_id TEXT,stage TEXT,outcome TEXT,detail TEXT);CREATE TABLE posts(post_id TEXT,publish_date TEXT,state TEXT);CREATE TABLE used_ayahs(ayah_id TEXT,post_id TEXT);CREATE TABLE used_hadiths(source_record_id TEXT,canonical_id TEXT,post_id TEXT);CREATE TABLE hadith_alias_registry(source_id TEXT,source_record_id TEXT,canonical_id TEXT,collection_reference TEXT,status TEXT);")
+        date="2026-12-15";key="PHASE14-"+date
+        db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE9_AI_ADMISSION','ADMITTED',?)",["ADMIT-1",g.canonical({"post_date":date,"role":"writer"})])
+        db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,?,'HOLD',?)",[key,g.STAGE,g.canonical({"date":date,"topic_id":"huqooq-04","failed_stage":"WRITER","reason":"EditorialError"})])
+        db.commit()
+        q=lambda sql,params=None:[dict(x) for x in db.execute(sql,params or [])]
+        with patch.object(g,"quran",return_value={"id":"4:10","arabic":"A","arabic_sha256":g.sha(b"A"),"urdu":"U","urdu_sha256":g.sha(b"U"),"source_notice":"qn","version":"v1"}), \
+             patch.object(g,"hadith",return_value={"id":"3331","urdu":"H","urdu_sha256":g.sha(b"H"),"source_notice":"hn","version":"v2","grade":"صحيح","reference":"البخاري 2766","attribution":"attr"}):
+            ok=g.generate(q,{"topic_id":"huqooq-04"},"2026-12-15",budget=lambda *a:self.fail("validated-seed must not call AI"),qfetch=g.quran,hfetch=g.hadith,selected_seed=self.seed)
+        self.assertTrue(ok)
+        rows=[dict(x) for x in db.execute("SELECT run_id,outcome FROM execution_logs ORDER BY log_id").fetchall()]
+        db.close()
+        self.assertEqual(rows[-1],{"run_id":"PHASE14-2026-12-15-validated-seed","outcome":"DRAFT_REVIEW_REQUIRED"})
+    def test_recover_with_curated_stock_recovers_dynamic_hold(self):
+        import json, sqlite3
+        from unittest.mock import patch
+        db=sqlite3.connect(":memory:");db.row_factory=sqlite3.Row
+        db.executescript("CREATE TABLE execution_logs(log_id INTEGER PRIMARY KEY AUTOINCREMENT,run_id TEXT,stage TEXT,outcome TEXT,detail TEXT);CREATE TABLE topics(topic_id TEXT,enabled INTEGER);CREATE TABLE posts(post_id TEXT,publish_date TEXT,topic_id TEXT,state TEXT,instagram_media_id TEXT,published_at TEXT,manifest_sha256 TEXT);CREATE TABLE reservations(post_id TEXT,state TEXT,manifest_sha256 TEXT);CREATE TABLE used_ayahs(ayah_id TEXT,post_id TEXT);CREATE TABLE used_hadiths(source_record_id TEXT,canonical_id TEXT,post_id TEXT);CREATE TABLE hadith_alias_registry(source_id TEXT,source_record_id TEXT,canonical_id TEXT,collection_reference TEXT,status TEXT);")
+        for r in json.loads((g.ROOT/"data/topics/seed_topics.json").read_text(encoding="utf-8"))["topics"]:
+            db.execute("INSERT INTO topics VALUES(?,1)",[r["topic_id"]])
+        db.execute("INSERT INTO hadith_alias_registry VALUES('hadeethenc-urdu-v1.36.0',?,?,?,'VERIFIED')",[self.seed["hadith_provider_id"],self.seed["canonical_id"],self.seed["collection_reference"]])
+        db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES('PHASE14-2026-12-15',?,'HOLD',?)",[g.STAGE,g.canonical({"date":"2026-12-15","topic_id":"akhlaq-07","failed_stage":"WRITER","reason":"EditorialError"})])
+        db.commit()
+        q=lambda sql,params=None:[dict(x) for x in db.execute(sql,params or [])]
+        with patch("phase27_approved.available_pairs",return_value=[("huqooq-04",self.seed)]), \
+             patch.object(g,"quran",return_value={"id":"4:10","arabic":"A","arabic_sha256":g.sha(b"A"),"urdu":"U","urdu_sha256":g.sha(b"U"),"source_notice":"qn","version":"v1"}), \
+             patch.object(g,"hadith",return_value={"id":"3331","urdu":"H","urdu_sha256":g.sha(b"H"),"source_notice":"hn","version":"v2","grade":"صحيح","reference":"البخاري 2766","attribution":"attr"}):
+            ok=g.recover_with_curated_stock(q,"2026-12-15","akhlaq-07",lambda *a:self.fail("fallback must use validated prose"))
+        self.assertTrue(ok)
+        rows=[dict(x) for x in db.execute("SELECT run_id,outcome FROM execution_logs WHERE run_id='PHASE14-2026-12-15-fallback'").fetchall()]
+        db.close()
+        self.assertEqual(rows[-1],{"run_id":"PHASE14-2026-12-15-fallback","outcome":"DRAFT_REVIEW_REQUIRED"})
 if __name__=="__main__":unittest.main()

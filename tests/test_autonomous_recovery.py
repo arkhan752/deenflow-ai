@@ -1,0 +1,111 @@
+import datetime as dt, json, sqlite3, sys, unittest
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import autonomous_recovery_agent as agent
+from phase9_daily import canonical, sha
+
+
+class AutonomousRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(
+            "CREATE TABLE posts(post_id TEXT,publish_date TEXT,topic_id TEXT,state TEXT,instagram_media_id TEXT,published_at TEXT,manifest_sha256 TEXT);"
+            "CREATE TABLE execution_logs(log_id INTEGER PRIMARY KEY AUTOINCREMENT,run_id TEXT,stage TEXT,outcome TEXT,detail TEXT);"
+        )
+        self.dispatches = []
+
+    def tearDown(self):
+        self.db.close()
+
+    def q(self, sql, params=None):
+        cur = self.db.execute(sql, params or [])
+        out = [dict(x) for x in cur.fetchall()]
+        self.db.commit()
+        return out
+
+    def fake_gh(self, runs=None):
+        runs = runs or []
+
+        def call(method, path, body=None):
+            if method == "GET" and path.startswith("/actions/runs"):
+                return 200, {"workflow_runs": runs}
+            self.dispatches.append((method, path, body))
+            return 204, {}
+
+        return call
+
+    def test_uncertain_publish_hard_stops_all_recovery(self):
+        self.q("INSERT INTO posts VALUES('P1','2026-12-14','iman-04','PUBLISH_UNCERTAIN',NULL,NULL,'h')")
+        now = dt.datetime(2026, 12, 14, 15, 0, tzinfo=dt.timezone.utc)
+        rep = agent.diagnose_and_recover(self.q, self.fake_gh(), now=now)
+        self.assertEqual(rep["status"], "HUMAN_ACTION_REQUIRED")
+        self.assertEqual(rep["blockers"][0]["code"], "PUBLICATION_UNCERTAIN")
+        self.assertEqual(self.dispatches, [])
+
+    def test_missing_tomorrow_dispatches_phase14_and_respects_daily_cap(self):
+        self.q("INSERT INTO posts VALUES('P1','2026-12-14','iman-04','PUBLISHED','m1','2026-12-14T02:30:00Z','h1')")
+        now = dt.datetime(2026, 12, 14, 11, 0, tzinfo=dt.timezone.utc)  # 16:30 IST
+        gh = self.fake_gh()
+        rep1 = agent.diagnose_and_recover(self.q, gh, now=now)
+        rep2 = agent.diagnose_and_recover(self.q, gh, now=now)
+        rep3 = agent.diagnose_and_recover(self.q, gh, now=now)
+        self.assertEqual(rep1["actions"][0]["action"], "DISPATCHED")
+        self.assertEqual(rep2["actions"][0]["action"], "DISPATCHED")
+        self.assertEqual(rep3["actions"][0]["action"], "SKIP_RECOVERY_CAP_REACHED")
+        self.assertEqual(len(self.dispatches), 2)
+        self.assertTrue(self.dispatches[0][1].endswith("/workflows/phase14-generation.yml/dispatches"))
+
+    def test_morning_ready_post_dispatches_phase21_only_inside_window(self):
+        self.q("INSERT INTO posts VALUES('P2','2026-12-15','iman-04','READY',NULL,NULL,'h2')")
+        in_win = dt.datetime(2026, 12, 15, 3, 15, tzinfo=dt.timezone.utc)  # 08:45 IST
+        out_win = dt.datetime(2026, 12, 15, 1, 0, tzinfo=dt.timezone.utc)  # 06:30 IST
+        rep_early = agent.diagnose_and_recover(self.q, self.fake_gh(), now=out_win, trigger_event="schedule")
+        self.assertEqual(self.dispatches, [])
+        self.assertEqual(rep_early["status"], "HEALTHY")
+        rep_win = agent.diagnose_and_recover(self.q, self.fake_gh(), now=in_win, trigger_event="schedule")
+        self.assertEqual(rep_win["actions"][0]["workflow"], "phase21-pilot.yml")
+        self.assertEqual(self.dispatches[0][2]["inputs"], {"publish": True, "release_date": "2026-12-15"})
+
+    def test_pipeline_advances_screen_hold_to_backup_and_pass_to_phase22(self):
+        self.q("INSERT INTO posts VALUES('P1','2026-12-14','iman-04','PUBLISHED','m1','2026-12-14T02:30:00Z','h1')")
+        draft = {"date": "2026-12-15", "topic_id": "huqooq-04", "writer": {"title": "t"}}
+        digest = sha(canonical(draft).encode())
+        rkey = "PHASE15-2026-12-15"
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES('PHASE14-2026-12-15','PHASE14_PRIVATE_GENERATION','DRAFT_REVIEW_REQUIRED',?)", [canonical(draft)])
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE15_CRITIC','PROSE_PASS',?)", [rkey, canonical({"draft_sha256": digest})])
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE15_RENDER','ENCRYPTED_REVIEW_READY',?)", [rkey, canonical({"draft_sha256": digest})])
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES('PHASE18-DAILY-2026-12-15-x','PHASE18_DAILY_SEMANTIC','SCREEN_HOLD',?)", [canonical({"date": "2026-12-15", "draft_sha256": digest})])
+        now = dt.datetime(2026, 12, 14, 14, 0, tzinfo=dt.timezone.utc)
+        rep = agent.diagnose_and_recover(self.q, self.fake_gh(), now=now)
+        self.assertEqual(rep["tomorrow_pipeline"]["next_action"], "DISPATCH_PHASE15_BACKUP")
+        self.assertTrue(self.dispatches[-1][1].endswith("/workflows/phase15-review.yml/dispatches"))
+
+        backup = {**draft, "topic_id": "akhlaq-01", "replaces_sha256": digest}
+        bdig = sha(canonical(backup).encode())
+        brkey = "PHASE15-2026-12-15-alternate"
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES('BACKUP-2026-12-15','DAILY_BACKUP_DRAFT','DRAFT_REVIEW_REQUIRED',?)", [canonical(backup)])
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE15_CRITIC','PROSE_PASS',?)", [brkey, canonical({"draft_sha256": bdig})])
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE15_RENDER','ENCRYPTED_REVIEW_READY',?)", [brkey, canonical({"draft_sha256": bdig})])
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES('PHASE18-DAILY-2026-12-15-b','PHASE18_DAILY_SEMANTIC','SCREEN_PASS',?)", [canonical({"date": "2026-12-15", "draft_sha256": bdig})])
+        rep2 = agent.diagnose_and_recover(self.q, self.fake_gh(), now=now)
+        self.assertEqual(rep2["tomorrow_pipeline"]["next_action"], "DISPATCH_PHASE22")
+        self.assertTrue(self.dispatches[-1][1].endswith("/workflows/phase22-daily-release.yml/dispatches"))
+
+    def test_transient_failed_workflow_reruns_at_most_once(self):
+        self.q("INSERT INTO posts VALUES('P1','2026-12-14','iman-04','PUBLISHED','m1','2026-12-14T02:30:00Z','h1')")
+        self.q("INSERT INTO posts VALUES('P2','2026-12-15','huqooq-04','READY',NULL,NULL,'h2')")
+        now = dt.datetime(2026, 12, 14, 14, 0, tzinfo=dt.timezone.utc)
+        runs = [{"id": 777001, "path": ".github/workflows/phase23-source-library.yml", "name": "Phase 23", "status": "completed", "conclusion": "failure", "created_at": "2026-12-14T11:00:00Z"}]
+        gh = self.fake_gh(runs)
+        rep1 = agent.diagnose_and_recover(self.q, gh, now=now)
+        rep2 = agent.diagnose_and_recover(self.q, gh, now=now)
+        self.assertEqual(len([d for d in self.dispatches if "rerun-failed-jobs" in d[1]]), 1)
+        self.assertEqual(rep1["actions"][0]["action"], "RERUN_FAILED_JOBS")
+        self.assertEqual(rep2["actions"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

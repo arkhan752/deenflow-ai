@@ -7,8 +7,6 @@ on:
       - 'scripts/phase24_holdout.py'
       - 'data/topics/phase24_holdout.json'
       - 'tests/test_phase24_holdout.py'
-  schedule:
-    - cron: '0 4 * * *' # 09:30 IST, resume within current-day budget
   workflow_dispatch:
 permissions:
   contents: read

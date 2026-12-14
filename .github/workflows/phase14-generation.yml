@@ -5,7 +5,9 @@ on:
     paths:
       - '.github/workflows/phase14-generation.yml'
       - 'scripts/phase14_generation.py'
+      - 'editorial/content_engine.py'
       - 'config/phase14_generation.json'
+      - 'config/dynamic_backup_writers.json'
       - 'tests/test_phase14_generation.py'
   schedule:
     - cron: '17 13 * * *' # 18:47 IST; targets following date

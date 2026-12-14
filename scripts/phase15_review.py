@@ -68,7 +68,7 @@ def critic_payload(d,seed,notes):
     if seed and seed.get("scholar_guardrails"):data["scholar_guardrails"]=seed["scholar_guardrails"]
     if seed and seed.get("automated_evidence_guardrails"):data["automated_evidence_guardrails"]=seed["automated_evidence_guardrails"]
     if not canonical(data).isascii():raise SmokeError("PROSE_SCOPE")
-    instruction="Review only original Roman Urdu editorial prose against the supplied candidate brief; it is not independently approved. Do not authenticate sources or invent religious rulings. Reject unsupported specifics, bad language, invented quotations or misleading summaries. General practical advice must be grounded in the brief, not asserted as an obligation unless supported. If a brief is missing, reject religious claims that cannot be assessed. Output exactly one JSON object with decision PASS or REJECT, checks object with six exact boolean keys, and issues array of short strings. PASS only when all six are true and issues empty. Keys: "+",".join(CHECKS)
+    instruction="Respond ONLY with one raw JSON object; no markdown fences or extra text. Review only original Roman Urdu editorial prose against the supplied candidate brief; it is not independently approved. Do not authenticate sources or invent religious rulings. Reject unsupported specifics, bad language, invented quotations or misleading summaries. General practical advice must be grounded in the brief, not asserted as an obligation unless supported. If a brief is missing, reject religious claims that cannot be assessed. Output exactly one JSON object with decision PASS or REJECT, checks object with six exact boolean keys, and issues array of short strings. PASS only when all six are true and issues empty. Keys: "+",".join(CHECKS)
     if seed and seed.get("scholar_guardrails"):instruction+=" Reject any conflict with scholar guardrails or reviewed brief."
     if seed and seed.get("automated_evidence_guardrails"):instruction+=" Reject all interpretation or religious claims beyond the neutral brief and automated evidence guardrails."
     return {"messages":[{"role":"system","content":instruction},{"role":"user","content":canonical(data)}],"max_tokens":500,"stream":False}
@@ -195,6 +195,20 @@ def main():
     q,h=exact_sources(d,seed);notes=summaries(d,seed)
     budget=build(query,date)
     try:critic=review_critic(query,key,d,digest,seed,notes,budget)
+    except (ce.EditorialError,SmokeError) as e:
+        recoverable=(not d.get("replaces_sha256") and (isinstance(e,ce.EditorialError) or str(e) in ("CRITIC_SCHEMA","CRITIC_REJECTED_NO_REGENERATION","PROSE_SCOPE")))
+        if not recoverable:
+            print("PHASE15 CRITIC_HOLD "+safe(e));return
+        try:
+            prepare(query,date,d,digest,budget)
+            d,digest=load_candidate(query,date)
+            key=review_key(date,d)
+            seed=seed_for_draft(query,generation_settings()["candidate_seeds"],d)
+            if seed and (seed["ayah_id"]!=d["source_metadata"]["ayah_id"] or seed["hadith_provider_id"]!=d["source_metadata"]["hadith_provider_id"]):raise SmokeError("SEED_MISMATCH")
+            q,h=exact_sources(d,seed);notes=summaries(d,seed)
+            critic=review_critic(query,key,d,digest,seed,notes,budget)
+        except Exception as alt_e:
+            print("PHASE15 CRITIC_HOLD "+safe(alt_e));return
     except Exception as e:
         print("PHASE15 CRITIC_HOLD "+safe(e));return
     # The exact existing draft is used. No rewrite/regeneration on rejection.
@@ -213,16 +227,18 @@ def main():
     if recovery:
         if not claim(query,key,"PHASE15_LOCAL_LAYOUT_V3",{"draft_sha256":digest}):
             raise SmokeError("RENDER_RECOVERY_ALREADY_ATTEMPTED")
+        admitted_n=1
     else:
         admitted=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? AND json_extract(detail,'$.role')='image'",[date])
-        if admitted!=[{"n":int(bool(d.get("replaces_sha256")))}]:raise SmokeError("IMAGE_ATTEMPT_ALREADY_ADMITTED")
+        admitted_n=admitted[0]["n"] if len(admitted)==1 else -1
+        if admitted_n not in ((0,1) if d.get("replaces_sha256") else (0,)):raise SmokeError("IMAGE_ATTEMPT_ALREADY_ADMITTED")
         if not claim(query,key,RENDER,{"draft_sha256":digest}):raise SmokeError("RENDER_LOCK")
     try:
         with tempfile.TemporaryDirectory() as tmp:
             folder=Path(tmp)/"private";folder.mkdir(mode=0o700)
             bgpath=Path(tmp)/"background"
-            if recovery or d.get("replaces_sha256"):
-                # Retry the layout locally without consuming another image generation.
+            if recovery or admitted_n==1:
+                # Reuse local gradient background when layout recovery or prior image admission ran.
                 bgpath.mkdir()
                 gradient = Image.linear_gradient("L").resize((1080,1350))
                 from PIL import ImageOps

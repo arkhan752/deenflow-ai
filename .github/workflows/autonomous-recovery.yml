@@ -1,0 +1,65 @@
+name: Autonomous Error Detection and Recovery Agent
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/autonomous_recovery_agent.py'
+      - 'tests/test_autonomous_recovery.py'
+      - '.github/workflows/autonomous-recovery.yml'
+  workflow_run:
+    workflows:
+      - "Phase 14 - Daily private content generation"
+      - "Phase 15 - Critic and one-shot private carousel"
+      - "Phase 18 - Daily supervised semantic screen"
+      - "Phase 22 - Daily reviewed release preparation"
+      - "Phase 21 - Daily verified Instagram publication"
+      - "Phase 26 - Production readiness watch"
+      - "Phase 30 - Autonomous quality assurance"
+    branches: [main]
+    types: [completed]
+  schedule:
+    - cron: '15 3 * * *' # 08:45 IST morning publication catch-up audit
+    - cron: '50 10 * * *' # 16:20 IST afternoon next-day pipeline check
+    - cron: '20 14 * * *' # 19:50 IST evening self-healing sweep
+    - cron: '20 16 * * *' # 21:50 IST pre-cutoff verification sweep
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        type: boolean
+        default: false
+        description: Diagnose only without dispatching recovery workflows
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: autonomous-recovery-agent
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Validate autonomous recovery agent
+        run: |
+          python3 -m py_compile scripts/autonomous_recovery_agent.py
+          python3 -m unittest discover -s tests -p 'test_autonomous_recovery.py' -v
+      - name: Run autonomous health detection and self-healing recovery
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RECOVERY_DRY_RUN: ${{ github.event_name == 'push' || inputs.dry_run || false }}
+        run: python3 scripts/autonomous_recovery_agent.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: autonomous-recovery-report
+          path: ${{ runner.temp }}/autonomous-recovery-report.json
+          retention-days: 14
+          if-no-files-found: warn

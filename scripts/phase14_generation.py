@@ -24,7 +24,7 @@ def settings():
 def model_json(response):
     raw=text_response(response)
     if raw is None and isinstance(response,dict) and isinstance(response.get("response"),dict):raw=response["response"]
-    return ce.strict_json(raw)
+    return ce.extract_single_json(raw)
 def proposal(raw,seed=None):
     obj=ce.strict_json(raw)
     if set(obj)!={"ayah_id","hadith_provider_id","writer"}:raise SmokeError("PROPOSAL_SCHEMA")
@@ -57,7 +57,7 @@ def metadata(q,h,a,hid,seed=None):
 def writer_payload(topic,seed):
     style=(ROOT/"editorial/prompts/writer.md").read_text()
     style=style.replace("Return exactly one JSON object with keys:", "The nested writer object has keys:")
-    instruction="You are drafting original Roman Urdu educational copy for private review only. The following writer rules apply to the nested writer object. Do not output quotations, scripture, translations, legal rulings or grading. Use only the original topic/brief; no claims about exact evidence. Return one JSON object with exactly ayah_id (string), hadith_provider_id (string) and writer (nested DRAFT object). If fixed IDs supplied, copy them exactly. Otherwise suggest ONE Quran surah:ayah and ONE HadeethEnc numeric record ID as unverified leads only. Never imply a source was verified. If uncertain output {\\\"status\\\":\\\"REJECT\\\"}.\n"+style
+    instruction="Respond ONLY with one raw JSON object; no markdown fences or extra text. You are drafting original Roman Urdu educational copy for private review only. The following writer rules apply to the nested writer object. Do not output quotations, scripture, translations, legal rulings or grading. Use only the original topic/brief; no claims about exact evidence. Return one JSON object with exactly ayah_id (string), hadith_provider_id (string) and writer (nested DRAFT object). If fixed IDs supplied, copy them exactly. Otherwise suggest ONE Quran surah:ayah and ONE HadeethEnc numeric record ID as unverified leads only. Never imply a source was verified. Never write Surah:Ayah digits like 12:34 or Hadith/verse numbers in any prose field. If uncertain output {\\\"status\\\":\\\"REJECT\\\"}.\n"+style
     data={"topic_id":topic["topic_id"],"title":topic["title"],"research_objective":topic["research_objective"],"fixed_candidate":{k:seed[k] for k in ("ayah_id","hadith_provider_id","brief")} if seed else None}
     if seed and seed.get("scholar_guardrails"):
         data["fixed_candidate"]["scholar_guardrails"]=seed["scholar_guardrails"]
@@ -82,46 +82,75 @@ def report(query,key,outcome,data):
     if row!=[{"run_id":key}]:raise SmokeError("PRIVATE_AUDIT_WRITE")
     # Only stage and IDs, never text or secrets, appear in public Actions logs.
     print("PHASE14 "+outcome,flush=True)
+WRITER_RECOVERABLE_ERRORS={"AI_ANALYTICS_INCOMPLETE","AI_USAGE_UNKNOWN","AI_ANALYTICS_SCHEMA_REJECTED","PROPOSAL_SCHEMA","PROPOSAL_ID","AI_REFERENCE_IN_PROSE","SEED_REFERENCE_CHANGED","EditorialError","SmokeError"}
+SAFE_SMOKE_ERRORS={"AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","PROPOSAL_SCHEMA","PROPOSAL_ID","AI_REFERENCE_IN_PROSE","SEED_REFERENCE_CHANGED","DYNAMIC_SOURCE_CHANGED","CANONICAL_CONFLICT","SOURCE_CANONICAL_REFERENCE_MISMATCH","SOURCE_ID_OR_GRADE","SOURCE_HASH","SOURCE_METADATA","REFERENCE_REUSED","CANONICAL_REUSED"}
+def safe_error(error):
+    msg=str(error)
+    if isinstance(error,ce.EditorialError):
+        return msg[:160] if msg and all(32<=ord(c)<127 for c in msg) else "EditorialError"
+    return msg if isinstance(error,SmokeError) and msg in SAFE_SMOKE_ERRORS else type(error).__name__
+def dynamic_writer_for_seed(topic_id,seed):
+    if not isinstance(seed,dict):return None
+    if seed.get("fallback_writer"):return seed["fallback_writer"]
+    aid=seed.get("approval_id")
+    if not aid:return None
+    path=ROOT/"config/dynamic_backup_writers.json"
+    if not path.is_file():return None
+    cfg=json.loads(path.read_text(encoding="utf-8"))
+    for section in ("writers","writers_batch4"):
+        entry=cfg.get(section,{}).get(aid)
+        if entry and entry.get("topic_id")==topic_id and entry.get("ayah_id")==seed.get("ayah_id") and entry.get("hadith_provider_id")==seed.get("hadith_provider_id"):
+            return entry.get("writer")
+    return None
 def fallback_allowed(query,date,seed):
     if not seed or "fallback_writer" not in seed:return False
     admissions=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=?",[date])
     return admissions==[{"n":0}]
-def generate(query,topic,date,*,budget,qfetch=quran,hfetch=hadith,selected_seed=None):
-    key="PHASE14-"+date
+def generate(query,topic,date,*,budget,qfetch=None,hfetch=None,selected_seed=None,recovery_key=None,fallback_only=False):
+    qfetch=qfetch or quran
+    hfetch=hfetch or hadith
+    key=recovery_key or ("PHASE14-"+date)
     if query("SELECT post_id FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN') LIMIT 1",[date]):
-        print("PHASE14 SKIP_EXISTING_OR_UNCERTAIN");return
+        print("PHASE14 SKIP_EXISTING_OR_UNCERTAIN");return False
     locked=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) RETURNING run_id",[key,STAGE,canonical({"date":date,"topic_id":topic["topic_id"],"publishable":False}),key,STAGE])
     seed=selected_seed if selected_seed is not None else settings()["candidate_seeds"].get(topic["topic_id"])
-    seeded=False
+    fallback_w=dynamic_writer_for_seed(topic["topic_id"],seed)
+    seeded=bool(fallback_only and fallback_w)
     if locked!=[{"run_id":key}]:
-        # Recovery only for a recorded pre-inference HOLD with zero AI admissions.
+        # Recovery only for a recorded WRITER HOLD (zero or single failed admission) using verified pre-authored prose.
         # Never replay inference or a completed/uncertain generation.
         last=query("SELECT outcome,json_extract(detail,'$.failed_stage') AS failed_stage,json_extract(detail,'$.reason') AS reason FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id DESC LIMIT 1",[key,STAGE])
-        previous=[{"outcome":r["outcome"],"failed_stage":r["failed_stage"]} for r in last]
-        schema_hold=[{"outcome":r["outcome"],"reason":r["reason"]} for r in last]
-        if seed and seed.get("fallback_writer") and schema_hold==[{"outcome":"HOLD","reason":"PROPOSAL_SCHEMA"}]:
-            key+="-validated-seed"
-            recovered=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) RETURNING run_id",[key,STAGE,canonical({"date":date,"topic_id":topic["topic_id"]}),key,STAGE])
-            if not recovered:return
-            seeded=True
-        elif previous!=[{"outcome":"HOLD","failed_stage":"WRITER"}] or not fallback_allowed(query,date,seed):
-            print("PHASE14 SKIP_ALREADY_ATTEMPTED");return
-        else:
+        if not last or last[0]["outcome"]!="HOLD":
+            print("PHASE14 SKIP_ALREADY_ATTEMPTED");return False
+        if query("SELECT 1 FROM execution_logs WHERE stage=? AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=? LIMIT 1",[STAGE,date]):
+            print("PHASE14 SKIP_ALREADY_ATTEMPTED");return False
+        failed_stage=last[0]["failed_stage"]
+        reason=last[0]["reason"]
+        if failed_stage=="WRITER" and fallback_allowed(query,date,seed):
             key+="-seed-recovery"
             recovery=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) AND NOT EXISTS(SELECT 1 FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=?) RETURNING run_id",[key,STAGE,canonical({"date":date,"topic_id":topic["topic_id"],"publishable":False}),key,STAGE,date])
             if recovery!=[{"run_id":key}]:
-                print("PHASE14 SKIP_ALREADY_ATTEMPTED");return
+                print("PHASE14 SKIP_ALREADY_ATTEMPTED");return False
             seeded=True
+        elif fallback_w and failed_stage=="WRITER":
+            key+="-validated-seed"
+            recovered=query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) RETURNING run_id",[key,STAGE,canonical({"date":date,"topic_id":topic["topic_id"]}),key,STAGE])
+            if not recovered:
+                print("PHASE14 SKIP_ALREADY_ATTEMPTED");return False
+            seeded=True
+        else:
+            print("PHASE14 SKIP_ALREADY_ATTEMPTED");return False
     state="WRITER"
     try:
         if not seeded:
             try:
                 a,hid,w=proposal(model_json(budget("writer",MODELS["writer"],writer_payload(topic,seed))),seed)
-            except SmokeError as error:
-                if str(error)!="AI_ANALYTICS_INCOMPLETE" or not fallback_allowed(query,date,seed):raise
+            except (ce.EditorialError,SmokeError) as error:
+                recoverable=(isinstance(error,ce.EditorialError) or str(error) in WRITER_RECOVERABLE_ERRORS)
+                if not recoverable or not fallback_w:raise
                 seeded=True
         if seeded:
-            a,hid,w=proposal({"ayah_id":seed["ayah_id"],"hadith_provider_id":seed["hadith_provider_id"],"writer":seed["fallback_writer"]},seed)
+            a,hid,w=proposal({"ayah_id":seed["ayah_id"],"hadith_provider_id":seed["hadith_provider_id"],"writer":fallback_w},seed)
         state="REFERENCE_HISTORY"
         if query("SELECT ayah_id FROM used_ayahs WHERE ayah_id=?",[a]) or query("SELECT source_record_id FROM used_hadiths WHERE source_record_id=?",[hid]):raise SmokeError("REFERENCE_REUSED")
         state="SOURCE_RETRIEVAL"
@@ -146,9 +175,36 @@ def generate(query,topic,date,*,budget,qfetch=quran,hfetch=hadith,selected_seed=
         data={"date":date,"topic_id":topic["topic_id"],"source_metadata":meta,"alias_status":"VERIFIED" if alias else "PENDING","writer":w,"caption_preview":caption,"prose_critic":verdict,"relationship_status":"PENDING","production_gates":"HOLD"}
         if seed and seed.get("status")=="REVIEWED_DYNAMIC":data["source_pair_origin"]=seed["approval_id"]
         report(query,key,"DRAFT_REVIEW_REQUIRED" if verdict in ("PASS","NOT_RUN_BUDGET_HOLD","PENDING_PHASE15") else "PROSE_REJECTED",data)
+        return True
     except Exception as error:
-        safe=str(error) if isinstance(error,SmokeError) and str(error) in ("AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","PROPOSAL_SCHEMA","PROPOSAL_ID","SOURCE_CANONICAL_REFERENCE_MISMATCH","SOURCE_ID_OR_GRADE","SOURCE_HASH","SOURCE_METADATA","REFERENCE_REUSED","CANONICAL_REUSED") else type(error).__name__
-        report(query,key,"HOLD",{"date":date,"topic_id":topic["topic_id"],"failed_stage":state,"reason":safe})
+        report(query,key,"HOLD",{"date":date,"topic_id":topic["topic_id"],"failed_stage":state,"reason":safe_error(error)})
+        return False
+def recover_with_curated_stock(query,date,failed_topic_id,budget):
+    if query("SELECT post_id FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN') LIMIT 1",[date]):
+        return False
+    if query("SELECT 1 FROM execution_logs WHERE stage IN ('PHASE14_PRIVATE_GENERATION','DAILY_BACKUP_DRAFT') AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=? LIMIT 1",[date]):
+        return False
+    fallback_key="PHASE14-"+date+"-fallback"
+    if query("SELECT 1 FROM execution_logs WHERE run_id=? AND stage=? LIMIT 1",[fallback_key,STAGE]):
+        return False
+    from phase27_approved import available_pairs
+    from phase6_registry_plan import history
+    from topic_engine import load_library,select_daily
+    base=settings()["candidate_seeds"]
+    curated={};all_curated={}
+    for tid,s in available_pairs(query,base):
+        if not s.get("approval_id") and s.get("fallback_writer") and base.get(tid)==s:
+            all_curated.setdefault(tid,s)
+            if tid!=failed_topic_id:
+                curated.setdefault(tid,s)
+    pool=curated or all_curated
+    if not pool:return False
+    enabled={r["topic_id"] for r in query("SELECT topic_id FROM topics WHERE enabled=1")}
+    lib=[{**t,"enabled":t["topic_id"] in enabled and t["topic_id"] in pool} for t in load_library()]
+    selection=select_daily(date,lib,history(query),"phase14-fallback-"+date,history_complete=True)
+    if selection["status"]!="SELECTED":return False
+    fb_topic=selection["selected_topic"]
+    return generate(query,fb_topic,date,budget=budget,selected_seed=pool[fb_topic["topic_id"]],recovery_key=fallback_key,fallback_only=True)
 def main():
     settings()
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token)
@@ -164,7 +220,9 @@ def main():
         print("PHASE14 SKIP_NO_ELIGIBLE_TOPIC");return
     topic=json.loads(row["gate_report_json"])["selection"]["selected_topic"]
     if topic["topic_id"]!=row["topic_id"]:raise SmokeError("TOPIC_MISMATCH")
-    generate(query,topic,row["target_date"],budget=build(query,row["target_date"]),selected_seed=selected[topic["topic_id"]])
+    budget=build(query,row["target_date"])
+    if not generate(query,topic,row["target_date"],budget=budget,selected_seed=selected[topic["topic_id"]]):
+        recover_with_curated_stock(query,row["target_date"],topic["topic_id"],budget)
 if __name__=="__main__":
     try:main()
     except Exception:sys.exit("PHASE14 HOLD: preparation unavailable; no publication or blind retry")

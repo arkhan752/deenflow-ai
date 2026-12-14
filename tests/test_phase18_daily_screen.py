@@ -54,4 +54,25 @@ class DailyScreen(unittest.TestCase):
             self.assertEqual(p.entry(),1)
         with patch.object(p,"main",return_value=None):
             self.assertEqual(p.entry(),0)
+    def test_automated_events_skip_when_phase15_not_rendered_yet(self):
+        from unittest.mock import patch
+        for event_name in ("schedule","push","workflow_run"):
+            with self.subTest(event_name=event_name):
+                with patch.dict("os.environ",{"GITHUB_EVENT_NAME":event_name},clear=False), \
+                     patch.object(p,"secret",return_value="tok"), \
+                     patch.object(p,"find_db",return_value="db-id"), \
+                     patch.object(p,"remote",return_value=[]), \
+                     patch.object(p,"build",side_effect=lambda *a:self.fail("Should skip before quota check")), \
+                     patch.object(p,"run",side_effect=lambda *a:self.fail("Should not fail on "+event_name+" before Phase 15 renders")):
+                    p.main()
+    def test_workflow_dispatch_does_not_skip_when_phase15_missing(self):
+        from unittest.mock import patch
+        with patch.dict("os.environ",{"GITHUB_EVENT_NAME":"workflow_dispatch"},clear=False), \
+             patch.object(p,"secret",return_value="tok"), \
+             patch.object(p,"find_db",return_value="db-id"), \
+             patch.object(p,"remote",return_value=[]), \
+             patch.object(p,"build",return_value=lambda *a:None), \
+             patch.object(p,"run",side_effect=p.SmokeError("MISSING_OR_AMBIGUOUS_CRITIC")):
+            with self.assertRaisesRegex(p.SmokeError,"MISSING_OR_AMBIGUOUS_CRITIC"):
+                p.main()
 if __name__=="__main__":unittest.main()

@@ -141,4 +141,95 @@ class Review(unittest.TestCase):
         self.assertEqual(prepare_calls,[])
         self.assertIn({"stage":"PHASE15_LOCAL_LAYOUT_V3","outcome":"STARTED"},rows)
         self.assertEqual(rows[-1],{"stage":p.RENDER,"outcome":"ENCRYPTED_REVIEW_READY"})
+    def test_parse_critic_extracts_unique_json_from_prose_and_rejects_ambiguous(self):
+        obj={"decision":"PASS","checks":dict.fromkeys(p.CHECKS,True),"issues":[]}
+        wrapped={"response":"Here is the review:\n```json\n"+p.canonical(obj)+"\n```\nDone."}
+        parsed,passed=p.parse_critic(wrapped)
+        self.assertTrue(passed)
+        self.assertEqual(parsed,obj)
+        ambiguous={"response":p.canonical(obj)+" "+p.canonical({**obj,"decision":"REJECT"})}
+        with self.assertRaises(p.ce.EditorialError):
+            p.parse_critic(ambiguous)
+    def test_critic_hold_triggers_backup_with_unused_image_and_unrecovered_exits_hold(self):
+        import datetime as dt, json, sqlite3, tempfile
+        from unittest.mock import patch
+        import daily_backup
+        db=sqlite3.connect(":memory:");db.row_factory=sqlite3.Row
+        db.executescript("""
+            CREATE TABLE execution_logs(log_id INTEGER PRIMARY KEY AUTOINCREMENT,run_id TEXT,stage TEXT,outcome TEXT,detail TEXT);
+            CREATE TABLE posts(post_id TEXT,publish_date TEXT,state TEXT);
+            CREATE TABLE topics(topic_id TEXT,enabled INTEGER);
+            CREATE TABLE source_registry(source_id TEXT,rights_status TEXT,social_media_allowed INTEGER,roman_script_allowed INTEGER,commercial_allowed INTEGER,evidence_id TEXT,source_version TEXT);
+        """)
+        for s in ("tanzil-uthmani-1.1","quranenc-urdu-junagarhi-1.1.3","hadeethenc-urdu-v1.36.0"):
+            db.execute("INSERT INTO source_registry VALUES(?,'APPROVED',1,0,0,'ev-1','1.0')",[s])
+        date=p.target_date(dt.datetime.now(dt.timezone.utc))
+        writer={"status":"DRAFT","title":"Sachai apnaein","introduction":"Rozmarrah ki baat cheet mein sachai zaroori hai.","understanding":"Sachai imaan aur akhlaq ki buniyad hai.","actions":["Sach bolein","Jhoot se bachein","Amanat nibhaein"],"caption":"Sachai behtareen akhlaq hai.","alt_text":["Taaruf","Quran","Hadith","Samajh","Amal"],"cta":"Hamesha sach bolein.","hashtags":[]}
+        orig={"date":date,"topic_id":"akhlaq-01","writer":writer,"source_metadata":{"ayah_id":"9:119","hadith_provider_id":"5504","canonical_candidate":"muslim:2607"},"caption_preview":"cap","alias_status":"VERIFIED","publishable":False,"scope":"PRIVATE_REVIEW_ONLY","production_gates":"HOLD"}
+        orig_digest=p.sha(p.canonical(orig).encode())
+        backup={**orig,"topic_id":"iman-07","source_metadata":{"ayah_id":"39:53","hadith_provider_id":"4318","canonical_candidate":"muslim:2759"},"replaces_sha256":orig_digest}
+        db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE14_PRIVATE_GENERATION','DRAFT_REVIEW_REQUIRED',?)",["PHASE14-"+date,p.canonical(orig)])
+        db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,?,'HOLD',?)",[daily_backup.review_key(date,orig),p.CRITIC,p.canonical({"draft_sha256":orig_digest,"reason":"Invalid model JSON"})])
+        db.commit()
+        def fake_remote(_db,_tok,sql,params=None):
+            cur=db.execute(sql,params or []);out=[dict(x) for x in cur.fetchall()];db.commit();return out
+        def fake_prepare(q,d,draft,dig,budget):
+            db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'DAILY_BACKUP_DRAFT','DRAFT_REVIEW_REQUIRED',?)",["BACKUP-"+d,p.canonical(backup)])
+            db.commit()
+        bg_calls=[]
+        with tempfile.TemporaryDirectory():
+            dest_file=p.ROOT/"phase15-review-encrypted.7z"
+            try:
+                with patch.dict("os.environ",{"DEENFLOW_REVIEW_PASSWORD":"test-review-password-32chars-minimum-123","GITHUB_RUN_ID":"999"},clear=False), \
+                     patch.object(p,"secret",return_value="tok"), \
+                     patch.object(p,"find_db",return_value="db-id"), \
+                     patch.object(p,"remote",side_effect=fake_remote), \
+                     patch.object(daily_backup,"prepare",side_effect=fake_prepare), \
+                     patch.object(p,"build",return_value={"fake":True}), \
+                     patch.object(p,"exact_sources",return_value=({"source_notice":"qn","arabic":"ar","urdu":"ur","attribution":"qa"},{"source_notice":"hn","version":"1.0"})), \
+                     patch.object(p,"summaries",return_value={"quran":"qs","hadith":"hs"}), \
+                     patch.object(p,"review_critic",return_value={"decision":"PASS","checks":{},"issues":[]}), \
+                     patch.object(p.background,"generate",side_effect=lambda bgpath,**kw:(bgpath.mkdir(exist_ok=True),p.Image.new("RGB",(1080,1350),"#12382d").save(bgpath/"background.jpg"),bg_calls.append(kw))), \
+                     patch.object(p,"tanzil_notice",return_value=b"tz"), \
+                     patch.object(p,"render_once",return_value=[{"position":1,"sha256":"a"*64,"dimensions":[1080,1350],"bytes":1000,"evidence_fields":[]},{"position":6,"sha256":"b"*64,"dimensions":[1080,1350],"bytes":1000,"evidence_fields":["source_notices"],"notice_sha256":"c"*64}]), \
+                     patch.object(p,"encrypt",side_effect=lambda f,d,pw:d.write_bytes(b"7z-test")):
+                    p.main()
+            finally:
+                dest_file.unlink(missing_ok=True)
+                alt_rows=[dict(x) for x in db.execute("SELECT stage,outcome FROM execution_logs WHERE run_id=? ORDER BY log_id",[daily_backup.review_key(date,backup)]).fetchall()]
+        self.assertEqual(len(bg_calls),1)
+        self.assertEqual(alt_rows[-1],{"stage":p.RENDER,"outcome":"ENCRYPTED_REVIEW_READY"})
+        # Unrecovered backup critic failure logs HOLD and exits cleanly (non-fatal).
+        with patch.dict("os.environ",{"DEENFLOW_REVIEW_PASSWORD":"test-review-password-32chars-minimum-123","GITHUB_RUN_ID":"999"},clear=False), \
+             patch.object(p,"secret",return_value="tok"), \
+             patch.object(p,"find_db",return_value="db-id"), \
+             patch.object(p,"remote",side_effect=fake_remote), \
+             patch.object(p,"build",return_value={"fake":True}), \
+             patch.object(p,"exact_sources",return_value=({"source_notice":"qn","arabic":"ar","urdu":"ur","attribution":"qa"},{"source_notice":"hn","version":"1.0"})), \
+             patch.object(p,"summaries",return_value={"quran":"qs","hadith":"hs"}), \
+             patch.object(p,"review_critic",side_effect=p.SmokeError("CRITIC_ALREADY_ATTEMPTED_OR_REJECTED")):
+            self.assertIsNone(p.main())
+        db.close()
+    def test_daily_backup_prepare_reaches_candidate_selection_on_critic_hold(self):
+        import json, sqlite3
+        from pathlib import Path
+        from unittest.mock import patch
+        import daily_backup
+        db=sqlite3.connect(":memory:");db.row_factory=sqlite3.Row
+        db.executescript("CREATE TABLE execution_logs(log_id INTEGER PRIMARY KEY AUTOINCREMENT,run_id TEXT,stage TEXT,outcome TEXT,detail TEXT);CREATE TABLE topics(topic_id TEXT,enabled INTEGER);CREATE TABLE posts(post_id TEXT,publish_date TEXT,topic_id TEXT,state TEXT,instagram_media_id TEXT,published_at TEXT,manifest_sha256 TEXT);CREATE TABLE reservations(post_id TEXT,state TEXT,manifest_sha256 TEXT);CREATE TABLE used_ayahs(ayah_id TEXT,post_id TEXT);CREATE TABLE used_hadiths(source_record_id TEXT,canonical_id TEXT,post_id TEXT);CREATE TABLE hadith_alias_registry(source_id TEXT,source_record_id TEXT,canonical_id TEXT,collection_reference TEXT,evidence_id TEXT,reviewed_at TEXT,status TEXT,PRIMARY KEY(source_id,source_record_id));CREATE TABLE source_registry(source_id TEXT,rights_status TEXT,social_media_allowed INTEGER,roman_script_allowed INTEGER,commercial_allowed INTEGER);")
+        for r in json.loads((Path(__file__).resolve().parents[1]/"data/topics/seed_topics.json").read_text())["topics"]:
+            db.execute("INSERT INTO topics VALUES(?,1)",[r["topic_id"]])
+        date="2026-12-11"
+        orig={"date":date,"topic_id":"ibadat-04","writer":p.ce.fixture_writer(),"source_metadata":{"ayah_id":"11:102","hadith_provider_id":"5811"}}
+        dig=p.sha(p.canonical(orig).encode())
+        rkey=daily_backup.review_key(date,orig)
+        q=lambda sql,params=None:[dict(x) for x in db.execute(sql,params or [])]
+        # No HOLD recorded yet -> prepare does nothing.
+        daily_backup.prepare(q,date,orig,dig,lambda *a:self.fail("must not prepare without HOLD"))
+        # Critic HOLD passes needs_alternate and reaches candidate backup preparation.
+        q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,?,'HOLD',?)",[rkey,p.CRITIC,p.canonical({"draft_sha256":dig,"reason":"Invalid model JSON"})])
+        with patch.object(daily_backup,"eligible_topics",side_effect=RuntimeError("STOP_AFTER_CRITIC_GUARD")):
+            with self.assertRaisesRegex(RuntimeError,"STOP_AFTER_CRITIC_GUARD"):
+                daily_backup.prepare(q,date,orig,dig,lambda *a:{})
+        db.close()
 if __name__=="__main__":unittest.main()

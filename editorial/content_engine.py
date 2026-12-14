@@ -40,6 +40,22 @@ def strict_json(raw):
     except (ValueError,TypeError):raise EditorialError("Invalid model JSON") from None
     if not isinstance(obj,dict):raise EditorialError("JSON object required")
     return obj
+def extract_single_json(raw):
+    if isinstance(raw,dict):return raw
+    try:return strict_json(raw)
+    except EditorialError:
+        if not isinstance(raw,str) or len(raw)>50000:raise EditorialError("Missing/oversized model response")
+        dec=json.JSONDecoder();found=[];i=0;n=len(raw)
+        while i<n:
+            if raw[i]=="{":
+                try:
+                    obj,end=dec.raw_decode(raw,i)
+                    if isinstance(obj,dict):
+                        found.append(raw[i:end]);i=end;continue
+                except ValueError:pass
+            i+=1
+        if len(found)!=1:raise EditorialError("Invalid model JSON") from None
+        return strict_json(found[0])
 def validate_writer(raw):
     d=copy.deepcopy(strict_json(raw))
     if d=={"status":"REJECT"}:raise EditorialError("Writer rejected evidence")

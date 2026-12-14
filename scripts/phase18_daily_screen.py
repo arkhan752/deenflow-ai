@@ -106,10 +106,20 @@ def run(query,date,budget):
         report={"date":date,"draft_sha256":digest,"reason":type(e).__name__,"publishable":False};outcome="HOLD"
     query("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,?,?,?)",[key,STAGE,outcome,canonical(report)])
     print("PHASE18 DAILY "+outcome,flush=True)
+def schedule_ready(query,date):
+    from daily_backup import candidate_rows,review_key
+    rows=candidate_rows(query,date)
+    if len(rows)!=1:return False
+    draft=json.loads(rows[0]["detail"])
+    key=review_key(date,draft)
+    return (bool(query("SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE15_CRITIC' AND outcome='PROSE_PASS' LIMIT 1",[key]))
+            and bool(query("SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE15_RENDER' AND outcome='ENCRYPTED_REVIEW_READY' LIMIT 1",[key])))
 def main():
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token)
     query=lambda sql,params=None:remote(db,token,sql,params)
     date=target_date(dt.datetime.now(dt.timezone.utc))
+    if os.environ.get("GITHUB_EVENT_NAME") in ("schedule","push","workflow_run") and not schedule_ready(query,date):
+        print("PHASE18 DAILY SKIP_AWAITING_PHASE15");return
     run(query,date,build(query,date))
 def entry():
     # A controlled SmokeError is a fail-closed business HOLD (missing evidence,
