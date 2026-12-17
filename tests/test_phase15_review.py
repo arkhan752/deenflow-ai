@@ -308,4 +308,77 @@ class Review(unittest.TestCase):
                     p.main()
         finally:
             db.close()
+    def test_flux_smoke_error_falls_back_to_local_gradient_and_recovers_prior_hold(self):
+        import datetime as dt, json, sqlite3
+        from unittest.mock import patch
+        import daily_backup
+        db=sqlite3.connect(":memory:");db.row_factory=sqlite3.Row
+        db.executescript("""
+            CREATE TABLE execution_logs(log_id INTEGER PRIMARY KEY AUTOINCREMENT,run_id TEXT,stage TEXT,outcome TEXT,detail TEXT);
+            CREATE TABLE posts(post_id TEXT,publish_date TEXT,state TEXT);
+            CREATE TABLE topics(topic_id TEXT,enabled INTEGER);
+            CREATE TABLE source_registry(source_id TEXT,rights_status TEXT,social_media_allowed INTEGER,roman_script_allowed INTEGER,commercial_allowed INTEGER,evidence_id TEXT,source_version TEXT);
+        """)
+        for s in ("tanzil-uthmani-1.1","quranenc-urdu-junagarhi-1.1.3","hadeethenc-urdu-v1.36.0"):
+            db.execute("INSERT INTO source_registry VALUES(?,'APPROVED',1,0,0,'ev-1','1.0')",[s])
+        date=p.target_date(dt.datetime.now(dt.timezone.utc))
+        writer={"status":"DRAFT","title":"Takabbur se bachein, narmi apnaein","introduction":"Takabbur dil ko sakht karta hai aur narmi izzat barhati hai.","understanding":"Quran aur Sahih Hadith narmi aur aazizi ikhtiyar karne ki taleem dete hain.","actions":["Baat cheet mein aazizi rakhein","Doosron ki izzat karein","Ghusse mein narmi apnaein"],"caption":"Aazizi aur narmi behtareen akhlaq hain.","alt_text":["Taaruf","Quran","Hadith","Samajh","Amal"],"cta":"Rozana narmi ke saath baat karein.","hashtags":["#DeenFlowAI","#Akhlaq","#Aazizi"]}
+        orig={"date":date,"topic_id":"akhlaq-06","writer":writer,"source_metadata":{"ayah_id":"31:18","hadith_provider_id":"5497"},"caption_preview":"cap","alias_status":"VERIFIED","publishable":False,"scope":"PRIVATE_REVIEW_ONLY","production_gates":"HOLD"}
+        key=daily_backup.review_key(date,orig)
+        ok_slides=[{"position":1,"sha256":"a"*64,"dimensions":[1080,1350],"bytes":1000,"evidence_fields":[]},{"position":6,"sha256":"b"*64,"dimensions":[1080,1350],"bytes":1000,"evidence_fields":["source_notices"],"notice_sha256":"c"*64}]
+        def fake_remote(_db,_tok,sql,params=None):
+            cur=db.execute(sql,params or []);out=[dict(x) for x in cur.fetchall()];db.commit();return out
+        try:
+            # Case 1: Fresh Flux Cloudflare HTTP error falls back immediately to local gradient.
+            db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE14_PRIVATE_GENERATION','DRAFT_REVIEW_REQUIRED',?)",["PHASE14-"+date,p.canonical(orig)])
+            db.commit()
+            dest_file=p.ROOT/"phase15-review-encrypted.7z"
+            try:
+                with patch.dict("os.environ",{"DEENFLOW_REVIEW_PASSWORD":"test-review-password-32chars-minimum-123","GITHUB_RUN_ID":"999"},clear=False), \
+                     patch.object(p,"secret",return_value="tok"), \
+                     patch.object(p,"find_db",return_value="db-id"), \
+                     patch.object(p,"remote",side_effect=fake_remote), \
+                     patch.object(p,"build",return_value={"fake":True}), \
+                     patch.object(p,"exact_sources",return_value=({"source_notice":"qn","arabic":"ar","urdu":"ur","attribution":"qa"},{"source_notice":"hn","version":"1.0"})), \
+                     patch.object(p,"summaries",return_value={"quran":"qs","hadith":"hs"}), \
+                     patch.object(p,"review_critic",return_value={"decision":"PASS","checks":{},"issues":[]}), \
+                     patch.object(p.background,"generate",side_effect=p.SmokeError("Cloudflare HTTP 500; inspect permissions")), \
+                     patch.object(p,"tanzil_notice",return_value=b"tz"), \
+                     patch.object(p,"render_once",return_value=ok_slides), \
+                     patch.object(p,"encrypt",side_effect=lambda f,d,pw:d.write_bytes(b"7z-test")):
+                    p.main()
+            finally:
+                dest_file.unlink(missing_ok=True)
+            rows=[dict(x) for x in db.execute("SELECT stage,outcome FROM execution_logs WHERE run_id=? ORDER BY log_id",[key]).fetchall()]
+            self.assertEqual(rows[-1],{"stage":p.RENDER,"outcome":"ENCRYPTED_REVIEW_READY"})
+            # Case 2: Prior stuck SmokeError HOLD with admitted image recovers on PHASE15_LOCAL_LAYOUT_V3.
+            d2="2098-01-01"
+            d2_orig={**orig,"date":d2}
+            d2_dig=p.sha(p.canonical(d2_orig).encode())
+            d2_key=daily_backup.review_key(d2,d2_orig)
+            db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE14_PRIVATE_GENERATION','DRAFT_REVIEW_REQUIRED',?)",["PHASE14-"+d2,p.canonical(d2_orig)])
+            db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE9_AI_ADMISSION','ADMITTED',?)",["ADM-1",p.canonical({"post_date":d2,"role":"image","estimated_neurons":1000})])
+            db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,?,'HOLD',?)",[d2_key,p.RENDER,p.canonical({"draft_sha256":d2_dig,"reason":"SmokeError"})])
+            db.commit()
+            try:
+                with patch.dict("os.environ",{"DEENFLOW_REVIEW_PASSWORD":"test-review-password-32chars-minimum-123","GITHUB_RUN_ID":"999"},clear=False), \
+                     patch.object(p,"target_date",return_value=d2), \
+                     patch.object(p,"secret",return_value="tok"), \
+                     patch.object(p,"find_db",return_value="db-id"), \
+                     patch.object(p,"remote",side_effect=fake_remote), \
+                     patch.object(p,"build",return_value={"fake":True}), \
+                     patch.object(p,"exact_sources",return_value=({"source_notice":"qn","arabic":"ar","urdu":"ur","attribution":"qa"},{"source_notice":"hn","version":"1.0"})), \
+                     patch.object(p,"summaries",return_value={"quran":"qs","hadith":"hs"}), \
+                     patch.object(p,"review_critic",return_value={"decision":"PASS","checks":{},"issues":[]}), \
+                     patch.object(p,"tanzil_notice",return_value=b"tz"), \
+                     patch.object(p,"render_once",return_value=ok_slides), \
+                     patch.object(p,"encrypt",side_effect=lambda f,d,pw:d.write_bytes(b"7z-test")):
+                    p.main()
+            finally:
+                dest_file.unlink(missing_ok=True)
+            rows2=[dict(x) for x in db.execute("SELECT stage,outcome FROM execution_logs WHERE run_id=? ORDER BY log_id",[d2_key]).fetchall()]
+            self.assertIn({"stage":"PHASE15_LOCAL_LAYOUT_V3","outcome":"STARTED"},rows2)
+            self.assertEqual(rows2[-1],{"stage":p.RENDER,"outcome":"ENCRYPTED_REVIEW_READY"})
+        finally:
+            db.close()
 if __name__=="__main__":unittest.main()

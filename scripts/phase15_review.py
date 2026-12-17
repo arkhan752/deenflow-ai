@@ -101,7 +101,12 @@ def safe(error):
         prefixes = ("Text overflow at minimum font size:", "Required font missing:",
                     "Font missing glyphs:", "Premium evidence overflow", "Invalid or oversized image result")
         return msg[:160] if msg.startswith(prefixes) else "VisualError"
-    return msg if isinstance(error,SmokeError) and msg in {"SOURCE_CHANGED","AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","CRITIC_SCHEMA","CRITIC_ALREADY_ATTEMPTED_OR_REJECTED","REVIEW_PASSWORD_MISSING","CRITIC_REJECTED_NO_REGENERATION","IMAGE_ATTEMPT_ALREADY_ADMITTED","RENDER_LOCK","PROSE_SCOPE","NO_DISTINCT_BACKUP","NO_RENDERABLE_DISTINCT_BACKUP","BACKUP_POOL_CHANGED","HISTORY_UNCERTAIN","HISTORY_MODEL"} else type(error).__name__
+    if isinstance(error,SmokeError):
+        if msg in {"SOURCE_CHANGED","AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","CRITIC_SCHEMA","CRITIC_ALREADY_ATTEMPTED_OR_REJECTED","REVIEW_PASSWORD_MISSING","CRITIC_REJECTED_NO_REGENERATION","IMAGE_ATTEMPT_ALREADY_ADMITTED","RENDER_LOCK","PROSE_SCOPE","NO_DISTINCT_BACKUP","NO_RENDERABLE_DISTINCT_BACKUP","BACKUP_POOL_CHANGED","HISTORY_UNCERTAIN","HISTORY_MODEL","RENDER_REQUIRES_ATTENTION","RENDER_RECOVERY_ALREADY_ATTEMPTED","SEED_MISMATCH","LEGACY_SEED_MISMATCH","IMAGE_SIZE","IMAGE_FORMAT","VISUAL_TEXT_INTEGRITY"}:
+            return msg
+        if msg.startswith(("Cloudflare HTTP ","Network or JSON response failure","Cloudflare API did not confirm")):
+            return msg[:120]
+    return type(error).__name__
 def hadith_slide_title(d):
     meta=d["source_metadata"]
     hid="HadeethEnc "+meta["hadith_provider_id"]
@@ -157,6 +162,27 @@ def render_once(q,h,d,notes,bg,folder):
     return images
 def is_overflow_error(error,layout_overflow):
     return isinstance(error,background.VisualError) and (safe(error)=="VisualError" or layout_overflow(safe(error)))
+def admitted_image_count(query,date):
+    admitted=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? AND json_extract(detail,'$.role')='image'",[date])
+    return admitted[0]["n"] if len(admitted)==1 else -1
+def save_local_gradient(bgpath):
+    bgpath.mkdir(exist_ok=True)
+    gradient=Image.linear_gradient("L").resize((1080,1350))
+    from PIL import ImageOps
+    ImageOps.colorize(gradient,"#12382d","#887447").save(bgpath/"background.jpg")
+def is_recoverable_render_hold(query,date,digest,failure,layout_overflow):
+    if failure.get("draft_sha256")!=digest:
+        return False
+    reason=failure.get("reason")
+    if reason=="VisualError" or layout_overflow(reason):
+        return True
+    # Recover prior single-shot Flux/network hold only when the single daily image
+    # admission already ran, reusing the deterministic zero-AI local gradient.
+    transient_bg=isinstance(reason,str) and (
+        reason=="SmokeError"
+        or reason.startswith(("Cloudflare HTTP ","Network or JSON","Cloudflare API","Invalid or oversized image"))
+    )
+    return transient_bg and admitted_image_count(query,date)==1
 def load_source_bundle(query,date,budget):
     from daily_backup import review_key
     from phase27_approved import seed_for_draft
@@ -177,7 +203,7 @@ def render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,
             print("PHASE15 SKIP_COMPLETED_RENDER")
             return
         failure=json.loads(last["detail"])
-        if last["outcome"]!="HOLD" or failure.get("draft_sha256")!=digest or (failure.get("reason")!="VisualError" and not layout_overflow(failure.get("reason"))):
+        if last["outcome"]!="HOLD" or not is_recoverable_render_hold(query,date,digest,failure,layout_overflow):
             raise SmokeError("RENDER_REQUIRES_ATTENTION")
         recovery=True
     if recovery:
@@ -185,8 +211,7 @@ def render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,
             raise SmokeError("RENDER_RECOVERY_ALREADY_ATTEMPTED")
         admitted_n=1
     else:
-        admitted=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? AND json_extract(detail,'$.role')='image'",[date])
-        admitted_n=admitted[0]["n"] if len(admitted)==1 else -1
+        admitted_n=admitted_image_count(query,date)
         if admitted_n not in ((0,1) if d.get("replaces_sha256") else (0,)):raise SmokeError("IMAGE_ATTEMPT_ALREADY_ADMITTED")
         if not claim(query,key,RENDER,{"draft_sha256":digest}):raise SmokeError("RENDER_LOCK")
     try:
@@ -195,12 +220,20 @@ def render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,
             bgpath=Path(tmp)/"background"
             if recovery or admitted_n==1:
                 # Reuse local gradient background when layout recovery or prior image admission ran.
-                bgpath.mkdir()
-                gradient=Image.linear_gradient("L").resize((1080,1350))
-                from PIL import ImageOps
-                ImageOps.colorize(gradient,"#12382d","#887447").save(bgpath/"background.jpg")
+                save_local_gradient(bgpath)
             else:
-                background.generate(bgpath,attempt=0,topic_id=d["topic_id"],budget=budget)
+                try:
+                    background.generate(bgpath,attempt=0,topic_id=d["topic_id"],budget=budget)
+                except (SmokeError,background.VisualError) as bg_e:
+                    msg=str(bg_e)
+                    recoverable_bg=(
+                        (isinstance(bg_e,background.VisualError) and msg=="Invalid or oversized image result")
+                        or (isinstance(bg_e,SmokeError) and (msg.startswith("Cloudflare HTTP ") or msg in ("Network or JSON response failure; no retry","Cloudflare API did not confirm success")))
+                    )
+                    if not recoverable_bg:
+                        raise
+                    print(f"::warning::PHASE15 BACKGROUND_LOCAL_FALLBACK {safe(bg_e)}",flush=True)
+                    save_local_gradient(bgpath)
             with Image.open(bgpath/"background.jpg") as im:
                 images=render_once(q,h,d,notes,im.convert("RGB"),folder)
             # Full exact notices remain in the encrypted package; placement not yet approved.
@@ -234,9 +267,7 @@ def main():
     if prev_render and not prev_local and prev_render[0]["outcome"]=="HOLD":
         try:
             fail_detail=json.loads(prev_render[0]["detail"])
-            local_recoverable=fail_detail.get("draft_sha256")==digest and (
-                fail_detail.get("reason")=="VisualError" or layout_overflow(fail_detail.get("reason"))
-            )
+            local_recoverable=is_recoverable_render_hold(query,date,digest,fail_detail,layout_overflow)
         except Exception:
             local_recoverable=False
     if not local_recoverable:
