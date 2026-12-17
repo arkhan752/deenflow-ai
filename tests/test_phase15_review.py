@@ -379,6 +379,33 @@ class Review(unittest.TestCase):
             rows2=[dict(x) for x in db.execute("SELECT stage,outcome FROM execution_logs WHERE run_id=? ORDER BY log_id",[d2_key]).fetchall()]
             self.assertIn({"stage":"PHASE15_LOCAL_LAYOUT_V3","outcome":"STARTED"},rows2)
             self.assertEqual(rows2[-1],{"stage":p.RENDER,"outcome":"ENCRYPTED_REVIEW_READY"})
+            # Case 3: Prior SmokeError HOLD with zero image admissions (budget denied pre-insert) also recovers.
+            d3="2097-01-01"
+            d3_orig={**orig,"date":d3}
+            d3_dig=p.sha(p.canonical(d3_orig).encode())
+            d3_key=daily_backup.review_key(d3,d3_orig)
+            db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE14_PRIVATE_GENERATION','DRAFT_REVIEW_REQUIRED',?)",["PHASE14-"+d3,p.canonical(d3_orig)])
+            db.execute("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,?,'HOLD',?)",[d3_key,p.RENDER,p.canonical({"draft_sha256":d3_dig,"reason":"SmokeError"})])
+            db.commit()
+            try:
+                with patch.dict("os.environ",{"DEENFLOW_REVIEW_PASSWORD":"test-review-password-32chars-minimum-123","GITHUB_RUN_ID":"999"},clear=False), \
+                     patch.object(p,"target_date",return_value=d3), \
+                     patch.object(p,"secret",return_value="tok"), \
+                     patch.object(p,"find_db",return_value="db-id"), \
+                     patch.object(p,"remote",side_effect=fake_remote), \
+                     patch.object(p,"build",return_value={"fake":True}), \
+                     patch.object(p,"exact_sources",return_value=({"source_notice":"qn","arabic":"ar","urdu":"ur","attribution":"qa"},{"source_notice":"hn","version":"1.0"})), \
+                     patch.object(p,"summaries",return_value={"quran":"qs","hadith":"hs"}), \
+                     patch.object(p,"review_critic",return_value={"decision":"PASS","checks":{},"issues":[]}), \
+                     patch.object(p,"tanzil_notice",return_value=b"tz"), \
+                     patch.object(p,"render_once",return_value=ok_slides), \
+                     patch.object(p,"encrypt",side_effect=lambda f,d,pw:d.write_bytes(b"7z-test")):
+                    p.main()
+            finally:
+                dest_file.unlink(missing_ok=True)
+            rows3=[dict(x) for x in db.execute("SELECT stage,outcome FROM execution_logs WHERE run_id=? ORDER BY log_id",[d3_key]).fetchall()]
+            self.assertIn({"stage":"PHASE15_LOCAL_LAYOUT_V3","outcome":"STARTED"},rows3)
+            self.assertEqual(rows3[-1],{"stage":p.RENDER,"outcome":"ENCRYPTED_REVIEW_READY"})
         finally:
             db.close()
 if __name__=="__main__":unittest.main()

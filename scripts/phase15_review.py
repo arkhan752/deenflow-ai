@@ -104,7 +104,7 @@ def safe(error):
     if isinstance(error,SmokeError):
         if msg in {"SOURCE_CHANGED","AI_ANALYTICS_INCOMPLETE","AI_FREE_PLAN_NOT_CONFIRMED","AI_USAGE_UNKNOWN","AI_ANALYTICS_PERMISSION_REQUIRED","AI_ANALYTICS_SCHEMA_REJECTED","CRITIC_SCHEMA","CRITIC_ALREADY_ATTEMPTED_OR_REJECTED","REVIEW_PASSWORD_MISSING","CRITIC_REJECTED_NO_REGENERATION","IMAGE_ATTEMPT_ALREADY_ADMITTED","RENDER_LOCK","PROSE_SCOPE","NO_DISTINCT_BACKUP","NO_RENDERABLE_DISTINCT_BACKUP","BACKUP_POOL_CHANGED","HISTORY_UNCERTAIN","HISTORY_MODEL","RENDER_REQUIRES_ATTENTION","RENDER_RECOVERY_ALREADY_ATTEMPTED","SEED_MISMATCH","LEGACY_SEED_MISMATCH","IMAGE_SIZE","IMAGE_FORMAT","VISUAL_TEXT_INTEGRITY"}:
             return msg
-        if msg.startswith(("Cloudflare HTTP ","Network or JSON response failure","Cloudflare API did not confirm")):
+        if msg.startswith(("Cloudflare HTTP ","Network or JSON response failure","Cloudflare API did not confirm","Unknown or insufficient budget","Budget admission denied")):
             return msg[:120]
     return type(error).__name__
 def hadith_slide_title(d):
@@ -176,13 +176,13 @@ def is_recoverable_render_hold(query,date,digest,failure,layout_overflow):
     reason=failure.get("reason")
     if reason=="VisualError" or layout_overflow(reason):
         return True
-    # Recover prior single-shot Flux/network hold only when the single daily image
-    # admission already ran, reusing the deterministic zero-AI local gradient.
+    # Recover prior single-shot Flux/budget/network hold when at most 1 image
+    # admission ran, reusing the deterministic zero-AI local gradient.
     transient_bg=isinstance(reason,str) and (
         reason=="SmokeError"
-        or reason.startswith(("Cloudflare HTTP ","Network or JSON","Cloudflare API","Invalid or oversized image"))
+        or reason.startswith(("Cloudflare HTTP ","Network or JSON","Cloudflare API","Invalid or oversized image","Unknown or insufficient budget","Budget admission denied"))
     )
-    return transient_bg and admitted_image_count(query,date)==1
+    return transient_bg and admitted_image_count(query,date) in (0,1)
 def load_source_bundle(query,date,budget):
     from daily_backup import review_key
     from phase27_approved import seed_for_draft
@@ -204,6 +204,7 @@ def render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,
             return
         failure=json.loads(last["detail"])
         if last["outcome"]!="HOLD" or not is_recoverable_render_hold(query,date,digest,failure,layout_overflow):
+            print(f"::warning::PHASE15 RENDER_ATTENTION outcome={last['outcome']} reason={failure.get('reason')}",flush=True)
             raise SmokeError("RENDER_REQUIRES_ATTENTION")
         recovery=True
     if recovery:
@@ -228,7 +229,7 @@ def render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,
                     msg=str(bg_e)
                     recoverable_bg=(
                         (isinstance(bg_e,background.VisualError) and msg=="Invalid or oversized image result")
-                        or (isinstance(bg_e,SmokeError) and (msg.startswith("Cloudflare HTTP ") or msg in ("Network or JSON response failure; no retry","Cloudflare API did not confirm success")))
+                        or (isinstance(bg_e,SmokeError) and (msg.startswith(("Cloudflare HTTP ","Unknown or insufficient budget","Budget admission denied")) or msg in ("Network or JSON response failure; no retry","Cloudflare API did not confirm success","AI_USAGE_UNKNOWN","AI_ANALYTICS_INCOMPLETE","AI_ANALYTICS_SCHEMA_REJECTED")))
                     )
                     if not recoverable_bg:
                         raise
