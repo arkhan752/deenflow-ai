@@ -136,6 +136,32 @@ class AutonomousRecoveryTests(unittest.TestCase):
         self.assertEqual(rep["tomorrow_pipeline"]["next_action"], "COMPLETE")
         self.assertEqual(rep["blockers"], [])
 
+    def test_morning_window_bounds_and_no_premature_tomorrow_dispatch(self):
+        self.q("INSERT INTO posts VALUES('P2','2026-12-16','iman-04','READY',NULL,NULL,'h2')")
+        t_start = dt.datetime(2026, 12, 16, 2, 30, tzinfo=dt.timezone.utc)  # 08:00 IST
+        rep1 = agent.diagnose_and_recover(self.q, self.fake_gh(), now=t_start, trigger_event="workflow_run")
+        self.assertEqual([a["workflow"] for a in rep1["actions"]], ["phase21-pilot.yml"])
+        t_end = dt.datetime(2026, 12, 16, 6, 20, tzinfo=dt.timezone.utc)  # 11:50 IST
+        rep2 = agent.diagnose_and_recover(self.q, self.fake_gh(), now=t_end, trigger_event="schedule")
+        self.assertEqual([a["workflow"] for a in rep2["actions"]], ["phase21-pilot.yml"])
+
+    def test_backup_render_hold_exhausted_after_local_layout_v3(self):
+        self.q("INSERT INTO posts VALUES('P1','2026-12-15','iman-04','PUBLISHED','m1','2026-12-15T02:30:00Z','h1')")
+        orig = {"date": "2026-12-16"}
+        backup = {"date": "2026-12-16", "topic_id": "akhlaq-01", "replaces_sha256": sha(canonical(orig).encode())}
+        bdig = sha(canonical(backup).encode())
+        brkey = "PHASE15-2026-12-16-alternate"
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES('PHASE14-2026-12-16','PHASE14_PRIVATE_GENERATION','DRAFT_REVIEW_REQUIRED',?)", [canonical(orig)])
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES('BACKUP-2026-12-16','DAILY_BACKUP_DRAFT','DRAFT_REVIEW_REQUIRED',?)", [canonical(backup)])
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE15_CRITIC','PROSE_PASS',?)", [brkey, canonical({"draft_sha256": bdig})])
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE15_RENDER','HOLD',?)", [brkey, canonical({"draft_sha256": bdig, "reason": "Text overflow at minimum font size: footnotes"})])
+        self.q("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'PHASE15_LOCAL_LAYOUT_V3','STARTED',?)", [brkey, canonical({"draft_sha256": bdig})])
+        now = dt.datetime(2026, 12, 15, 14, 0, tzinfo=dt.timezone.utc)
+        rep = agent.diagnose_and_recover(self.q, self.fake_gh(), now=now)
+        self.assertEqual(rep["tomorrow_pipeline"]["next_action"], "HOLD_RENDER_BACKUP_EXHAUSTED")
+        self.assertEqual(rep["blockers"][0]["code"], "HOLD_RENDER_BACKUP_EXHAUSTED")
+        self.assertEqual(self.dispatches, [])
+
 
 if __name__ == "__main__":
     unittest.main()

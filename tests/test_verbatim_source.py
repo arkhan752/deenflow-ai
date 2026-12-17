@@ -1,7 +1,7 @@
 """Synthetic exact-copy tests; no religious source text."""
-import sys,unittest,csv,io
+import sys,unittest,csv,io,urllib.error
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import patch,MagicMock
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"research"))
 import verbatim_source as v
 from quran_export_recovery import inspect_csv_notice
@@ -26,6 +26,31 @@ class VerbatimTests(unittest.TestCase):
             with self.assertRaises(v.SourceError):v.hadith("2962")
     def test_export_invalid(self):
         with self.assertRaises(v.SourceError):v.inspect_hadith_export(b"not an export")
+    def test_official_export_retries_transient_network_and_503(self):
+        good=MagicMock()
+        good.read.return_value=b"ok-export"
+        resp=MagicMock()
+        resp.__enter__.return_value=good
+        resp.__exit__.return_value=False
+        opener=MagicMock()
+        opener.open.side_effect=[
+            urllib.error.URLError("temporary reset"),
+            urllib.error.HTTPError("https://hadeethenc.com/browse/download/ur",503,"Service Unavailable",{},None),
+            resp,
+        ]
+        with patch.object(v.urllib.request,"build_opener",return_value=opener),patch.object(v.time,"sleep") as slp:
+            raw=v.official_export("https://hadeethenc.com/browse/download/ur","hadeethenc.com")
+        self.assertEqual(raw,b"ok-export")
+        self.assertEqual(opener.open.call_count,3)
+        self.assertEqual([c.args[0] for c in slp.call_args_list],[1,2])
+    def test_official_export_does_not_retry_404_or_bad_host(self):
+        opener=MagicMock()
+        opener.open.side_effect=urllib.error.HTTPError("https://hadeethenc.com/browse/download/ur",404,"Not Found",{},None)
+        with patch.object(v.urllib.request,"build_opener",return_value=opener),patch.object(v.time,"sleep") as slp:
+            with self.assertRaises(v.SourceError):v.official_export("https://hadeethenc.com/browse/download/ur","hadeethenc.com")
+        self.assertEqual(opener.open.call_count,1)
+        slp.assert_not_called()
+        with self.assertRaises(v.SourceError):v.official_export("https://evil.example/export","hadeethenc.com")
 class QuranNoticeTests(unittest.TestCase):
     def export(self,notice=None,translation="fixture",footnotes="fixture note",duplicate=False):
         n=notice if notice is not None else "Fictional provider notice for test only.\nVersion 1.1.3. https://quranenc.com/en/check/urdu_junagarhi/v1.1.3-csv.1\nPreserve the source metadata."

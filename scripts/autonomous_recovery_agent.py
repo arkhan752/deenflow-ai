@@ -224,6 +224,12 @@ def inspect_tomorrow_pipeline(query, tomorrow):
 
     if is_backup and critic_out in ("HOLD", "REJECT"):
         action = "HOLD_CRITIC_BACKUP_EXHAUSTED"
+    elif is_backup and render_out == "HOLD":
+        local_tried = query(
+            "SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE15_LOCAL_LAYOUT_V3' LIMIT 1",
+            [rkey],
+        )
+        action = "HOLD_RENDER_BACKUP_EXHAUSTED" if local_tried else "DISPATCH_PHASE15"
     else:
         action = "DISPATCH_PHASE15"
     return {
@@ -315,7 +321,7 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
 
     # 1. Morning publication catch-up ONLY inside official delivery window.
     today_posts = query("SELECT post_id,state,published_at FROM posts WHERE publish_date=? LIMIT 1", [today])
-    in_morning_window = (8, 5) <= (now_ist.hour, now_ist.minute) <= (11, 30)
+    in_morning_window = (8, 0) <= (now_ist.hour, now_ist.minute) <= (11, 50)
     if today_posts and today_posts[0]["state"] == "READY" and not today_posts[0]["published_at"] and in_morning_window:
         actions.append(dispatch_workflow(
             gh, active, query, "phase21-pilot.yml", f"{today}:DISPATCH_PHASE21",
@@ -327,7 +333,11 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
 
     # 2. Next-day preparation pipeline verification & self-healing (with optional wait-and-chain continuation).
     step_map = _next_step_map()
-    should_check_tomorrow = (now_ist.hour >= 15 or trigger_event in ("workflow_run", "workflow_dispatch"))
+    should_check_tomorrow = (
+        now_ist.hour >= 15
+        or trigger_event == "workflow_dispatch"
+        or (trigger_event == "workflow_run" and now_ist.hour >= 12)
+    )
     tomorrow_diag = inspect_tomorrow_pipeline(query, tomorrow)
     steps_done = 0
     while should_check_tomorrow:

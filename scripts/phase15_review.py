@@ -155,12 +155,71 @@ def render_once(q,h,d,notes,bg,folder):
     images.append({"position":6,"sha256":sha(raw),"dimensions":[1080,1350],"bytes":len(raw),
                    "evidence_fields":["source_notices"],"notice_sha256":sha(notice.encode())})
     return images
+def is_overflow_error(error,layout_overflow):
+    return isinstance(error,background.VisualError) and (safe(error)=="VisualError" or layout_overflow(safe(error)))
+def load_source_bundle(query,date,budget):
+    from daily_backup import review_key
+    from phase27_approved import seed_for_draft
+    d,digest=load_candidate(query,date)
+    key=review_key(date,d)
+    seed=seed_for_draft(query,generation_settings()["candidate_seeds"],d)
+    if seed and (seed["ayah_id"]!=d["source_metadata"]["ayah_id"] or seed["hadith_provider_id"]!=d["source_metadata"]["hadith_provider_id"]):
+        raise SmokeError("SEED_MISMATCH")
+    q,h=exact_sources(d,seed);notes=summaries(d,seed)
+    return d,digest,key,seed,q,h,notes,build(query,date)
+def render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,layout_overflow):
+    # The exact existing draft is used. No rewrite/regeneration on rejection.
+    previous=query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id DESC LIMIT 1",[key,RENDER])
+    recovery=False
+    if previous:
+        last=previous[0]
+        if last["outcome"]=="ENCRYPTED_REVIEW_READY":
+            print("PHASE15 SKIP_COMPLETED_RENDER")
+            return
+        failure=json.loads(last["detail"])
+        if last["outcome"]!="HOLD" or failure.get("draft_sha256")!=digest or (failure.get("reason")!="VisualError" and not layout_overflow(failure.get("reason"))):
+            raise SmokeError("RENDER_REQUIRES_ATTENTION")
+        recovery=True
+    if recovery:
+        if not claim(query,key,"PHASE15_LOCAL_LAYOUT_V3",{"draft_sha256":digest}):
+            raise SmokeError("RENDER_RECOVERY_ALREADY_ATTEMPTED")
+        admitted_n=1
+    else:
+        admitted=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? AND json_extract(detail,'$.role')='image'",[date])
+        admitted_n=admitted[0]["n"] if len(admitted)==1 else -1
+        if admitted_n not in ((0,1) if d.get("replaces_sha256") else (0,)):raise SmokeError("IMAGE_ATTEMPT_ALREADY_ADMITTED")
+        if not claim(query,key,RENDER,{"draft_sha256":digest}):raise SmokeError("RENDER_LOCK")
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)/"private";folder.mkdir(mode=0o700)
+            bgpath=Path(tmp)/"background"
+            if recovery or admitted_n==1:
+                # Reuse local gradient background when layout recovery or prior image admission ran.
+                bgpath.mkdir()
+                gradient=Image.linear_gradient("L").resize((1080,1350))
+                from PIL import ImageOps
+                ImageOps.colorize(gradient,"#12382d","#887447").save(bgpath/"background.jpg")
+            else:
+                background.generate(bgpath,attempt=0,topic_id=d["topic_id"],budget=budget)
+            with Image.open(bgpath/"background.jpg") as im:
+                images=render_once(q,h,d,notes,im.convert("RGB"),folder)
+            # Full exact notices remain in the encrypted package; placement not yet approved.
+            (folder/"caption-preview.txt").write_text(d["caption_preview"],encoding="utf-8")
+            (folder/"source-notices.txt").write_bytes(q["source_notice"].encode()+b"\n\n"+h["source_notice"].encode()+b"\n\n"+tanzil_notice())
+            report={"artifact_run_id":int(os.environ["GITHUB_RUN_ID"]),"date":date,"topic_id":d["topic_id"],"draft_sha256":digest,"critic_sha256":sha(canonical(critic).encode()),"source_metadata":d["source_metadata"],"slides":images,"caption_sha256":sha(d["caption_preview"].encode()),"notice_sha256":sha((folder/"source-notices.txt").read_bytes()),"background_sha256":sha((bgpath/"background.jpg").read_bytes()),"rights":rights(query),"source_notice_placement":"IN_CAROUSEL","alias_status":d["alias_status"],"relationship_status":"PENDING","visual_review":"PENDING","semantic_status":"HOLD_UNCALIBRATED","production_receipt":"PENDING","ai_label_required":True,"automatic_regeneration":False,"publishable":False}
+            (folder/"review.json").write_text(canonical(report),encoding="utf-8")
+            dest=ROOT/"phase15-review-encrypted.7z"
+            encrypt(folder,dest,password)
+            report["archive_sha256"]=sha(dest.read_bytes())
+            record(query,key,RENDER,"ENCRYPTED_REVIEW_READY",report)
+    except Exception as e:
+        record(query,key,RENDER,"HOLD",{"draft_sha256":digest,"reason":safe(e)})
+        raise
 def main():
     settings();config()
     date=target_date(dt.datetime.now(dt.timezone.utc))
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token)
     query=lambda sql,params=None:remote(db,token,sql,params)
-    key="PHASE15-"+date
     if query("SELECT post_id FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN') LIMIT 1",[date]):
         print("PHASE15 SKIP_EXISTING_OR_UNCERTAIN");return
     try:d,digest=load_candidate(query,date)
@@ -187,13 +246,7 @@ def main():
             # business HOLD for this date, not a crash. Tomorrow's fresh draft
             # is unaffected; the failed evidence is never bypassed.
             print("PHASE15 BACKUP_HOLD "+safe(e));return
-    d,digest=load_candidate(query,date)
-    key=review_key(date,d)
-    from phase27_approved import seed_for_draft
-    seed=seed_for_draft(query,generation_settings()["candidate_seeds"],d)
-    if seed and (seed["ayah_id"]!=d["source_metadata"]["ayah_id"] or seed["hadith_provider_id"]!=d["source_metadata"]["hadith_provider_id"]):raise SmokeError("SEED_MISMATCH")
-    q,h=exact_sources(d,seed);notes=summaries(d,seed)
-    budget=build(query,date)
+    d,digest,key,seed,q,h,notes,budget=load_source_bundle(query,date,budget)
     try:critic=review_critic(query,key,d,digest,seed,notes,budget)
     except (ce.EditorialError,SmokeError) as e:
         recoverable=(not d.get("replaces_sha256") and (isinstance(e,ce.EditorialError) or str(e) in ("CRITIC_SCHEMA","CRITIC_REJECTED_NO_REGENERATION","PROSE_SCOPE")))
@@ -201,63 +254,45 @@ def main():
             print("PHASE15 CRITIC_HOLD "+safe(e));return
         try:
             prepare(query,date,d,digest,budget)
-            d,digest=load_candidate(query,date)
-            key=review_key(date,d)
-            seed=seed_for_draft(query,generation_settings()["candidate_seeds"],d)
-            if seed and (seed["ayah_id"]!=d["source_metadata"]["ayah_id"] or seed["hadith_provider_id"]!=d["source_metadata"]["hadith_provider_id"]):raise SmokeError("SEED_MISMATCH")
-            q,h=exact_sources(d,seed);notes=summaries(d,seed)
+            d,digest,key,seed,q,h,notes,budget=load_source_bundle(query,date,budget)
             critic=review_critic(query,key,d,digest,seed,notes,budget)
         except Exception as alt_e:
             print("PHASE15 CRITIC_HOLD "+safe(alt_e));return
     except Exception as e:
         print("PHASE15 CRITIC_HOLD "+safe(e));return
-    # The exact existing draft is used. No rewrite/regeneration on rejection.
-    previous = query("SELECT outcome,detail FROM execution_logs WHERE run_id=? AND stage=? ORDER BY log_id DESC LIMIT 1", [key, RENDER])
-    recovery = False
-    if previous:
-        last = previous[0]
-        if last["outcome"] == "ENCRYPTED_REVIEW_READY":
-            print("PHASE15 SKIP_COMPLETED_RENDER")
-            return
-        failure = json.loads(last["detail"])
-        if last["outcome"] != "HOLD" or failure.get("draft_sha256") != digest or (failure.get("reason") != "VisualError" and not layout_overflow(failure.get("reason"))):
-            raise SmokeError("RENDER_REQUIRES_ATTENTION")
-        recovery = True
     password=validate_password(os.environ.get("DEENFLOW_REVIEW_PASSWORD",""))
-    if recovery:
-        if not claim(query,key,"PHASE15_LOCAL_LAYOUT_V3",{"draft_sha256":digest}):
-            raise SmokeError("RENDER_RECOVERY_ALREADY_ATTEMPTED")
-        admitted_n=1
-    else:
-        admitted=query("SELECT COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? AND json_extract(detail,'$.role')='image'",[date])
-        admitted_n=admitted[0]["n"] if len(admitted)==1 else -1
-        if admitted_n not in ((0,1) if d.get("replaces_sha256") else (0,)):raise SmokeError("IMAGE_ATTEMPT_ALREADY_ADMITTED")
-        if not claim(query,key,RENDER,{"draft_sha256":digest}):raise SmokeError("RENDER_LOCK")
     try:
-        with tempfile.TemporaryDirectory() as tmp:
-            folder=Path(tmp)/"private";folder.mkdir(mode=0o700)
-            bgpath=Path(tmp)/"background"
-            if recovery or admitted_n==1:
-                # Reuse local gradient background when layout recovery or prior image admission ran.
-                bgpath.mkdir()
-                gradient = Image.linear_gradient("L").resize((1080,1350))
-                from PIL import ImageOps
-                ImageOps.colorize(gradient, "#12382d", "#887447").save(bgpath/"background.jpg")
-            else:
-                background.generate(bgpath,attempt=0,topic_id=d["topic_id"],budget=budget)
-            with Image.open(bgpath/"background.jpg") as im:
-                images=render_once(q,h,d,notes,im.convert("RGB"),folder)
-            # Full exact notices remain in the encrypted package; placement not yet approved.
-            (folder/"caption-preview.txt").write_text(d["caption_preview"],encoding="utf-8")
-            (folder/"source-notices.txt").write_bytes(q["source_notice"].encode()+b"\n\n"+h["source_notice"].encode()+b"\n\n"+tanzil_notice())
-            report={"artifact_run_id":int(os.environ["GITHUB_RUN_ID"]),"date":date,"topic_id":d["topic_id"],"draft_sha256":digest,"critic_sha256":sha(canonical(critic).encode()),"source_metadata":d["source_metadata"],"slides":images,"caption_sha256":sha(d["caption_preview"].encode()),"notice_sha256":sha((folder/"source-notices.txt").read_bytes()),"background_sha256":sha((bgpath/"background.jpg").read_bytes()),"rights":rights(query),"source_notice_placement":"IN_CAROUSEL","alias_status":d["alias_status"],"relationship_status":"PENDING","visual_review":"PENDING","semantic_status":"HOLD_UNCALIBRATED","production_receipt":"PENDING","ai_label_required":True,"automatic_regeneration":False,"publishable":False}
-            (folder/"review.json").write_text(canonical(report),encoding="utf-8")
-            dest=ROOT/"phase15-review-encrypted.7z"
-            encrypt(folder,dest,password)
-            report["archive_sha256"]=sha(dest.read_bytes())
-            record(query,key,RENDER,"ENCRYPTED_REVIEW_READY",report)
+        render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,layout_overflow)
+        return
     except Exception as e:
-        record(query,key,RENDER,"HOLD",{"draft_sha256":digest,"reason":safe(e)})
+        if not is_overflow_error(e,layout_overflow):
+            raise
+    # First-pass overflow self-heals inside the same run: try local layout recovery once
+    # if not yet attempted, then fall back to an independently verified alternate draft.
+    if not query("SELECT 1 FROM execution_logs WHERE run_id=? AND stage='PHASE15_LOCAL_LAYOUT_V3' LIMIT 1",[key]):
+        try:
+            render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,layout_overflow)
+            return
+        except Exception as local_e:
+            if not is_overflow_error(local_e,layout_overflow):
+                raise
+    if d.get("replaces_sha256"):
+        print("::warning::PHASE15 RENDER_HOLD BACKUP_OVERFLOW")
+        return
+    try:
+        prepare(query,date,d,digest,budget)
+    except Exception as backup_e:
+        print("PHASE15 BACKUP_HOLD "+safe(backup_e))
+        return
+    d,digest,key,seed,q,h,notes,budget=load_source_bundle(query,date,budget)
+    try:critic=review_critic(query,key,d,digest,seed,notes,budget)
+    except Exception as alt_e:
+        print("PHASE15 CRITIC_HOLD "+safe(alt_e));return
+    try:
+        render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,layout_overflow)
+    except Exception as alt_render_e:
+        if is_overflow_error(alt_render_e,layout_overflow):
+            print("::warning::PHASE15 RENDER_HOLD "+safe(alt_render_e));return
         raise
 if __name__=="__main__":
     try:main()

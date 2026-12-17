@@ -2,6 +2,7 @@
 import json
 import re
 import sys
+import time
 import hashlib
 import io
 import zipfile
@@ -93,26 +94,40 @@ def inspect_hadith_export(raw, expected_id=None, expected_text=None):
         notice=[t for t in texts if "hadeethenc.com/ur" in t and version in t and "Last update" in t]
         if len(notice)!=1:raise SourceError("Full publisher version notice missing")
         return {"version":version,"version_notice":notice[0],"sha256":sha(raw),"record_exact_match":matched}
-def official_export(url,domain):
+def official_export(url,domain,attempts=3):
     # Official download URLs may redirect to another publisher subdomain.
     # Never follow to an unrelated host, HTTP, credential-bearing URL or port.
-    for _ in range(4):
-        p=urllib.parse.urlsplit(url)
-        if p.scheme!="https" or not p.hostname or (p.hostname!=domain and not p.hostname.endswith("."+domain)) or p.username or p.password or p.port not in (None,443):
-            raise SourceError("Unapproved publisher download redirect")
-        req=urllib.request.Request(url,headers={"User-Agent":"DeenFlow-Research/1.0","Accept":"*/*"})
-        try:
-            with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as response:
-                raw=response.read(20*1024*1024+1)
-                if not raw or len(raw)>20*1024*1024:raise SourceError("Official export exceeds bounded size")
-                return raw
-        except urllib.error.HTTPError as e:
-            if e.code not in (301,302,303,307,308) or not e.headers.get("Location"):
+    initial_url=url
+    for attempt in range(attempts):
+        current=initial_url
+        redirected=False
+        for _ in range(4):
+            p=urllib.parse.urlsplit(current)
+            if p.scheme!="https" or not p.hostname or (p.hostname!=domain and not p.hostname.endswith("."+domain)) or p.username or p.password or p.port not in (None,443):
+                raise SourceError("Unapproved publisher download redirect")
+            req=urllib.request.Request(current,headers={"User-Agent":"DeenFlow-Research/1.0","Accept":"*/*"})
+            try:
+                with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as response:
+                    raw=response.read(20*1024*1024+1)
+                    if not raw or len(raw)>20*1024*1024:raise SourceError("Official export exceeds bounded size")
+                    return raw
+            except urllib.error.HTTPError as e:
+                if e.code in (301,302,303,307,308) and e.headers.get("Location"):
+                    current=urllib.parse.urljoin(current,e.headers["Location"])
+                    continue
+                if (e.code==429 or 500<=e.code<=599) and attempt+1<attempts:
+                    time.sleep(2**attempt)
+                    redirected=True
+                    break
                 raise SourceError("Official export HTTP "+str(e.code)) from None
-            url=urllib.parse.urljoin(url,e.headers["Location"])
-        except (urllib.error.URLError,TimeoutError):
-            raise SourceError("Official export network failure") from None
-    raise SourceError("Official download redirect limit exceeded")
+            except (urllib.error.URLError,TimeoutError):
+                if attempt+1<attempts:
+                    time.sleep(2**attempt)
+                    redirected=True
+                    break
+                raise SourceError("Official export network failure") from None
+        if not redirected:
+            raise SourceError("Official download redirect limit exceeded")
 def hadith_export(expected_id=None,expected_text=None):
     return inspect_hadith_export(official_export(HURL,"hadeethenc.com"),expected_id,expected_text)
 def quran_export_notice():

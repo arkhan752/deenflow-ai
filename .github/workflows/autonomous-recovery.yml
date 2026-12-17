@@ -8,16 +8,20 @@ on:
       - '.github/workflows/autonomous-recovery.yml'
   workflow_run:
     workflows:
+      - "Phase 9-10 - Source layout and token health"
       - "Phase 14 - Daily private content generation"
       - "Phase 15 - Critic and one-shot private carousel"
       - "Phase 18 - Daily supervised semantic screen"
       - "Phase 22 - Daily reviewed release preparation"
       - "Phase 21 - Daily verified Instagram publication"
+      - "Phase 23 - Verified source library"
       - "Phase 26 - Production readiness watch"
+      - "Phase 29 - Source approval and evidence review"
       - "Phase 30 - Autonomous quality assurance"
     branches: [main]
     types: [completed]
   schedule:
+    - cron: '45 2 * * *' # 08:15 IST early morning publish catch-up sweep
     - cron: '15 3 * * *' # 08:45 IST morning publication catch-up audit
     - cron: '50 10 * * *' # 16:20 IST afternoon next-day pipeline check
     - cron: '20 14 * * *' # 19:50 IST evening self-healing sweep

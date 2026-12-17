@@ -1,0 +1,56 @@
+name: Release Health Guardian
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/release_health_guardian.py'
+      - 'tests/test_release_health_guardian.py'
+      - '.github/workflows/release-health-guardian.yml'
+  schedule:
+    - cron: '5 2 * * *'   # 07:35 IST pre-publish Worker, Pages & Meta health audit
+    - cron: '30 3 * * *'  # 09:00 IST morning publication confirmation sweep
+    - cron: '35 10 * * *' # 16:05 IST post-generation afternoon readiness check
+    - cron: '5 15 * * *'  # 20:35 IST evening multi-surface verification & catch-up
+    - cron: '5 17 * * *'  # 22:35 IST pre-midnight readiness guarantee audit
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        type: boolean
+        default: false
+        description: Inspect health across all services without dispatching recovery
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: release-health-guardian
+  cancel-in-progress: false
+jobs:
+  guardian:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Validate Release Health Guardian agent
+        run: |
+          python3 -m py_compile scripts/release_health_guardian.py scripts/autonomous_recovery_agent.py
+          python3 -m unittest discover -s tests -p 'test_release_health_guardian.py' -v
+      - name: Run proactive release health audit
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GUARDIAN_DRY_RUN: ${{ github.event_name == 'push' || inputs.dry_run || false }}
+        run: python3 scripts/release_health_guardian.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-health-guardian-report
+          path: ${{ runner.temp }}/release-health-guardian-report.json
+          retention-days: 14
+          if-no-files-found: warn

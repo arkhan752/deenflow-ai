@@ -1,12 +1,13 @@
 """Issue fresh date-bound supervised pilot receipts. Never publish in this module.
 Production mode outside the scoped pilot remains closed.
 """
-import datetime as dt,hashlib,hmac,json,os,sys
+import datetime as dt,hashlib,hmac,json,os,re,sys,time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from phase20_reserve import ROOT,BASE,C,DATE,POST,KEY,GATES,IDS,assets,one,audit,need
 from phase9_daily import canonical,sha,get
 from phase15_review import load_candidate,exact_sources
+from source_common import SourceError
 from phase14_generation import settings as generation_settings
 from phase17_compliance import full_caption
 from caption_format import concise_caption
@@ -149,6 +150,21 @@ def verify(query,date,*,staged=None):
             need(screen["embedding"]==vector,"RESERVATION_EMBEDDING_CHANGED")
             recheck(query,d,screen,[r for r in history(query) if r["state"]=="PUBLISHED"],vector)
     return {"kind":"VERIFIED_SOURCE","status":"READY","scope":"DAILY_SUPERVISED_PILOT","post_id":p["post_id"],"publish_date":date,"manifest_sha256":p["manifest_sha256"],"quran_source_id":IDS[0],"translation_source_id":IDS[1],"hadith":{"source_id":IDS[2]},"gates":dict.fromkeys(GATES,"PASS")},status
+def transient_upstream_error(exc):
+    msg=str(exc)
+    if isinstance(exc,SmokeError):
+        return msg=="Bounded HTTPS request failed"
+    if isinstance(exc,SourceError):
+        return any(tok in msg for tok in ("network failure","unavailable","retry window")) or bool(re.search(r"HTTP (429|5\d\d)\b",msg))
+    return False
+def verify_with_retry(query,date,attempts=3):
+    for attempt in range(attempts):
+        try:
+            return verify(query,date)
+        except (SourceError,SmokeError) as exc:
+            if not transient_upstream_error(exc) or attempt+1>=attempts:
+                raise
+            time.sleep(2**attempt)
 def main():
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token);query=lambda sql,params=None:remote(db,token,sql,params)
     now=dt.datetime.now(dt.timezone.utc);live=os.environ.get("PILOT_LIVE_REQUEST")=="true"
@@ -171,7 +187,16 @@ def main():
         print("::warning::PILOT HOLD STALE_DISPATCH_DATE");return
     warmup=live and os.environ.get("PILOT_WARMUP")=="true" and 0<seconds_to_release(now)<=420
     if live and not warmup and not allowed_window(now):print("PILOT OUTSIDE_WINDOW");return
-    candidate,status=verify(query,date)
+    try:
+        candidate,status=verify_with_retry(query,date)
+    except (SourceError,SmokeError) as exc:
+        if not live and transient_upstream_error(exc):
+            # Read-only afternoon/morning preflights skip transient upstream outages
+            # with a warning instead of firing false mobile failure alerts; live
+            # publish windows retry strictly and alert if still blocked.
+            print(f"::warning::PILOT PREFLIGHT_UPSTREAM_TRANSIENT {type(exc).__name__}: {exc}",flush=True)
+            return
+        raise
     print("PILOT_STATUS "+canonical(status),flush=True)
     if not candidate:
         if (today_check or live) and not query("SELECT post_id FROM posts WHERE publish_date=? AND state='PUBLISHED'",[date]):
