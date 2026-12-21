@@ -117,7 +117,9 @@ def schedule_ready(query,date):
 def main():
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token)
     query=lambda sql,params=None:remote(db,token,sql,params)
-    date=target_date(dt.datetime.now(dt.timezone.utc))
+    from phase9_daily import preparation_date
+    now=dt.datetime.now(dt.timezone.utc)
+    date=preparation_date(query,now,target_date(now))
     if os.environ.get("GITHUB_EVENT_NAME") in ("schedule","push","workflow_run") and not schedule_ready(query,date):
         print("PHASE18 DAILY SKIP_AWAITING_PHASE15");return
     run(query,date,build(query,date))

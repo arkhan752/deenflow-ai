@@ -37,6 +37,18 @@ class AutonomousRecoveryTests(unittest.TestCase):
 
         return call
 
+    def test_midnight_draft_recovery_respects_future_reservation_and_cutoff(self):
+        now = dt.datetime(2026,12,21,2,45,tzinfo=dt.timezone.utc)
+        self.q("INSERT INTO execution_logs(stage,outcome,detail) VALUES('PHASE14_PRIVATE_GENERATION','DRAFT_REVIEW_REQUIRED',?)",
+               [canonical({"date":"2026-12-21","topic_id":"demo"})])
+        self.assertEqual(agent.preparation_date(self.q,now-dt.timedelta(hours=8),"next"),"2026-12-21")
+        rep = agent.diagnose_and_recover(self.q,self.fake_gh(),now=now)
+        self.assertEqual([a["workflow"] for a in rep["actions"]],["phase15-review.yml"])
+        self.assertEqual(agent.preparation_date(self.q,now+dt.timedelta(hours=3),"next"),"next")
+        self.q("INSERT INTO posts(publish_date,state) VALUES('2026-12-22','READY')")
+        self.assertEqual(agent.preparation_date(self.q,now,"next"),"next")
+        self.assertFalse(agent.diagnose_and_recover(self.q,self.fake_gh(),now=now)["actions"])
+
     def test_uncertain_publish_hard_stops_all_recovery(self):
         self.q("INSERT INTO posts VALUES('P1','2026-12-14','iman-04','PUBLISH_UNCERTAIN',NULL,NULL,'h')")
         now = dt.datetime(2026, 12, 14, 15, 0, tzinfo=dt.timezone.utc)

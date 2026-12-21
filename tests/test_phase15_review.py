@@ -26,6 +26,26 @@ class Review(unittest.TestCase):
         for reason in (None, "VisualError", "SOURCE_CHANGED", "Font missing glyphs: U+1234",
                        "Text overflow at minimum font size: title"):
             self.assertFalse(layout_overflow(reason))
+    def test_long_understanding_keeps_all_text_and_minimum_font(self):
+        from daily_backup import layout_overflow
+        self.assertTrue(layout_overflow("Text overflow at minimum font size: understanding"))
+        text=("Rozana apne waqt ka khayal rakhein. "*12).strip()
+        bg=p.Image.new("RGB",(1080,1350))
+        _,blocks=p.premium.ordinary(bg,{"position":4,"text":text},{"quran":"Pehla","hadith":"Doosra"})
+        block=blocks[-1]
+        self.assertEqual(block["text"],text)
+        self.assertEqual(block["lines"][-1]["end"],len(text))
+        self.assertGreaterEqual(block["font_size"],30)
+        self.assertLessEqual(block["lines"][-1]["ink_box"][3],1148)
+
+    def test_reader_copy_rejects_bad_definition_and_prompt_leak(self):
+        from phase14_generation import check_reader_copy
+        w=p.ce.fixture_writer()
+        check_reader_copy(w)
+        for text in ("Razamandi, yaani faiz", "Is brief ke mutabiq"):
+            with self.assertRaises(p.ce.EditorialError):
+                check_reader_copy(dict(w,understanding=text))
+
     def test_policy(self):
         from phase9_budget import LIMITS
         c=p.settings()
@@ -264,7 +284,7 @@ class Review(unittest.TestCase):
         def overflow_then_backup(q,h,d,notes,im,folder):
             render_calls.append(d["topic_id"])
             if d["topic_id"]=="akhlaq-06":
-                raise p.background.VisualError("Text overflow at minimum font size: footnotes")
+                raise p.background.VisualError("Text overflow at minimum font size: understanding")
             return ok_slides
         with tempfile.TemporaryDirectory():
             dest_file=p.ROOT/"phase15-review-encrypted.7z"

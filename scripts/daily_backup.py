@@ -33,6 +33,14 @@ def candidate_batches(choices):
 
 def layout_overflow(reason):
     return isinstance(reason,str) and (reason=="Premium evidence overflow; do not truncate" or reason in (
+        "Text overflow at minimum font size: understanding",
+        "Text overflow at minimum font size: introduction",
+        "Text overflow at minimum font size: summary_quran",
+        "Text overflow at minimum font size: summary_hadith",
+        "Text overflow at minimum font size: action_1",
+        "Text overflow at minimum font size: action_2",
+        "Text overflow at minimum font size: action_3",
+        "Text overflow at minimum font size: cta",
         "Text overflow at minimum font size: footnotes",
         "Text overflow at minimum font size: reference",
         "Text overflow at minimum font size: arabic",

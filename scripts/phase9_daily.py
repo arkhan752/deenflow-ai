@@ -23,6 +23,19 @@ def config():
 def target_date(now):
     if now.tzinfo is None:raise SmokeError("Timezone-aware clock required")
     return (now.astimezone(ZoneInfo("Asia/Kolkata")).date()+dt.timedelta(days=1)).isoformat()
+def preparation_date(query,now,default):
+    # After midnight finish an existing exact-date draft before preparing tomorrow.
+    # Never insert an earlier reservation behind a newer history snapshot.
+    local=now.astimezone(ZoneInfo("Asia/Kolkata"))
+    if local.hour*60+local.minute>=630:
+        return default
+    today=local.date().isoformat()
+    pending=query("""SELECT 1 FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION'
+        AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=?
+        AND NOT EXISTS (SELECT 1 FROM posts WHERE publish_date>=?
+                        OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN')) LIMIT 1""",[today,today])
+    return today if pending else default
+
 def date_ok(value):
     try:return dt.date.fromisoformat(value).isoformat()==value
     except (TypeError,ValueError):return False

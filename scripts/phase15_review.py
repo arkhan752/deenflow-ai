@@ -35,6 +35,8 @@ def load_candidate(query,date):
     d=json.loads(rows[0]["detail"])
     if d["publishable"] is not False or d["scope"]!="PRIVATE_REVIEW_ONLY" or d["date"]!=date or d["production_gates"]!="HOLD":raise SmokeError("DRAFT_SCOPE")
     ce.validate_writer(d["writer"])
+    from phase14_generation import check_reader_copy
+    check_reader_copy(d["writer"])
     return d,sha(canonical(d).encode())
 def claim(query,key,stage,detail):
     return query("INSERT INTO execution_logs(run_id,stage,outcome,detail) SELECT ?,?,'STARTED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) RETURNING run_id",[key,stage,canonical(detail),key,stage])==[{"run_id":key}]
@@ -251,9 +253,11 @@ def render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,
         raise
 def main():
     settings();config()
-    date=target_date(dt.datetime.now(dt.timezone.utc))
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token)
     query=lambda sql,params=None:remote(db,token,sql,params)
+    from phase9_daily import preparation_date
+    now=dt.datetime.now(dt.timezone.utc)
+    date=preparation_date(query,now,target_date(now))
     if query("SELECT post_id FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN') LIMIT 1",[date]):
         print("PHASE15 SKIP_EXISTING_OR_UNCERTAIN");return
     try:d,digest=load_candidate(query,date)

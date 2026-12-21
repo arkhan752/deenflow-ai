@@ -136,8 +136,15 @@ def reserve(query,db,token,date,a):
     need(one(query,"SELECT p.state,p.manifest_sha256 FROM posts p JOIN reservations r ON r.post_id=p.post_id AND r.publish_date=p.publish_date WHERE p.post_id=?",[post])=={"state":"READY","manifest_sha256":digest},"READY_READBACK")
     print("DAILY_RELEASE READY "+post,flush=True)
 def main():
-    date=next_date();a=load(date);mode=sys.argv[1]
+    mode=sys.argv[1]
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token);query=lambda sql,params=None:remote(db,token,sql,params)
+    from phase9_daily import preparation_date
+    date=preparation_date(query,dt.datetime.now(dt.timezone.utc),next_date())
+    if mode!="plan":
+        planned=os.environ.get("PLANNED_RELEASE_DATE",date)
+        need(planned in (date,dt.datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()),"STALE_PLAN")
+        date=planned
+    a=load(date)
     if mode=="plan":
         existing=query("SELECT p.post_id,p.state,p.manifest_sha256 FROM posts p JOIN reservations r ON r.post_id=p.post_id AND r.publish_date=p.publish_date WHERE p.publish_date=?",[date])
         if existing:
@@ -154,6 +161,9 @@ def main():
             # hard below when a release was actually claimed eligible.
             a=None;hold_reason=str(e)
     if mode=="plan":
+        if a and os.environ.get("GITHUB_ENV"):
+            with open(os.environ["GITHUB_ENV"],"a") as env:
+                env.write("PLANNED_RELEASE_DATE="+date+"\n")
         with open(os.environ["GITHUB_OUTPUT"],"a") as f:
             f.write("eligible="+("true" if a else "false")+"\n")
             if a:f.write("date="+date+"\nartifact_run_id="+str(a["artifact_run_id"])+"\n")

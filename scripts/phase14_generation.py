@@ -25,6 +25,12 @@ def model_json(response):
     raw=text_response(response)
     if raw is None and isinstance(response,dict) and isinstance(response.get("response"),dict):raw=response["response"]
     return ce.extract_single_json(raw)
+def check_reader_copy(writer):
+    for text in (writer["title"],writer["introduction"],writer["understanding"],
+                 writer["caption"],writer["cta"],*writer["actions"],*writer["alt_text"]):
+        if re.search(r"\b(?:is brief ke mutabiq|raza+mandi\W+(?:ya+ni|matlab)\W+(?:faiz|sood|riba))\b",text,re.I):
+            raise ce.EditorialError("Invalid draft terminology or internal brief language")
+
 def proposal(raw,seed=None):
     obj=ce.strict_json(raw)
     if set(obj)!={"ayah_id","hadith_provider_id","writer"}:raise SmokeError("PROPOSAL_SCHEMA")
@@ -33,6 +39,7 @@ def proposal(raw,seed=None):
         raise SmokeError("PROPOSAL_ID")
     if seed and (a!=seed["ayah_id"] or h!=seed["hadith_provider_id"]):raise SmokeError("SEED_REFERENCE_CHANGED")
     w=ce.validate_writer(obj["writer"])
+    check_reader_copy(w)
     # Scripture and source identifiers are inserted by the deterministic formatter.
     for field in ("title","introduction","understanding","caption","cta",*()):
         if re.search(r"\b(?:hadith|hadees|ayat|surah|bukhari|muslim)\s*[0-9]|\d+\s*:\s*\d+",w[field],re.I):raise SmokeError("AI_REFERENCE_IN_PROSE")
@@ -57,7 +64,7 @@ def metadata(q,h,a,hid,seed=None):
 def writer_payload(topic,seed):
     style=(ROOT/"editorial/prompts/writer.md").read_text()
     style=style.replace("Return exactly one JSON object with keys:", "The nested writer object has keys:")
-    instruction="Respond ONLY with one raw JSON object; no markdown fences or extra text. You are drafting original Roman Urdu educational copy for private review only. The following writer rules apply to the nested writer object. Do not output quotations, scripture, translations, legal rulings or grading. Use only the original topic/brief; no claims about exact evidence. Return one JSON object with exactly ayah_id (string), hadith_provider_id (string) and writer (nested DRAFT object). If fixed IDs supplied, copy them exactly. Otherwise suggest ONE Quran surah:ayah and ONE HadeethEnc numeric record ID as unverified leads only. Never imply a source was verified. Never write Surah:Ayah digits like 12:34 or Hadith/verse numbers in any prose field. If uncertain output {\\\"status\\\":\\\"REJECT\\\"}.\n"+style
+    instruction="Respond ONLY with one raw JSON object; no markdown fences or extra text. You are drafting original Roman Urdu educational copy for private review only. The following writer rules apply to the nested writer object. Keep understanding under 200 characters. Never mention the brief or instructions. Do not output quotations, scripture, translations, legal rulings or grading. Use only the original topic/brief; no claims about exact evidence. Return one JSON object with exactly ayah_id (string), hadith_provider_id (string) and writer (nested DRAFT object). If fixed IDs supplied, copy them exactly. Otherwise suggest ONE Quran surah:ayah and ONE HadeethEnc numeric record ID as unverified leads only. Never imply a source was verified. Never write Surah:Ayah digits like 12:34 or Hadith/verse numbers in any prose field. If uncertain output {\\\"status\\\":\\\"REJECT\\\"}.\n"+style
     data={"topic_id":topic["topic_id"],"title":topic["title"],"research_objective":topic["research_objective"],"fixed_candidate":{k:seed[k] for k in ("ayah_id","hadith_provider_id","brief")} if seed else None}
     if seed and seed.get("scholar_guardrails"):
         data["fixed_candidate"]["scholar_guardrails"]=seed["scholar_guardrails"]
@@ -210,6 +217,10 @@ def main():
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token)
     query=lambda sql,params=None:remote(db,token,sql,params)
     now=dt.datetime.now(dt.timezone.utc)
+    from phase9_daily import preparation_date
+    if preparation_date(query,now,target_date(now))!=target_date(now):
+        print("PHASE14 RESUME_CURRENT_DRAFT_IN_PHASE15")
+        return
     refs=worker_check(config())
     from phase27_live_test import preferred_map
     selected=preferred_map(query,settings()["candidate_seeds"],target_date(now))

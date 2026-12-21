@@ -15,7 +15,7 @@ for folder in ("scripts", "research", "editorial", "topics", "visual"):
 
 from phase3_cloudflare import SmokeError, secret
 from phase6_seed_d1 import find_db, remote
-from phase9_daily import canonical, sha
+from phase9_daily import canonical, sha, preparation_date
 from phase9_live_budget import APP_CAP
 
 STAGE = "AUTONOMOUS_RECOVERY_AGENT"
@@ -328,6 +328,21 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
             "READY post pending morning publication window",
             inputs={"publish": True, "release_date": today}, dry_run=dry_run,
         ))
+    elif (not today_posts and trigger_event == "schedule"
+          and preparation_date(query, now, tomorrow) == today):
+        # Resume only an existing draft. Workflow completions advance the chain.
+        step = inspect_tomorrow_pipeline(query, today)["next_action"]
+        if step in _next_step_map() and step != "DISPATCH_PHASE14":
+            wf, needs_ai = _next_step_map()[step]
+            if needs_ai and budget["exhausted"]:
+                blockers.append({"code": "AI_BUDGET_EXHAUSTED", "today": today})
+            else:
+                actions.append(dispatch_workflow(
+                    gh, active, query, wf, f"{today}:RESUME:{step}",
+                    "Resume unfinished current-date review before release cutoff", dry_run=dry_run,
+                ))
+        else:
+            blockers.append({"code": step, "today": today})
     elif now_ist.hour >= 12 and (not today_posts or today_posts[0]["state"] != "PUBLISHED"):
         blockers.append({"code": "TODAY_PUBLICATION_MISSED", "today": today, "post": today_posts[0] if today_posts else None})
 
