@@ -22,12 +22,14 @@ for folder in ("scripts", "research", "editorial", "topics", "visual"):
 
 from autonomous_recovery_agent import (
     IST,
+    _next_step_map,
     dispatch_workflow,
     github_client,
     inspect_tomorrow_pipeline,
     recent_runs_snapshot,
     utc_budget_used,
 )
+from phase9_daily import preparation_date
 from phase10_meta_reconcile import _graph_base
 from phase14_generation import settings as generation_settings
 from phase27_approved import available_pairs
@@ -269,6 +271,19 @@ def evaluate_system_health(
         if "phase21-pilot.yml" not in active:
             recovery_reasons.append(f"Today ({today}) READY post pending morning publication")
 
+    # Tomorrow's READY row is never evidence of today's release.
+    if today_state not in ("PUBLISHED", "READY") and now_ist.hour < 12:
+        warnings.append({"code": "TODAY_NOT_READY", "date": today, "state": today_state})
+        if not blockers and not today_row and preparation_date(query, now, tomorrow) == today:
+            step = inspect_tomorrow_pipeline(query, today)["next_action"]
+            if step in _next_step_map() and step != "DISPATCH_PHASE14":
+                wf, needs_ai = _next_step_map()[step]
+                if not needs_ai or not budget["exhausted"]:
+                    actions.append(dispatch_workflow(
+                        gh, active, query, wf, f"{today}:RESUME:{step}",
+                        "Resume current-date preparation before publication", dry_run=dry_run,
+                    ))
+
     if now_ist.hour >= 16 and str(tomorrow_diag.get("next_action", "")).startswith("DISPATCH_"):
         recovery_reasons.append(f"Tomorrow ({tomorrow}) stalled at {tomorrow_diag['next_action']}")
 
@@ -364,6 +379,8 @@ def main():
     gh = github_client()
     report = evaluate_system_health(query, gh, dry_run=dry_run, meta_token=meta_token)
     write_outputs(report)
+    if any(w["code"] == "TODAY_NOT_READY" for w in report["warnings"]):
+        print("::warning::Current IST release is not ready. Check today's draft and reservation.")
     print("RELEASE_HEALTH_GUARDIAN " + canonical(report), flush=True)
     if report["blockers"]:
         sys.exit(1)

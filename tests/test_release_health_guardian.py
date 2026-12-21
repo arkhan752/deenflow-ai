@@ -80,6 +80,22 @@ class ReleaseHealthGuardianTests(unittest.TestCase):
 
         return fetch
 
+    def test_missing_today_with_next_release_ready_is_not_healthy(self):
+        self.q("INSERT INTO posts VALUES('SUPERVISED-2026-12-17-IMAN-03','2026-12-17','iman-03','READY',NULL,NULL,'h2')")
+        self.q("INSERT INTO execution_logs(stage,outcome,detail) VALUES('PHASE14_PRIVATE_GENERATION','DRAFT_REVIEW_REQUIRED',?)",
+               [canonical({"date":"2026-12-16","topic_id":"draft"})])
+        def audit():
+            return guardian.evaluate_system_health(
+                self.q,self.fake_gh(),now=dt.datetime(2026,12,16,2,5,tzinfo=dt.timezone.utc),
+                automation_cfg=self.auto_cfg,publisher_cfg=self.pub_cfg,fetcher=self.healthy_fetcher(),
+                pair_counter=lambda _q:25,sleep_fn=lambda _:None)
+        rep=audit()
+        self.assertEqual(rep["status"],"DEGRADED_WARN")
+        self.assertIn("TODAY_NOT_READY",[w["code"] for w in rep["warnings"]])
+        self.assertFalse(self.dispatches)
+        self.q("DELETE FROM posts")
+        self.assertEqual(audit()["actions"][0]["workflow"],"phase15-review.yml")
+
     def test_all_green_healthy_with_live_worker_pages_and_meta(self):
         self.q("INSERT INTO posts VALUES('P1','2026-12-16','huqooq-03','PUBLISHED','m1','2026-12-16T02:30:00Z','h1')")
         self.q("INSERT INTO posts VALUES('SUPERVISED-2026-12-17-IMAN-03','2026-12-17','iman-03','READY',NULL,NULL,'h2')")
