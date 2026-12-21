@@ -276,7 +276,7 @@ def evaluate_system_health(
         warnings.append({"code": "TODAY_NOT_READY", "date": today, "state": today_state})
         if not blockers and not today_row and preparation_date(query, now, tomorrow) == today:
             step = inspect_tomorrow_pipeline(query, today)["next_action"]
-            if step in _next_step_map() and step != "DISPATCH_PHASE14":
+            if step in _next_step_map():
                 wf, needs_ai = _next_step_map()[step]
                 if not needs_ai or not budget["exhausted"]:
                     actions.append(dispatch_workflow(
@@ -308,7 +308,13 @@ def evaluate_system_health(
         ))
 
     if today_missed:
-        blockers.append({"code": "TODAY_PUBLICATION_MISSED", "today": today, "today_state": today_state})
+        incident = {"code": "TODAY_PUBLICATION_MISSED", "today": today, "today_state": today_state}
+        # Keep the missed delivery visible separately from actionable failures.
+        # Only a missing row with a verified upcoming asset set can be historical.
+        if today_state == "MISSING" and any(c.get("date") == tomorrow and c.get("checked") and c.get("ok") and c.get("slides_verified")==6 for c in pages_checks):
+            warnings.append(incident)
+        else:
+            blockers.append(incident)
 
     next_act = str(tomorrow_diag.get("next_action", ""))
     if next_act.startswith(("HOLD_", "BLOCKED_")):
@@ -381,6 +387,8 @@ def main():
     write_outputs(report)
     if any(w["code"] == "TODAY_NOT_READY" for w in report["warnings"]):
         print("::warning::Current IST release is not ready. Check today's draft and reservation.")
+    if any(w["code"] == "TODAY_PUBLICATION_MISSED" for w in report["warnings"]):
+        print("::warning::Today's release was missed. Next release assets verified. No late upload.")
     print("RELEASE_HEALTH_GUARDIAN " + canonical(report), flush=True)
     if report["blockers"]:
         sys.exit(1)

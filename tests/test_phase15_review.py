@@ -3,6 +3,17 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 import phase15_review as p
 class Review(unittest.TestCase):
+    def test_large_slide_reencoded_with_size_limit(self):
+        from unittest.mock import Mock
+        im=Mock()
+        def encode(out,**kw):
+            out.write(b"x"*(512001 if kw["quality"]==90 else 500000))
+        im.save.side_effect=encode
+        self.assertEqual(len(p.encode_slide(im)),500000)
+        self.assertEqual(im.save.call_count,2)
+        im.save.side_effect=lambda out,**kw:out.write(b"x"*512001)
+        with self.assertRaisesRegex(p.SmokeError,"IMAGE_SIZE"):p.encode_slide(im)
+
     def test_critic_requires_all_checks(self):
         obj={"decision":"PASS","checks":dict.fromkeys(p.CHECKS,True),"issues":[]}
         self.assertTrue(p.parse_critic({"response":obj})[1])
@@ -17,14 +28,14 @@ class Review(unittest.TestCase):
         self.assertEqual(candidate_batches(list(range(25))),[list(range(8)),list(range(8,16))])
     def test_layout_backup_only_for_exact_overflow(self):
         from daily_backup import layout_overflow
-        for reason in ("Text overflow at minimum font size: footnotes",
+        for reason in ("Text overflow at minimum font size: title","Text overflow at minimum font size: footnotes",
                        "Text overflow at minimum font size: reference",
                        "Text overflow at minimum font size: arabic",
                        "Text overflow at minimum font size: urdu",
                        "Premium evidence overflow; do not truncate"):
             self.assertTrue(layout_overflow(reason))
         for reason in (None, "VisualError", "SOURCE_CHANGED", "Font missing glyphs: U+1234",
-                       "Text overflow at minimum font size: title"):
+                       "Text overflow at minimum font size: unknown"):
             self.assertFalse(layout_overflow(reason))
     def test_long_understanding_keeps_all_text_and_minimum_font(self):
         from daily_backup import layout_overflow

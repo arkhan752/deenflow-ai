@@ -218,15 +218,20 @@ def main():
     query=lambda sql,params=None:remote(db,token,sql,params)
     now=dt.datetime.now(dt.timezone.utc)
     from phase9_daily import preparation_date
-    if preparation_date(query,now,target_date(now))!=target_date(now):
-        print("PHASE14 RESUME_CURRENT_DRAFT_IN_PHASE15")
+    date=preparation_date(query,now,target_date(now))
+    if query("SELECT 1 FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN') LIMIT 1",[date]):
+        print("PHASE14 SKIP_EXISTING_OR_UNCERTAIN")
+        return
+    if query("""SELECT 1 FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION'
+                AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=? LIMIT 1""",[date]):
+        print("PHASE14 RESUME_EXISTING_DRAFT_IN_PHASE15")
         return
     refs=worker_check(config())
     from phase27_live_test import preferred_map
-    selected=preferred_map(query,settings()["candidate_seeds"],target_date(now))
+    selected=preferred_map(query,settings()["candidate_seeds"],date)
     eligible=set(selected)
     print("PHASE14 VERIFIED_UNUSED_TOPIC_COUNT "+str(len(eligible)),flush=True)
-    row=plan(query,refs,os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"],os.environ["GITHUB_SHA"],now,eligible_topic_ids=eligible)
+    row=plan(query,refs,os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"],os.environ["GITHUB_SHA"],now,eligible_topic_ids=eligible,resume_current=date!=target_date(now))
     if row["state"]!="HOLD" or not row["topic_id"]:
         print("PHASE14 SKIP_NO_ELIGIBLE_TOPIC");return
     topic=json.loads(row["gate_report_json"])["selection"]["selected_topic"]

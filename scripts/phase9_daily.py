@@ -24,14 +24,16 @@ def target_date(now):
     if now.tzinfo is None:raise SmokeError("Timezone-aware clock required")
     return (now.astimezone(ZoneInfo("Asia/Kolkata")).date()+dt.timedelta(days=1)).isoformat()
 def preparation_date(query,now,default):
-    # After midnight finish an existing exact-date draft before preparing tomorrow.
+    # Prioritize a missing current release on an established production account.
     # Never insert an earlier reservation behind a newer history snapshot.
     local=now.astimezone(ZoneInfo("Asia/Kolkata"))
     if local.hour*60+local.minute>=630:
         return default
     today=local.date().isoformat()
-    pending=query("""SELECT 1 FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION'
-        AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=?
+    pending=query("""SELECT 1 WHERE
+        (EXISTS (SELECT 1 FROM execution_logs WHERE stage='PHASE14_PRIVATE_GENERATION'
+                 AND outcome='DRAFT_REVIEW_REQUIRED' AND json_extract(detail,'$.date')=?)
+         OR EXISTS (SELECT 1 FROM posts WHERE state='PUBLISHED'))
         AND NOT EXISTS (SELECT 1 FROM posts WHERE publish_date>=?
                         OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN')) LIMIT 1""",[today,today])
     return today if pending else default
@@ -94,9 +96,12 @@ def migrate(query):
     for stmt in statements(ROOT/"db/migrations/0004_daily_automation.sql"):query(stmt)
     if objects(query(SQL_OBJECTS))!=after:raise SmokeError("Phase 9 schema readback mismatch")
     print("PHASE9_D1_SCHEMA_PASS")
-def plan(query,refs,run_id,git_sha,now,*,eligible_topic_ids=None):
+def plan(query,refs,run_id,git_sha,now,*,eligible_topic_ids=None,resume_current=False):
     if not re.fullmatch(r"[0-9]+-[0-9]+",run_id) or not re.fullmatch("[0-9a-f]{40}",git_sha):raise SmokeError("Invalid GitHub run metadata")
     c=config();date=target_date(now)
+    if resume_current:
+        date=preparation_date(query,now,date)
+        if date==target_date(now):raise SmokeError("CURRENT_SLOT_CHANGED")
     # No production planning if an uncertain publishing event is outstanding.
     uncertain=query("SELECT COUNT(*) AS n FROM posts WHERE state='PUBLISH_UNCERTAIN'")[0]["n"]
     for kind,table,col in (("ayah","used_ayahs","ayah_id"),("hadith","used_hadiths","canonical_id")):

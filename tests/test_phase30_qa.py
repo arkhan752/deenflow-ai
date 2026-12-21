@@ -23,6 +23,18 @@ class ProductionApprovalRecovery(unittest.TestCase):
     def tearDown(self):self.db.close()
     def q(self,sql,params=None):return [dict(r) for r in self.db.execute(sql,params or [])]
     def prove(self,*args):return self.c,self.ev,self.proof
+    def test_missed_does_not_skip_tomorrow_verification(self):
+        row={"publish_date":"2026-12-08","post_id":"next","state":"READY"}
+        def query(sql,params=None):
+            return [row] if "ORDER BY publish_date" in sql else []
+        now=dt.datetime(2026,12,7,12,tzinfo=dt.timezone.utc)
+        with patch.object(qa,"policy"),patch.object(qa,"launch_qualified",return_value=True):
+            with self.assertRaisesRegex(SmokeError,"READY_GATE_BINDING"):
+                qa.publication(query,now,lambda q,d:(None,None))
+            rep=qa.publication(query,now,lambda q,d:({**row,"gates":dict.fromkeys(qa.GATES,"PASS")},None))
+            self.assertTrue(rep["delivery_missed"])
+            self.assertEqual(rep["verified_ready_dates"],["2026-12-08"])
+
     def test_real_admission_path_with_fixture_proof(self):
         self.assertEqual(approved_pairs(self.q),[])
         seed=p.admit(self.q,self.key,prove_fn=self.prove)

@@ -37,6 +37,44 @@ class AutonomousRecoveryTests(unittest.TestCase):
 
         return call
 
+    def test_no_draft_restarts_phase14_only_without_future_reservation(self):
+        now=dt.datetime(2026,12,21,1,0,tzinfo=dt.timezone.utc)
+        self.q("INSERT INTO posts(post_id,publish_date,state) VALUES('past','2026-12-20','PUBLISHED')")
+        rep=agent.diagnose_and_recover(self.q,self.fake_gh(),now=now)
+        self.assertEqual([a["workflow"] for a in rep["actions"]],["phase14-generation.yml"])
+        self.q("INSERT INTO posts(post_id,publish_date,state) VALUES('next','2026-12-22','READY')")
+        self.assertFalse(agent.diagnose_and_recover(self.q,self.fake_gh(),now=now)["actions"])
+
+    def test_budget_uses_real_ticket_field_and_skips_ai_dispatch(self):
+        now=dt.datetime(2026,12,21,1,0,tzinfo=dt.timezone.utc)
+        self.q("INSERT INTO posts(post_id,publish_date,state) VALUES('past','2026-12-20','PUBLISHED')")
+        self.q("INSERT INTO execution_logs(stage,detail) VALUES('PHASE9_AI_ADMISSION',?)",
+               [canonical({"upper_neurons":7500,"utc_day":"2026-12-21"})])
+        rep=agent.diagnose_and_recover(self.q,self.fake_gh(),now=now)
+        self.assertEqual(rep["blockers"][0]["code"],"AI_BUDGET_EXHAUSTED")
+        self.assertFalse(self.dispatches)
+
+    def test_d1_retries_reads_but_never_writes_or_auth_failures(self):
+        import phase6_seed_d1 as db
+        from unittest.mock import patch
+        error=db.SmokeError("Cloudflare HTTP 503; temporary")
+        with patch.object(db.time,"sleep"),patch.object(db,"api",side_effect=[error,[{"success":True,"results":[1]}]]) as api:
+            self.assertEqual(db.remote("db","token","SELECT 1"),[1])
+            self.assertEqual(api.call_count,2)
+        for sql,exc in [("INSERT INTO posts VALUES (?)",error),("SELECT 1; DELETE FROM posts",error),
+                        ("SELECT 1",db.SmokeError("Cloudflare HTTP 401; denied"))]:
+            with patch.object(db,"api",side_effect=exc) as api,self.assertRaises(db.SmokeError):
+                db.remote("db","token",sql)
+            self.assertEqual(api.call_count,1)
+
+    def test_github_lost_ack_never_replays_post(self):
+        from unittest.mock import patch
+        gh=agent.github_client("fixture")
+        for method,n in [("GET",3),("POST",1)]:
+            with patch.object(agent.time,"sleep"),patch.object(agent.urllib.request,"urlopen",side_effect=TimeoutError) as api:
+                with self.assertRaises(agent.SmokeError):gh(method,"/actions/runs")
+                self.assertEqual(api.call_count,n)
+
     def test_midnight_draft_recovery_respects_future_reservation_and_cutoff(self):
         now = dt.datetime(2026,12,21,2,45,tzinfo=dt.timezone.utc)
         self.q("INSERT INTO execution_logs(stage,outcome,detail) VALUES('PHASE14_PRIVATE_GENERATION','DRAFT_REVIEW_REQUIRED',?)",

@@ -133,6 +133,16 @@ def hadith_slide_title(d):
         from caption_format import verified_collection_reference
         ref=verified_collection_reference(canon,ref)
     return hid if ref==hid else f"{ref} | {hid}"
+def encode_slide(im):
+    # Re-encode the original pixels, never resize, rewrite or crop evidence.
+    for quality in (90,86,82,78):
+        out=io.BytesIO()
+        im.save(out,format="JPEG",quality=quality,optimize=True)
+        raw=out.getvalue()
+        if len(raw)<=512000:
+            return raw
+    raise SmokeError("IMAGE_SIZE")
+
 def render_once(q,h,d,notes,bg,folder):
     w=ce.validate_writer(d["writer"])
     meta=d["source_metadata"]
@@ -145,8 +155,7 @@ def render_once(q,h,d,notes,bg,folder):
         else:im,blocks=premium.ordinary(bg,ordinary[n],notes)
         for b in blocks:
             if renderer.sha(b["text"].encode())!=b["sha256"] or b["source_sha256"] is not None and b["source_sha256"]!=b["sha256"]:raise SmokeError("VISUAL_TEXT_INTEGRITY")
-        out=io.BytesIO();im.save(out,format="JPEG",quality=90,optimize=True);raw=out.getvalue()
-        if len(raw)>512000:raise SmokeError("IMAGE_SIZE")
+        raw=encode_slide(im)
         with Image.open(io.BytesIO(raw)) as check:
             if check.size!=(1080,1350) or check.format!="JPEG":raise SmokeError("IMAGE_FORMAT")
             check.load()
@@ -176,7 +185,7 @@ def is_recoverable_render_hold(query,date,digest,failure,layout_overflow):
     if failure.get("draft_sha256")!=digest:
         return False
     reason=failure.get("reason")
-    if reason=="VisualError" or layout_overflow(reason):
+    if reason in ("VisualError","IMAGE_SIZE") or layout_overflow(reason):
         return True
     # Recover prior single-shot Flux/budget/network hold when at most 1 image
     # admission ran, reusing the deterministic zero-AI local gradient.
@@ -301,7 +310,7 @@ def main():
         render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,layout_overflow)
         return
     except Exception as e:
-        if not is_overflow_error(e,layout_overflow):
+        if not is_overflow_error(e,layout_overflow) and not (isinstance(e,SmokeError) and str(e)=="IMAGE_SIZE"):
             raise
     # First-pass overflow self-heals inside the same run: try local layout recovery once
     # if not yet attempted, then fall back to an independently verified alternate draft.

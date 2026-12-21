@@ -2,6 +2,7 @@
 import json
 import re
 import sqlite3
+import time
 import sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -32,15 +33,29 @@ def expected_objects(include_editorial=False,include_daily=False):
             db.executescript((ROOT/"db/migrations/0004_daily_automation.sql").read_text())
         db.row_factory=sqlite3.Row
         return objects(db.execute(SQL_OBJECTS).fetchall())
+def read_with_retry(path,token,method="GET",body=None):
+    for attempt in range(3):
+        try:
+            return api(path,token,method,body)
+        except SmokeError as error:
+            transient=str(error).startswith(("Network or JSON response failure", "Cloudflare HTTP 408;",
+                "Cloudflare HTTP 500;", "Cloudflare HTTP 502;", "Cloudflare HTTP 503;", "Cloudflare HTTP 504;"))
+            if not transient or attempt==2:
+                raise
+            time.sleep(2**attempt)
+
 def remote(db_id,token,sql,params=None):
     body={"sql":sql}
     if params is not None:body["params"]=params
-    result=api("/d1/database/"+db_id+"/query",token,"POST",body)
+    # D1 transports even SELECT via POST. Retry only single read statements.
+    read_only=re.match(r"^\s*SELECT\b",sql,re.I) and ";" not in sql.rstrip().removesuffix(";")
+    call=read_with_retry if read_only else api
+    result=call("/d1/database/"+db_id+"/query",token,"POST",body)
     if not isinstance(result,list) or len(result)!=1 or result[0].get("success") is not True:
         raise SmokeError("D1 operation not confirmed")
     return result[0].get("results",[])
 def find_db(token):
-    rows=api("/d1/database?name=deenflow-db&per_page=100",token)
+    rows=read_with_retry("/d1/database?name=deenflow-db&per_page=100",token)
     found=[r for r in rows if r.get("name")=="deenflow-db"]
     if len(found)!=1:raise SmokeError("Exactly one existing deenflow-db required; no database creation")
     db_id=found[0].get("uuid","")

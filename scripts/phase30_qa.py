@@ -86,7 +86,8 @@ def publication(query,now,verify_fn=verify):
     need(len(bydate)==len(rows),"DUPLICATE_DATE")
     current=bydate.get(today,{}).get("state","MISSING")
     next_state=bydate.get(tomorrow,{}).get("state","MISSING")
-    if local.hour>=12:need(current=="PUBLISHED","TODAY_PUBLICATION_MISSING")
+    # A missed delivery must never prevent the independent next-day preflight.
+    missed=local.hour>=12 and current!="PUBLISHED"
     if local.hour>=22:need(next_state=="READY","NEXT_DATE_NOT_READY")
     checked=[]
     # Only verify one upcoming reservation at a time, no Meta mutation.
@@ -95,7 +96,9 @@ def publication(query,now,verify_fn=verify):
         data,_=verify_fn(query,date)
         need(data and data["post_id"]==bydate[date]["post_id"] and data["publish_date"]==date and data["gates"]==dict.fromkeys(GATES,"PASS"),"READY_GATE_BINDING")
         checked.append(date);break
-    return {"today":today,"today_state":current,"tomorrow":tomorrow,"tomorrow_state":next_state,"verified_ready_dates":checked,"verified_gate_count":len(GATES) if checked else 0,"actual_publication_performed":False}
+    if missed:
+        need(current=="MISSING" and tomorrow in checked,"TODAY_PUBLICATION_MISSING")
+    return {"delivery_missed":missed,"today":today,"today_state":current,"tomorrow":tomorrow,"tomorrow_state":next_state,"verified_ready_dates":checked,"verified_gate_count":len(GATES) if checked else 0,"actual_publication_performed":False}
 def run(query,now):
     query=read_only(query)
     result={"phase":30,"scope":"READ_ONLY_LIVE_QA","checks":{},"warnings":[],"publication_changes":False,"production_writes":False,"ai_calls":0}
@@ -106,6 +109,8 @@ def run(query,now):
             # Only short machine codes; never raw source text, URLs, credentials or API responses.
             reason=str(err) if isinstance(err,SmokeError) and re.fullmatch("[A-Z0-9_]{1,90}",str(err)) else type(err).__name__
             result["checks"][name]={"status":"FAIL","reason":reason}
+    if result["checks"]["publication_readiness"].get("evidence",{}).get("delivery_missed"):
+        result["warnings"].append("TODAY_PUBLICATION_MISSING")
     stock=result["checks"]["source_and_approval_inventory"].get("evidence",{})
     if stock.get("verified_unused_pairs",0)<14:result["warnings"].append("LOW_SOURCE_BUFFER")
     if not stock.get("direct_approved_pairs"):result["warnings"].append("NO_REAL_DIRECT_APPROVAL_YET")
@@ -113,6 +118,8 @@ def run(query,now):
     sem=result["checks"]["semantic_integrity_and_calibration"].get("evidence",{})
     if sem.get("readiness")!="READY_FOR_CONTROLLED_PROMOTION_REVIEW":result["warnings"].append("SEMANTIC_CALIBRATION_PENDING")
     result["status"]="PASS" if all(x["status"]=="PASS" for x in result["checks"].values()) else "FAIL"
+    if result["status"]=="PASS" and "TODAY_PUBLICATION_MISSING" in result["warnings"]:
+        result["status"]="DEGRADED"
     result["full_production_certification"]=False
     return result
 def main():
@@ -121,5 +128,7 @@ def main():
     path=Path(os.environ.get("RUNNER_TEMP","."))/"phase30-qa-report.json"
     path.write_text(json.dumps(r,indent=2,ensure_ascii=True)+"\n")
     print("PHASE30 QA "+canonical(r),flush=True)
-    if r["status"]!="PASS":sys.exit("PHASE30 QA FAILED")
+    if r["status"]=="DEGRADED":
+        print("::warning::Missed delivery today. Upcoming release passed independent preflight.")
+    elif r["status"]!="PASS":sys.exit("PHASE30 QA FAILED")
 if __name__=="__main__":main()

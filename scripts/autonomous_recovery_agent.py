@@ -69,7 +69,19 @@ def github_client(token=None, repo=None):
         except (urllib.error.URLError, TimeoutError):
             raise SmokeError("GITHUB_API_NETWORK") from None
 
-    return request
+    def bounded(method, path, body=None):
+        # Never replay a dispatch or rerun after a lost acknowledgement.
+        for attempt in range(3):
+            try:
+                return request(method, path, body)
+            except SmokeError as error:
+                if method != "GET" or attempt == 2 or str(error) not in {
+                    "GITHUB_API_NETWORK", "GITHUB_API_408", "GITHUB_API_500",
+                    "GITHUB_API_502", "GITHUB_API_503", "GITHUB_API_504",
+                }:
+                    raise
+                time.sleep(2 ** attempt)
+    return bounded
 
 
 def workflow_basename(run_obj):
@@ -118,7 +130,7 @@ def utc_budget_used(query, now=None):
     now = now or dt.datetime.now(dt.timezone.utc)
     utc_day = now.date().isoformat()
     rows = query(
-        "SELECT COALESCE(SUM(CAST(json_extract(detail,'$.estimated_neurons') AS INTEGER)), 0) AS used "
+        "SELECT COALESCE(SUM(CAST(COALESCE(json_extract(detail,'$.upper_neurons'),json_extract(detail,'$.estimated_neurons')) AS INTEGER)), 0) AS used "
         "FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.utc_day')=?",
         [utc_day],
     )
@@ -328,11 +340,11 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
             "READY post pending morning publication window",
             inputs={"publish": True, "release_date": today}, dry_run=dry_run,
         ))
-    elif (not today_posts and trigger_event == "schedule"
+    elif (not today_posts and trigger_event in ("schedule","workflow_dispatch","workflow_run")
           and preparation_date(query, now, tomorrow) == today):
-        # Resume only an existing draft. Workflow completions advance the chain.
+        # Resume from durable state even if the original writer never started.
         step = inspect_tomorrow_pipeline(query, today)["next_action"]
-        if step in _next_step_map() and step != "DISPATCH_PHASE14":
+        if step in _next_step_map():
             wf, needs_ai = _next_step_map()[step]
             if needs_ai and budget["exhausted"]:
                 blockers.append({"code": "AI_BUDGET_EXHAUSTED", "today": today})
@@ -350,7 +362,7 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
     step_map = _next_step_map()
     should_check_tomorrow = (
         now_ist.hour >= 15
-        or trigger_event == "workflow_dispatch"
+        or (trigger_event == "workflow_dispatch" and now_ist.hour >= 12)
         or (trigger_event == "workflow_run" and now_ist.hour >= 12)
     )
     tomorrow_diag = inspect_tomorrow_pipeline(query, tomorrow)
@@ -386,7 +398,9 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
     dispatched_workflows = {a.get("workflow") for a in actions if a.get("action") == "DISPATCHED"}
     for fail in snapshot["failures"]:
         wf = fail["workflow"]
-        if wf in dispatched_workflows or wf in active:
+        # Historic pipeline runs may contain obsolete code or target a different day.
+        # For these use the live state machine above and always dispatch main.
+        if wf in PIPELINE_WORKFLOWS or wf in dispatched_workflows or wf in active:
             continue
         if wf == "phase26-operations-audit.yml" or wf == "phase30-autonomous-qa.yml":
             # Avoid rerunning post-cutoff alerts when the failure is simply a missed today publication.
@@ -403,6 +417,11 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
         status, _ = gh("POST", f"/actions/runs/{fail['id']}/rerun-failed-jobs", {})
         actions.append({"action": "RERUN_FAILED_JOBS" if status in (200, 201, 204) else f"RERUN_HTTP_{status}", "workflow": wf, "failed_run_id": fail["id"], "recovery_id": slot})
 
+    if not today_posts and now_ist.hour < 12 and not actions and not blockers:
+        blockers.append({"code":"CURRENT_RELEASE_MISSING", "date":today})
+    for action in actions:
+        if action["action"] in ("SKIP_RECOVERY_CAP_REACHED","SKIP_NO_GITHUB_TOKEN"):
+            blockers.append({"code":action["action"],"workflow":action["workflow"]})
     report = {
         "stage": STAGE,
         "checked_at_utc": now.isoformat(),
@@ -449,6 +468,8 @@ def main():
     gh = github_client()
     report = diagnose_and_recover(query, gh, trigger_event=trigger, dry_run=dry_run, follow=follow)
     write_summary(report)
+    for item in report["blockers"]:
+        print("::warning::Release recovery requires attention: "+item["code"])
     print("AUTONOMOUS_RECOVERY_REPORT " + canonical(report), flush=True)
 
 

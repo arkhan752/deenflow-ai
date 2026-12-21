@@ -80,6 +80,18 @@ class ReleaseHealthGuardianTests(unittest.TestCase):
 
         return fetch
 
+    def test_missed_is_visible_and_does_not_claim_healthy(self):
+        self.q("INSERT INTO posts VALUES('SUPERVISED-2026-12-17-IMAN-03','2026-12-17','iman-03','READY',NULL,NULL,'h2')")
+        def run(cfg):
+            return guardian.evaluate_system_health(self.q,self.fake_gh(),
+                now=dt.datetime(2026,12,16,9,0,tzinfo=dt.timezone.utc),
+                automation_cfg=cfg,publisher_cfg=self.pub_cfg,fetcher=self.healthy_fetcher(),
+                pair_counter=lambda _:25,sleep_fn=lambda _:None)
+        rep=run(self.auto_cfg)
+        self.assertEqual(rep["status"],"DEGRADED_WARN")
+        self.assertIn("TODAY_PUBLICATION_MISSED",[w["code"] for w in rep["warnings"]])
+        self.assertEqual(run(dict(self.auto_cfg,pages_base=""))["status"],"HUMAN_ACTION_REQUIRED")
+
     def test_missing_today_with_next_release_ready_is_not_healthy(self):
         self.q("INSERT INTO posts VALUES('SUPERVISED-2026-12-17-IMAN-03','2026-12-17','iman-03','READY',NULL,NULL,'h2')")
         self.q("INSERT INTO execution_logs(stage,outcome,detail) VALUES('PHASE14_PRIVATE_GENERATION','DRAFT_REVIEW_REQUIRED',?)",
