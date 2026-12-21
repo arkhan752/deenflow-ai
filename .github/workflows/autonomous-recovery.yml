@@ -21,6 +21,9 @@ on:
     branches: [main]
     types: [completed]
   schedule:
+    - cron: '12 19 * * *' # 00:42 IST, repair unfinished preparation after rollover
+    - cron: '42 0 * * *'  # 06:12 IST, allow time for review before publication
+    - cron: '12 4 * * *'  # 09:42 IST, final preparation check before cutoff
     - cron: '45 2 * * *' # 08:15 IST early morning publish catch-up sweep
     - cron: '15 3 * * *' # 08:45 IST morning publication catch-up audit
     - cron: '50 10 * * *' # 16:20 IST afternoon next-day pipeline check
@@ -45,6 +48,16 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        id: checkout
+        continue-on-error: true
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Wait after failed checkout
+        if: steps.checkout.outcome == 'failure'
+        run: sleep 30
+      - uses: actions/checkout@v4
+        if: steps.checkout.outcome == 'failure'
         with:
           ref: main
           persist-credentials: false
