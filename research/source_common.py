@@ -6,6 +6,8 @@ import re
 import time
 import urllib.error
 import urllib.request
+import urllib.parse
+import subprocess
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -22,6 +24,29 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 def config():
     return json.loads((ROOT/"config/source_config.json").read_text(encoding="utf-8"))
+def publisher_read(url,limit):
+    """Bounded alternate transport for a failed public publisher GET. No redirects."""
+    host=urllib.parse.urlsplit(url)
+    if (host.scheme!="https" or host.port not in (None,443) or host.username is not None
+        or host.password is not None or not any(host.hostname==d or (host.hostname or "").endswith("."+d)
+                                               for d in ("quranenc.com","hadeethenc.com"))):
+        raise SourceError("Publisher origin rejected")
+    provider="QURANENC" if host.hostname.endswith("quranenc.com") else "HADEETHENC"
+    try:
+        result=subprocess.run(["curl","-q","--silent","--ipv4","--proto","=https","--globoff",
+                   "--max-time","35","--connect-timeout","10","--max-filesize",str(limit),
+                   "--user-agent","DeenFlow-Research/1.0","--write-out","%{http_code}","--url",url],
+                   stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=40,check=False)
+    except (OSError,subprocess.TimeoutExpired):
+        raise SourceError(provider+" network failure") from None
+    if result.returncode:
+        raise SourceError(provider+" network failure "+str(result.returncode))
+    raw,code=result.stdout[:-3],result.stdout[-3:]
+    if code!=b"200":
+        raise SourceError(provider+" HTTP "+(code.decode() if code.isdigit() else "invalid"))
+    if not raw or len(raw)>limit:raise SourceError("Publisher response size invalid")
+    return raw
+
 def http(url, *, data=None, headers=None, attempts=3):
     if not url.startswith("https://"):
         raise SourceError("HTTPS required")
@@ -44,6 +69,8 @@ def http(url, *, data=None, headers=None, attempts=3):
             time.sleep(max(int(delay or 0),2**i))
         except (urllib.error.URLError,TimeoutError):
             if i==attempts-1:
+                if data is None and not headers and urllib.parse.urlsplit(url).hostname in ("quranenc.com","hadeethenc.com"):
+                    return publisher_read(url,5*1024*1024)
                 raise SourceError("Source network failure") from None
             time.sleep(2**i)
     raise SourceError("Source unavailable")

@@ -65,6 +65,17 @@ class HadithTests(unittest.TestCase):
             with self.assertRaises(common.RightsBlocked):h.approved_hadith("42")
             p.assert_not_called()
 class HTTPTests(unittest.TestCase):
+    def test_publisher_fallback_only_accepts_pinned_hosts_and_exact_success(self):
+        with patch.object(common.subprocess,"run") as run:
+            for url in ("https://quranenc.com.example.org", "http://quranenc.com", "https://user@hadeethenc.com"):
+                with self.assertRaises(common.SourceError):common.publisher_read(url,32)
+            run.assert_not_called()
+            run.return_value.returncode=0
+            for data in (b"html302",b"200",b"too long200"):
+                run.return_value.stdout=data
+                with self.assertRaises(common.SourceError):common.publisher_read("https://quranenc.com/",4)
+            run.return_value.stdout=b"ok200"
+            self.assertEqual(common.publisher_read("https://quranenc.com/",4),b"ok")
     def test_invalid_json(self):
         with patch.object(common,"http",return_value=b"<html>fixture</html>"):
             with self.assertRaises(common.SourceError):common.read_json("https://example.invalid")

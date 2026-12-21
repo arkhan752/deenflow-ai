@@ -125,7 +125,8 @@ def official_export(url,domain,attempts=3):
                     time.sleep(2**attempt)
                     redirected=True
                     break
-                raise SourceError("Official export network failure") from None
+                from source_common import publisher_read
+                return publisher_read(current,20*1024*1024)
         if not redirected:
             raise SourceError("Official download redirect limit exceeded")
 def hadith_export(expected_id=None,expected_text=None):

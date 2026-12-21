@@ -12,6 +12,7 @@ from phase3_cloudflare import secret
 from phase27_verification import rights_ok
 from phase27_approved import approved_pairs,available_pairs
 from phase14_generation import settings
+from source_common import SourceError
 from phase21_pilot import verify,launch_qualified,policy,GATES
 from phase28_readiness import run as semantic_readiness
 from phase29_direct_approval import STAGE as DIRECT,admitted_pairs,PREPARED
@@ -108,6 +109,12 @@ def run(query,now):
         except Exception as err:
             # Only short machine codes; never raw source text, URLs, credentials or API responses.
             reason=str(err) if isinstance(err,SmokeError) and re.fullmatch("[A-Z0-9_]{1,90}",str(err)) else type(err).__name__
+            if isinstance(err,SourceError):
+                trace=err.__traceback__
+                while trace.tb_next:trace=trace.tb_next
+                reason="SOURCE_"+Path(trace.tb_frame.f_code.co_filename).stem.upper()+"_"+str(trace.tb_lineno)
+                safe=re.fullmatch(r"(?:QURANENC|HADEETHENC|Official export|Source) (?:HTTP|network failure)(?: [0-9]{1,3})?",str(err))
+                if safe:reason+="_"+safe.group().upper().replace(" ","_")
             result["checks"][name]={"status":"FAIL","reason":reason}
     if result["checks"]["publication_readiness"].get("evidence",{}).get("delivery_missed"):
         result["warnings"].append("TODAY_PUBLICATION_MISSING")
