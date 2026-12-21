@@ -79,7 +79,14 @@ def ayah(s,a):
     k=key(s,a); rows,meta=load_tanzil()
     return {"id":f"{k[0]}:{k[1]}","arabic":rows[k],"sha256":meta["per_ayah_sha256"][f"{k[0]}:{k[1]}"],"version":meta["version"],"attribution":meta["attribution"],"source_url":meta["source_url"]}
 def translation_catalog():
-    data,digest=read_json("https://quranenc.com/api/v1/translations/list/ur")
+    endpoint="https://quranenc.com/api/v1/translations/list/ur"
+    try:
+        data,digest=read_json(endpoint)
+    except SourceError as exc:
+        # Some CDN responses are HTML tables even with Accept: application/json.
+        # Use the same publisher and language, never bypass edition validation.
+        if str(exc)!="Invalid source JSON":raise
+        data,digest=read_json(endpoint+"?language=ur")
     # Current official API returns {"translations":[...]}; older docs list a bare array.
     if isinstance(data,dict) and isinstance(data.get("translations"),list):
         data=data["translations"]

@@ -43,6 +43,14 @@ class QuranTests(unittest.TestCase):
             with patch.object(q,"read_json",return_value=(value,"hash")):
                 result,_=q.translation_catalog()
                 self.assertEqual(result["fixture"],row)
+    def test_catalog_html_recovers_but_does_not_accept_wrong_language(self):
+        row={"key":"fixture","language_iso_code":"ur","version":"1","last_update":123,"title":"fixture","description":"fixture"}
+        bad=common.SourceError("Invalid source JSON")
+        with patch.object(q,"read_json",side_effect=[bad,({"translations":[row]},"hash")]) as read:
+            self.assertEqual(q.translation_catalog()[0]["fixture"],row)
+            self.assertEqual(read.call_args.args[0],"https://quranenc.com/api/v1/translations/list/ur?language=ur")
+        with patch.object(q,"read_json",side_effect=[bad,([dict(row,language_iso_code="en")],"hash")]):
+            with self.assertRaises(common.SourceError):q.translation_catalog()
     def test_translation_id_mismatch(self):
         with patch.object(q,"read_json",return_value=({"sura":"1","aya":"2","translation":"fixture"},"hash")):
             with self.assertRaises(common.SourceError): q._translation_record("fixture",1,1)

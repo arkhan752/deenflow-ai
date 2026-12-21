@@ -4,6 +4,10 @@ on:
     branches: [main]
     paths:
       - 'scripts/phase30_qa.py'
+      - 'research/source_common.py'
+      - 'research/quran_source.py'
+      - 'research/verbatim_source.py'
+      - 'research/hadith_source.py'
       - 'scripts/phase21_pilot.py'
       - 'scripts/phase21_publish.mjs'
       - 'scripts/phase29*.py'
