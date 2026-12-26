@@ -54,6 +54,9 @@ class Planner(unittest.TestCase):
             seed={**entry,"approval_id":aid}
             writer=generation.dynamic_writer_for_seed(topic,seed)
             self.assertEqual(writer,entry["writer"])
+            ref={**seed,"canonical_id":"muslim:1","collection_reference":"Sahih Muslim 1"}
+            self.assertTrue(backup.caption_fits(writer,ref))
+            self.assertFalse(backup.caption_fits({**writer,"caption":"Question?"},ref))
             self.assertIsNone(generation.dynamic_writer_for_seed(topic,{**seed,"ayah_id":"0:0"}))
             generation.proposal({k:entry[k] for k in ("ayah_id","hadith_provider_id","writer")},seed)
             notes=review.summaries({"topic_id":topic,"source_pair_origin":aid},seed)

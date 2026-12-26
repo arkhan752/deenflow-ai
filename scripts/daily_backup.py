@@ -48,6 +48,16 @@ def layout_overflow(reason):
         "Text overflow at minimum font size: arabic",
         "Text overflow at minimum font size: urdu"))
 
+def caption_fits(writer,seed):
+    from caption_format import format_reader_caption,verified_collection_reference
+    ref=verified_collection_reference(seed["canonical_id"],seed["collection_reference"],seed["ayah_id"])
+    try:
+        format_reader_caption(writer,{"id":seed["ayah_id"]},{"reference":ref})
+    except ValueError as exc:
+        if not str(exc).startswith("CAPTION_STYLE:"):raise
+        return False
+    return True
+
 def dynamic_backup_pool(query,date,original,hist,enabled,rows,past,seen_topics,section="writers",pairs=None):
     from phase15_review import summaries
     from phase14_generation import proposal
@@ -70,6 +80,7 @@ def dynamic_backup_pool(query,date,original,hist,enabled,rows,past,seen_topics,s
         lib=[{**t,"enabled":t["topic_id"]==topic} for t in rows]
         if select_daily(date,lib,hist,"backup-"+date,history_complete=True)["status"]!="SELECTED":continue
         a,hid,w=proposal({"ayah_id":seed["ayah_id"],"hadith_provider_id":seed["hadith_provider_id"],"writer":entry["writer"]},seed)
+        if not caption_fits(w,seed):continue
         notes=summaries({"topic_id":topic,"source_pair_origin":aid},seed)
         prose=full_prose(w,notes)
         if any(concepts(prose)&concepts(text) for text in past):continue
@@ -145,6 +156,7 @@ def prepare(query,date,original,digest,budget):
         lib=[{**t,"enabled":t["topic_id"]==topic} for t in rows]
         if select_daily(date,lib,hist,"backup-"+date,history_complete=True)["status"]!="SELECTED":continue
         a,hid,w=proposal({"ayah_id":seed["ayah_id"],"hadith_provider_id":seed["hadith_provider_id"],"writer":seed["fallback_writer"]},seed)
+        if not caption_fits(w,seed):continue
         notes=summaries({"topic_id":topic},seed)
         prose=full_prose(w,notes)
         if any(concepts(prose)&concepts(text) for text in past):continue
