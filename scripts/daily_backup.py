@@ -48,17 +48,20 @@ def layout_overflow(reason):
         "Text overflow at minimum font size: arabic",
         "Text overflow at minimum font size: urdu"))
 
-def dynamic_backup_pool(query,date,original,hist,enabled,rows,past,seen_topics,section="writers"):
+def dynamic_backup_pool(query,date,original,hist,enabled,rows,past,seen_topics,section="writers",pairs=None):
     from phase15_review import summaries
     from phase14_generation import proposal
     from phase27_approved import approved_pairs
     import pathlib
     cfg_path=pathlib.Path(__file__).resolve().parents[1]/"config/dynamic_backup_writers.json"
     if not cfg_path.is_file():return []
-    writers=json.loads(cfg_path.read_text(encoding="utf-8")).get(section,{})
+    if section=="reserve":
+        writers=json.loads(cfg_path.with_name("reserve_drafts.json").read_text(encoding="utf-8"))
+    else:
+        writers=json.loads(cfg_path.read_text(encoding="utf-8")).get(section,{})
     out=[]
     picked_topics=set(seen_topics)
-    for topic,seed in approved_pairs(query):
+    for topic,seed in (approved_pairs(query) if pairs is None else pairs):
         aid=seed.get("approval_id")
         if not aid or aid not in writers:continue
         if topic==original["topic_id"] or topic not in enabled or topic in picked_topics:continue
@@ -67,7 +70,7 @@ def dynamic_backup_pool(query,date,original,hist,enabled,rows,past,seen_topics,s
         lib=[{**t,"enabled":t["topic_id"]==topic} for t in rows]
         if select_daily(date,lib,hist,"backup-"+date,history_complete=True)["status"]!="SELECTED":continue
         a,hid,w=proposal({"ayah_id":seed["ayah_id"],"hadith_provider_id":seed["hadith_provider_id"],"writer":entry["writer"]},seed)
-        notes=summaries({"topic_id":topic},seed)
+        notes=summaries({"topic_id":topic,"source_pair_origin":aid},seed)
         prose=full_prose(w,notes)
         if any(concepts(prose)&concepts(text) for text in past):continue
         picked_topics.add(topic)
@@ -94,6 +97,22 @@ def needs_alternate(query,date,original,digest):
         failure=json.loads(layout[0]["detail"])
         if failure.get("draft_sha256")==digest and layout_overflow(failure.get("reason")):return True
     return critic_failed(query,date,original,digest)
+def batch_vectors(query,budget,model,texts,key):
+    # Cache only embeddings. Recompute similarity against current history on every run.
+    binding=sha(canonical([model,texts]).encode())
+    prior=query("""SELECT detail FROM execution_logs WHERE stage='BACKUP_VECTORS'
+                   AND outcome='VERIFIED' AND json_extract(detail,'$.binding')=?
+                   AND julianday(created_at)>=julianday('now','-7 days')
+                   ORDER BY log_id DESC LIMIT 1""",[binding])
+    if prior:
+        stored=json.loads(prior[0]["detail"])
+        if stored["binding"]!=binding:raise SmokeError("BACKUP_POOL_CHANGED")
+        return validate_vectors({"data":stored["vectors"]},len(texts))
+    batch=validate_vectors(budget("embedding",model,{"text":texts}),len(texts))
+    query("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'BACKUP_VECTORS','VERIFIED',?)",
+          [key+"-"+binding[:16],canonical({"binding":binding,"vectors":batch})])
+    return batch
+
 def prepare(query,date,original,digest,budget):
     from phase15_review import generation_settings, summaries, quran, hadith, metadata, render_once
     from phase14_generation import proposal, format_reader_caption
@@ -131,37 +150,38 @@ def prepare(query,date,original,digest,budget):
         if any(concepts(prose)&concepts(text) for text in past):continue
         choices.append((topic,seed,w,notes,prose))
     batches=candidate_batches(choices)
-    if not batches:raise SmokeError("NO_DISTINCT_BACKUP")
     model=MODELS["embedding"]
     # First existing cache remains valid. A second distinct pool uses the
     # same free-plan and account-quota guard.
     key="BACKUP-"+date+"-"+digest[:16]
     pools=[(batch_number,b,key if batch_number==0 else key+"-batch2") for batch_number,b in enumerate(batches)]
-    pool3=dynamic_backup_pool(query,date,original,hist,enabled,rows,past,[c[0] for c in choices])
+    from phase27_approved import approved_pairs
+    approved=approved_pairs(query)
+    available=eligible_topics(query,{s["approval_id"]:s for _,s in approved})
+    pairs=[(t,s) for t,s in approved if s["approval_id"] in available]
+    pool3=dynamic_backup_pool(query,date,original,hist,enabled,rows,past,[c[0] for c in choices],pairs=pairs)
     if pool3:pools.append((2,pool3,key+"-batch3"))
-    pool4=dynamic_backup_pool(query,date,original,hist,enabled,rows,past,[c[0] for c in choices]+[c[0] for c in pool3],section="writers_batch4")
+    pool4=dynamic_backup_pool(query,date,original,hist,enabled,rows,past,[c[0] for c in choices]+[c[0] for c in pool3],section="writers_batch4",pairs=pairs)
     if pool4:pools.append((3,pool4,key+"-batch4"))
+    reserve=dynamic_backup_pool(query,date,original,hist,enabled,rows,past,[],section="reserve",pairs=pairs)
+    if reserve:pools.insert(0,(4,reserve,key+"-reserve"))
+    if not pools:raise SmokeError("NO_DISTINCT_BACKUP")
     for _,choices_batch,vector_key in pools:
         texts=[c[-1] for c in choices_batch]
-        binding=sha(canonical([model,texts]).encode())
-        prior=query("SELECT detail FROM execution_logs WHERE run_id=? AND stage='BACKUP_VECTORS'",[vector_key])
-        if prior:
-            stored=json.loads(prior[0]["detail"])
-            if stored["binding"]!=binding:raise SmokeError("BACKUP_POOL_CHANGED")
-            batch=validate_vectors({"data":stored["vectors"]},len(choices_batch))
-        else:
-            batch=validate_vectors(budget("embedding",model,{"text":texts}),len(choices_batch))
-            query("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,'BACKUP_VECTORS','VERIFIED',?)",[vector_key,canonical({"binding":binding,"vectors":batch})])
+        batch=batch_vectors(query,budget,model,texts,vector_key)
         ranked=sorted((max((round(cosine(v,h),6) for h in vectors),default=0),i) for i,v in enumerate(batch))
         from background import VisualError
         from phase28_memory import daily_thresholds
         review,_=daily_thresholds()
+        print("BACKUP_SCREEN",len(batch),"candidates",sum(score<review for score,_ in ranked),"below threshold")
         for score,i in ranked:
             if score>=review:break
             topic,seed,w,notes,prose=choices_batch[i]
             a,hid=seed["ayah_id"],seed["hadith_provider_id"]
             q,h=quran(*map(int,a.split(":"))),hadith(hid)
             meta=metadata(q,h,a,hid,seed)
+            if seed.get("approval_id") and meta!=seed["verified_source_metadata"]:
+                raise SmokeError("SOURCE_CHANGED")
             display_ref=verified_collection_reference(seed["canonical_id"], seed.get("collection_reference") or seed["canonical_id"], a)
             disp={**h,"reference":display_ref,"canonical_id":seed["canonical_id"]}
             d={"date":date,"topic_id":topic,"writer":w,"source_metadata":meta,"caption_preview":format_reader_caption(w,q,disp),
@@ -172,7 +192,10 @@ def prepare(query,date,original,digest,budget):
             try:
                 with tempfile.TemporaryDirectory() as tmp:
                     render_once(q,h,d,notes,Image.new("RGB",(1080,1350),"#12382d"),Path(tmp))
-            except VisualError:continue
+            except VisualError as error:
+                if not layout_overflow(str(error)):raise
+                print("BACKUP_LAYOUT_HOLD",topic)
+                continue
             query("""INSERT INTO execution_logs(run_id,stage,outcome,detail)
                 SELECT ?,'DAILY_BACKUP_DRAFT','DRAFT_REVIEW_REQUIRED',?
                 WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage='DAILY_BACKUP_DRAFT')

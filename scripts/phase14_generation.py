@@ -104,8 +104,10 @@ def dynamic_writer_for_seed(topic_id,seed):
     path=ROOT/"config/dynamic_backup_writers.json"
     if not path.is_file():return None
     cfg=json.loads(path.read_text(encoding="utf-8"))
-    for section in ("writers","writers_batch4"):
-        entry=cfg.get(section,{}).get(aid)
+    reserve=ROOT/"config/reserve_drafts.json"
+    for writers in (cfg.get("writers",{}),cfg.get("writers_batch4",{}),
+                    json.loads(reserve.read_text()) if reserve.exists() else {}):
+        entry=writers.get(aid)
         if entry and entry.get("topic_id")==topic_id and entry.get("ayah_id")==seed.get("ayah_id") and entry.get("hadith_provider_id")==seed.get("hadith_provider_id"):
             return entry.get("writer")
     return None
@@ -212,6 +214,27 @@ def recover_with_curated_stock(query,date,failed_topic_id,budget):
     if selection["status"]!="SELECTED":return False
     fb_topic=selection["selected_topic"]
     return generate(query,fb_topic,date,budget=budget,selected_seed=pool[fb_topic["topic_id"]],recovery_key=fallback_key,fallback_only=True)
+def rotate_topics(query,date,selected):
+    """Prefer topics that have not already consumed a recent private run."""
+    from phase6_registry_plan import history
+    from topic_engine import load_library,select_daily
+    enabled={r["topic_id"] for r in query("SELECT topic_id FROM topics WHERE enabled=1")}
+    library=[{**r,"enabled":r["topic_id"] in enabled and r["topic_id"] in selected}
+             for r in load_library()]
+    result=select_daily(date,library,history(query),"phase9-"+date,history_complete=True)
+    eligible={r["topic_id"] for r in result.get("candidate_pool",[])}
+    recent=query("""SELECT json_extract(detail,'$.topic_id') AS topic_id,
+                      MAX(json_extract(detail,'$.date')) AS last_date
+                  FROM execution_logs
+                  WHERE stage IN ('PHASE14_PRIVATE_GENERATION','DAILY_BACKUP_DRAFT')
+                    AND outcome='DRAFT_REVIEW_REQUIRED'
+                    AND json_extract(detail,'$.date') >= date(?,'-7 days')
+                    AND json_extract(detail,'$.date') < ?
+                  GROUP BY json_extract(detail,'$.topic_id')""",[date,date])
+    last={r["topic_id"]:r["last_date"] for r in recent}
+    oldest=min((last.get(t,"") for t in eligible),default="")
+    return {t for t in eligible if last.get(t,"")==oldest}
+
 def main():
     settings()
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token)
@@ -229,7 +252,7 @@ def main():
     refs=worker_check(config())
     from phase27_live_test import preferred_map
     selected=preferred_map(query,settings()["candidate_seeds"],date)
-    eligible=set(selected)
+    eligible=rotate_topics(query,date,selected)
     print("PHASE14 VERIFIED_UNUSED_TOPIC_COUNT "+str(len(eligible)),flush=True)
     row=plan(query,refs,os.environ["GITHUB_RUN_ID"]+"-"+os.environ["GITHUB_RUN_ATTEMPT"],os.environ["GITHUB_SHA"],now,eligible_topic_ids=eligible,resume_current=date!=target_date(now))
     if row["state"]!="HOLD" or not row["topic_id"]:
