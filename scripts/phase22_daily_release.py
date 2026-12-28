@@ -50,6 +50,27 @@ def automatic_approval(query,date):
     need(render["draft_sha256"]==digest and len(render["slides"])==6,"RENDER_BINDING")
     return {"date":date,"review_mode":"AUTOMATED","scope":"AUTOMATIC_EXACT_RELEASE","draft_sha256":digest,"archive_sha256":render["archive_sha256"],"artifact_run_id":render["artifact_run_id"],"slides":[{"position":s["position"],"sha256":s["sha256"]} for s in render["slides"]],"caption_sha256":render["caption_sha256"],"canonical_id":seed["canonical_id"],"display_reference":seed["collection_reference"],"relationship_kind":seed.get("relationship_kind","THEMATIC"),"relationship_brief":seed["brief"],"relationship_evidence_links":seed["evidence_links"]}
 
+def validate_release_budget(query,date,draft,roles):
+    replaced=draft.get("replaces_sha256")
+    primary=roles.get("critic",0)
+    need(roles.get("image")==1 and 0<=roles.get("writer",0)<=1
+         and 0<=roles.get("embedding",0)<=(LIMITS["embedding"] if replaced else 2),
+         "BUDGET_LEDGER")
+    need(roles.get("backup_critic",0)==int(bool(replaced)) and primary in (0,1),
+         "BUDGET_CRITIC_COUNT")
+    if primary==1:
+        return
+    # Phase 15 can switch to a separately reviewed alternate before the
+    # primary inference is admitted. Require evidence for that exact draft.
+    need(hex64(replaced),"BUDGET_PRIMARY_REQUIRED")
+    held=query("""SELECT detail FROM execution_logs WHERE run_id=?
+        AND stage='PHASE15_CRITIC' AND outcome='HOLD'""",[review_key(date,{})])
+    need(len(held)==1,"BUDGET_PRIMARY_HOLD_REQUIRED")
+    evidence=json.loads(held[0]["detail"])
+    need(evidence.get("draft_sha256")==replaced and evidence.get("reason") in (
+        "Budget admission denied or ticket already consumed","Unknown or insufficient budget"),
+        "BUDGET_PRIMARY_HOLD_MISMATCH")
+
 def context(query,date,a):
     policy()
     need(not query("SELECT post_id FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN')",[date]),"EXISTING_OR_UNCERTAIN")
@@ -89,7 +110,7 @@ def context(query,date,a):
     from phase28_memory import recheck
     recheck(query,d,sem,hist,v)
     roles={r["role"]:r["n"] for r in query("SELECT json_extract(detail,'$.role') AS role,COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? GROUP BY role",[date])}
-    need(roles.get("image")==1 and roles.get("critic")==1 and roles.get("backup_critic",0)==int(bool(d.get("replaces_sha256"))) and 0<=roles.get("writer",0)<=1 and 0<=roles.get("embedding",0)<=(LIMITS["embedding"] if d.get("replaces_sha256") else 2),"BUDGET_LEDGER")
+    validate_release_budget(query,date,d,roles)
     post="SUPERVISED-"+date+"-"+d["topic_id"].upper()
     m={"kind":"VERIFIED_SOURCE","status":"READY","verification_status":"PASS","publishable":True,"release_scope":"DAILY_SUPERVISED_REVIEWED","post_id":post,"post_date":date,"draft_sha256":digest,"caption_sha256":a["caption_sha256"],"source_ids":IDS,"caption":caption,"slides":[{"position":s["position"],"url":BASE+"media/"+date+"/slide-"+str(s["position"])+".jpg","sha256":s["sha256"],"dimensions":s["dimensions"]} for s in render["slides"]]}
     return d,render,q,h,sem,alias,m
@@ -139,7 +160,7 @@ def main():
     mode=sys.argv[1]
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token);query=lambda sql,params=None:remote(db,token,sql,params)
     from phase9_daily import preparation_date
-    date=preparation_date(query,dt.datetime.now(dt.timezone.utc),next_date())
+    date=preparation_date(query,dt.datetime.now(dt.timezone.utc),next_date(),release_only=True)
     if mode!="plan":
         planned=os.environ.get("PLANNED_RELEASE_DATE",date)
         need(planned in (date,dt.datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()),"STALE_PLAN")

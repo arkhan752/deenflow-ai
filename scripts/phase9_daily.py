@@ -23,11 +23,14 @@ def config():
 def target_date(now):
     if now.tzinfo is None:raise SmokeError("Timezone-aware clock required")
     return (now.astimezone(ZoneInfo("Asia/Kolkata")).date()+dt.timedelta(days=1)).isoformat()
-def preparation_date(query,now,default):
+def preparation_date(query,now,default,*,release_only=False):
     # Prioritize a missing current release on an established production account.
     # Never insert an earlier reservation behind a newer history snapshot.
     local=now.astimezone(ZoneInfo("Asia/Kolkata"))
-    if local.hour*60+local.minute>=630:
+    # Keep the 10:30 generation cutoff. Only an already screened release
+    # may resume until 11:45, leaving 15 minutes before the live cutoff.
+    minute=local.hour*60+local.minute
+    if minute>=705 or (minute>=630 and not release_only):
         return default
     today=local.date().isoformat()
     pending=query("""SELECT 1 WHERE
@@ -36,6 +39,9 @@ def preparation_date(query,now,default):
          OR EXISTS (SELECT 1 FROM posts WHERE state='PUBLISHED'))
         AND NOT EXISTS (SELECT 1 FROM posts WHERE publish_date>=?
                         OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN')) LIMIT 1""",[today,today])
+    if pending and minute>=630:
+        pending=query("""SELECT 1 FROM execution_logs WHERE stage='PHASE18_DAILY_SEMANTIC'
+            AND outcome='SCREEN_PASS' AND json_extract(detail,'$.date')=? LIMIT 1""",[today])
     return today if pending else default
 
 def date_ok(value):

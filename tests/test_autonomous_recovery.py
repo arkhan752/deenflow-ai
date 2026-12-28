@@ -144,6 +144,18 @@ class AutonomousRecoveryTests(unittest.TestCase):
         self.assertEqual(rep2["tomorrow_pipeline"]["next_action"], "DISPATCH_PHASE22")
         self.assertTrue(self.dispatches[-1][1].endswith("/workflows/phase22-daily-release.yml/dispatches"))
 
+        # Late catch-up is release-only, once per date, inside the existing window.
+        late=dt.datetime(2026,12,15,6,0,tzinfo=dt.timezone.utc)
+        self.assertEqual(agent.preparation_date(self.q,late,"next"),"next")
+        late_report=agent.diagnose_and_recover(self.q,self.fake_gh(),now=late)
+        self.assertEqual(late_report["actions"][0]["action"],"DISPATCHED")
+        self.assertEqual(late_report["actions"][0]["workflow"],"phase22-daily-release.yml")
+        again=agent.diagnose_and_recover(self.q,self.fake_gh(),now=late)
+        self.assertEqual(again["actions"][0]["action"],"SKIP_RECOVERY_CAP_REACHED")
+        self.assertEqual(agent.preparation_date(self.q,late+dt.timedelta(minutes=15),"next",release_only=True),"next")
+        self.q("DELETE FROM execution_logs WHERE outcome='SCREEN_PASS'")
+        self.assertEqual(agent.preparation_date(self.q,late,"next",release_only=True),"next")
+
     def test_transient_failed_workflow_reruns_at_most_once(self):
         self.q("INSERT INTO posts VALUES('P1','2026-12-14','iman-04','PUBLISHED','m1','2026-12-14T02:30:00Z','h1')")
         self.q("INSERT INTO posts VALUES('P2','2026-12-15','huqooq-04','READY',NULL,NULL,'h2')")

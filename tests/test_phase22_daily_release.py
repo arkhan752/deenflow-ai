@@ -5,6 +5,27 @@ import phase22_daily_release as p
 class Approval(unittest.TestCase):
     def fixture(self):
         return {"date":"2026-12-07","owner_attested":True,"independent_review_attested":True,"visual_review_attested":True,"caption_review_delegated":True,"hosting_authorized":True,"release_authorized":True,"scope":"EXACT_DAILY_SUPERVISED_REVIEW","owner_statement":"fixture only","relationship_brief":"fixture","relationship_kind":"DIRECT","draft_sha256":"a"*64,"archive_sha256":"b"*64,"caption_sha256":"c"*64,"slides":[{"position":i,"sha256":"d"*64} for i in range(1,7)],"artifact_run_id":123,"canonical_id":"bukhari:1","relationship_evidence_links":["https://example.com/a","https://example.com/b"]}
+    def test_alternate_after_denied_primary_admission(self):
+        import json
+        date="2026-12-28"
+        draft={"replaces_sha256":"9"*64}
+        roles={"backup_critic":1,"writer":1,"image":1,"embedding":1}
+        evidence={"draft_sha256":"9"*64,"reason":"Budget admission denied or ticket already consumed"}
+        def query(sql,params):
+            self.assertEqual(params,["PHASE15-"+date])
+            return [{"detail":json.dumps(evidence)}]
+        p.validate_release_budget(query,date,draft,roles)
+        for change in ({"backup_critic":0},{"backup_critic":2},{"critic":2},{"embedding":7},{"image":2},{"writer":2}):
+            with self.assertRaises(p.SmokeError):
+                p.validate_release_budget(query,date,draft,{**roles,**change})
+        with self.assertRaises(p.SmokeError):
+            p.validate_release_budget(query,date,{},{"image":1})
+        with self.assertRaises(p.SmokeError):
+            p.validate_release_budget(lambda *_:[],date,draft,roles)
+        for field in ("reason","draft_sha256"):
+            with self.assertRaises(p.SmokeError):
+                p.validate_release_budget(lambda *_:[{"detail":json.dumps({**evidence,field:"invalid"})}],date,draft,roles)
+
     def test_exact_approval(self):
         a=self.fixture()
         self.assertEqual(p.approval(a,a["date"]),a)

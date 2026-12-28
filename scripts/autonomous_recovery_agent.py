@@ -341,17 +341,21 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
             inputs={"publish": True, "release_date": today}, dry_run=dry_run,
         ))
     elif (not today_posts and trigger_event in ("schedule","workflow_dispatch","workflow_run")
-          and preparation_date(query, now, tomorrow) == today):
+          and preparation_date(query, now, tomorrow, release_only=True) == today):
         # Resume from durable state even if the original writer never started.
         step = inspect_tomorrow_pipeline(query, today)["next_action"]
-        if step in _next_step_map():
+        late = (now_ist.hour, now_ist.minute) >= (10, 30)
+        if late and step != "DISPATCH_PHASE22":
+            blockers.append({"code": "LATE_RELEASE_NOT_SCREENED", "today": today})
+        elif step in _next_step_map():
             wf, needs_ai = _next_step_map()[step]
             if needs_ai and budget["exhausted"]:
                 blockers.append({"code": "AI_BUDGET_EXHAUSTED", "today": today})
             else:
                 actions.append(dispatch_workflow(
-                    gh, active, query, wf, f"{today}:RESUME:{step}",
+                    gh, active, query, wf, f"{today}:RESUME:{step}" + (":FINAL" if late else ""),
                     "Resume unfinished current-date review before release cutoff", dry_run=dry_run,
+                    limit=1 if late else MAX_DAILY_RECOVERIES_PER_KEY,
                 ))
         else:
             blockers.append({"code": step, "today": today})
