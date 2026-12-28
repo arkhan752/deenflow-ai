@@ -230,7 +230,8 @@ def render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,
         with tempfile.TemporaryDirectory() as tmp:
             folder=Path(tmp)/"private";folder.mkdir(mode=0o700)
             bgpath=Path(tmp)/"background"
-            if recovery or admitted_n==1:
+            local_background=recovery or admitted_n==1
+            if local_background:
                 # Reuse local gradient background when layout recovery or prior image admission ran.
                 save_local_gradient(bgpath)
             else:
@@ -244,6 +245,7 @@ def render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,
                     )
                     if not recoverable_bg:
                         raise
+                    local_background=True
                     print(f"::warning::PHASE15 BACKGROUND_LOCAL_FALLBACK {safe(bg_e)}",flush=True)
                     save_local_gradient(bgpath)
             with Image.open(bgpath/"background.jpg") as im:
@@ -252,6 +254,8 @@ def render_and_encrypt(query,key,date,d,digest,critic,q,h,notes,budget,password,
             (folder/"caption-preview.txt").write_text(d["caption_preview"],encoding="utf-8")
             (folder/"source-notices.txt").write_bytes(q["source_notice"].encode()+b"\n\n"+h["source_notice"].encode()+b"\n\n"+tanzil_notice())
             report={"artifact_run_id":int(os.environ["GITHUB_RUN_ID"]),"date":date,"topic_id":d["topic_id"],"draft_sha256":digest,"critic_sha256":sha(canonical(critic).encode()),"source_metadata":d["source_metadata"],"slides":images,"caption_sha256":sha(d["caption_preview"].encode()),"notice_sha256":sha((folder/"source-notices.txt").read_bytes()),"background_sha256":sha((bgpath/"background.jpg").read_bytes()),"rights":rights(query),"source_notice_placement":"IN_CAROUSEL","alias_status":d["alias_status"],"relationship_status":"PENDING","visual_review":"PENDING","semantic_status":"HOLD_UNCALIBRATED","production_receipt":"PENDING","ai_label_required":True,"automatic_regeneration":False,"publishable":False}
+            if local_background:
+                report["background_mode"]="LOCAL_GRADIENT_V1"
             (folder/"review.json").write_text(canonical(report),encoding="utf-8")
             dest=ROOT/"phase15-review-encrypted.7z"
             encrypt(folder,dest,password)

@@ -28,6 +28,16 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual(self.run_call(),{"fixture":True})
         with self.assertRaises(SmokeError):self.run_call()
         self.invoke.assert_called_once()
+    def test_denial_classification_does_not_replay(self):
+        self.run_call()
+        with self.assertRaisesRegex(SmokeError,"ticket already consumed"):
+            self.run_call()
+        with self.assertRaisesRegex(SmokeError,"role limit"):
+            self.run_call(admission={**self.admission,"ticket":"other"})
+        with self.assertRaisesRegex(SmokeError,"UTC quota"):
+            self.run_call(admission={**self.admission,"ticket":"later","post_date":"2026-12-06","remaining_neurons":150})
+        self.invoke.assert_called_once()
+
     def test_wrong_model_and_no_quota_never_invoke(self):
         with self.assertRaises(SmokeError):self.run_call(model=MODELS["image"])
         with self.assertRaises(SmokeError):self.run_call(admission={**self.admission,"remaining_neurons":0})

@@ -152,7 +152,7 @@ def claim_recovery_slot(query, lock_key, detail, limit=MAX_DAILY_RECOVERIES_PER_
     payload = canonical({**detail, "lock_key": lock_key, "attempt": attempt, "publishable": False})
     inserted = query(
         "INSERT INTO execution_logs(run_id,stage,outcome,detail) "
-        "SELECT ?,?,'DISPATCHED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) RETURNING run_id",
+        "SELECT ?,?,'CLAIMED',? WHERE NOT EXISTS(SELECT 1 FROM execution_logs WHERE run_id=? AND stage=?) RETURNING run_id",
         [run_id, STAGE, payload, run_id, STAGE],
     )
     return run_id if inserted == [{"run_id": run_id}] else None
@@ -255,6 +255,20 @@ def inspect_tomorrow_pipeline(query, tomorrow):
     }
 
 
+def submit_once(gh, query, slot, workflow, path, body):
+    # A claimed slot is not an acknowledged request. Retain the lock if
+    # GitHub loses the response, and never count acceptance as publication.
+    outcome = "ACK_UNKNOWN"
+    try:
+        status, _ = gh("POST", path, body)
+        outcome = "DISPATCHED" if status in (200, 201, 204) else "NOT_ACCEPTED"
+        return status
+    finally:
+        query("INSERT INTO execution_logs(run_id,stage,outcome,detail) VALUES(?,?,?,?)",
+              [slot, "RECOVERY_DISPATCH_RECEIPT", outcome,
+               canonical({"workflow": workflow, "publishable": False})])
+
+
 def dispatch_workflow(gh, active, query, workflow_file, lock_key, reason, *, inputs=None, dry_run=False, limit=MAX_DAILY_RECOVERIES_PER_KEY):
     if gh is None:
         return {"action": "SKIP_NO_GITHUB_TOKEN", "workflow": workflow_file, "reason": reason}
@@ -268,7 +282,7 @@ def dispatch_workflow(gh, active, query, workflow_file, lock_key, reason, *, inp
     body = {"ref": "main"}
     if inputs:
         body["inputs"] = inputs
-    status, _ = gh("POST", f"/actions/workflows/{workflow_file}/dispatches", body)
+    status = submit_once(gh, query, slot, workflow_file, f"/actions/workflows/{workflow_file}/dispatches", body)
     if status not in (200, 201, 204):
         raise SmokeError(f"DISPATCH_FAILED_{status}")
     active.add(workflow_file)
@@ -324,6 +338,8 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
             "stage": STAGE,
             "checked_at_utc": now.isoformat(),
             "today": today,
+            "today_post_state": next((r["state"] for r in uncertain if r["publish_date"]==today), "NOT_CHECKED"),
+            "tomorrow_pipeline": {"next_action": "BLOCKED_PUBLICATION_UNCERTAIN"},
             "tomorrow": tomorrow,
             "budget": budget,
             "blockers": blockers,
@@ -397,6 +413,12 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
             prev_run_ids = {w: (snap["latest"].get(w) or {}).get("id") for w in PIPELINE_WORKFLOWS}
             snapshot = snap
         tomorrow_diag = inspect_tomorrow_pipeline(query, tomorrow)
+        if tomorrow_diag["next_action"] == next_act:
+            # Do not burn the second recovery slot on unchanged evidence.
+            # Leave it for the next independently scheduled health check.
+            if wf not in active:
+                blockers.append({"code":"NO_VERIFIED_PROGRESS", "workflow":wf, "date":tomorrow})
+            break
 
     # 3. Transient failed non-publish workflow runs (max 1 rerun per exact run ID).
     dispatched_workflows = {a.get("workflow") for a in actions if a.get("action") == "DISPATCHED"}
@@ -418,7 +440,7 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
         slot = claim_recovery_slot(query, f"RERUN-{fail['id']}", {"workflow": wf, "failed_run_id": fail["id"]}, limit=1)
         if not slot:
             continue
-        status, _ = gh("POST", f"/actions/runs/{fail['id']}/rerun-failed-jobs", {})
+        status = submit_once(gh, query, slot, wf, f"/actions/runs/{fail['id']}/rerun-failed-jobs", {})
         actions.append({"action": "RERUN_FAILED_JOBS" if status in (200, 201, 204) else f"RERUN_HTTP_{status}", "workflow": wf, "failed_run_id": fail["id"], "recovery_id": slot})
 
     if not today_posts and now_ist.hour < 12 and not actions and not blockers:
@@ -438,7 +460,7 @@ def diagnose_and_recover(query, gh=None, *, now=None, trigger_event="schedule", 
         "recent_failures": snapshot["failures"],
         "actions": actions,
         "blockers": blockers,
-        "status": "HUMAN_ACTION_REQUIRED" if blockers else ("RECOVERED_OR_IN_PROGRESS" if actions else "HEALTHY"),
+        "status": "HUMAN_ACTION_REQUIRED" if blockers else ("ACTION_PENDING_VERIFICATION" if actions else "HEALTHY"),
     }
     return report
 

@@ -235,6 +235,13 @@ def rotate_topics(query,date,selected):
     oldest=min((last.get(t,"") for t in eligible),default="")
     return {t for t in eligible if last.get(t,"")==oldest}
 
+def defer_next_generation(now,date):
+    # Overnight recovery belongs to today's release. Starting tomorrow
+    # before the UTC reset charges yesterday's ledger and can lock its critic.
+    from zoneinfo import ZoneInfo
+    local=now.astimezone(ZoneInfo("Asia/Kolkata"))
+    return date==target_date(now) and local.hour<12
+
 def main():
     settings()
     token=secret("CLOUDFLARE_D1_API_TOKEN");db=find_db(token)
@@ -242,6 +249,9 @@ def main():
     now=dt.datetime.now(dt.timezone.utc)
     from phase9_daily import preparation_date
     date=preparation_date(query,now,target_date(now))
+    if defer_next_generation(now,date):
+        print("PHASE14 DEFER_TOMORROW_UNTIL_AFTER_MORNING_RECOVERY")
+        return
     if query("SELECT 1 FROM posts WHERE publish_date=? OR state IN ('PUBLISHING','PUBLISH_UNCERTAIN') LIMIT 1",[date]):
         print("PHASE14 SKIP_EXISTING_OR_UNCERTAIN")
         return

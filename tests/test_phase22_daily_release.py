@@ -26,6 +26,13 @@ class Approval(unittest.TestCase):
             with self.assertRaises(p.SmokeError):
                 p.validate_release_budget(lambda *_:[{"detail":json.dumps({**evidence,field:"invalid"})}],date,draft,roles)
 
+    def test_local_render_requires_provenance_when_image_not_admitted(self):
+        local={"background_mode":"LOCAL_GRADIENT_V1"}
+        p.validate_release_budget(None,"date",{},{"critic":1},local)
+        for roles,render in (({"critic":1},{}),({"critic":1,"image":2},local),({},local)):
+            with self.assertRaises(p.SmokeError):
+                p.validate_release_budget(None,"date",{},roles,render)
+
     def test_exact_approval(self):
         a=self.fixture()
         self.assertEqual(p.approval(a,a["date"]),a)

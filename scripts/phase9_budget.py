@@ -19,5 +19,19 @@ def claim(query,*,ticket,post_date,role,utc_day,upper_neurons,remaining_neurons,
         AND COALESCE((SELECT SUM(json_extract(detail,'$.upper_neurons')) FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.utc_day')=?),0)+?<=?
         RETURNING run_id"""
     result=query(sql,[key,detail,key,post_date,role,LIMITS[role],utc_day,upper_neurons,remaining_neurons])
-    if result!=[{"run_id":key}]:raise SmokeError("Budget admission denied or ticket already consumed")
+    if result!=[{"run_id":key}]:
+        # Explain a refused insert without replaying it or logging the ticket.
+        rows=query("""SELECT
+            COUNT(CASE WHEN run_id=? THEN 1 END) AS replay,
+            COUNT(CASE WHEN json_extract(detail,'$.post_date')=? AND json_extract(detail,'$.role')=? THEN 1 END) AS attempts,
+            COALESCE(SUM(CASE WHEN json_extract(detail,'$.utc_day')=? THEN json_extract(detail,'$.upper_neurons') END),0) AS reserved
+            FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION'""",[key,post_date,role,utc_day])
+        if len(rows)==1:
+            row=rows[0]
+            if row["replay"]:raise SmokeError("Budget admission denied: ticket already consumed")
+            if row["attempts"]>=LIMITS[role]:raise SmokeError("Budget admission denied: role limit")
+            if row["reserved"]+upper_neurons>remaining_neurons:
+                print(f"AI_BUDGET_DENIED role={role} reserved={row['reserved']} requested={upper_neurons} remaining={remaining_neurons}",flush=True)
+                raise SmokeError("Budget admission denied: UTC quota")
+        raise SmokeError("Budget admission denied: unconfirmed insert")
     return {"ticket":ticket,"admitted":True,"single_use":True}

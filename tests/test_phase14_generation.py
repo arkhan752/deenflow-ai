@@ -7,6 +7,13 @@ class PrivateGeneration(unittest.TestCase):
         self.seed=g.settings()["candidate_seeds"]["huqooq-04"]
         self.w=g.ce.fixture_writer()
         self.obj={"ayah_id":"4:10","hadith_provider_id":"3331","writer":self.w}
+    def test_overnight_resume_does_not_charge_next_day(self):
+        import datetime as dt
+        now=dt.datetime(2026,12,26,19,26,tzinfo=dt.timezone.utc)
+        self.assertTrue(g.defer_next_generation(now,"2026-12-28"))
+        self.assertFalse(g.defer_next_generation(now,"2026-12-27"))
+        self.assertFalse(g.defer_next_generation(dt.datetime(2026,12,27,6,30,tzinfo=dt.timezone.utc),"2026-12-28"))
+
     def test_fixed_candidate_and_schema(self):
         a,h,w=g.proposal(self.obj,self.seed)
         self.assertEqual((a,h),("4:10","3331"))

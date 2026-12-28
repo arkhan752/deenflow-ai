@@ -95,6 +95,27 @@ class AutonomousRecoveryTests(unittest.TestCase):
         self.assertEqual(rep["blockers"][0]["code"], "PUBLICATION_UNCERTAIN")
         self.assertEqual(self.dispatches, [])
 
+    def test_lost_ack_is_not_logged_as_dispatch(self):
+        def offline(*args):
+            raise agent.SmokeError("GITHUB_API_NETWORK")
+        with self.assertRaises(agent.SmokeError):
+            agent.dispatch_workflow(offline,set(),self.q,"phase22-daily-release.yml","one","test",limit=1)
+        self.assertEqual([r["outcome"] for r in self.q("SELECT outcome FROM execution_logs ORDER BY log_id")],
+                         ["CLAIMED","ACK_UNKNOWN"])
+        again=agent.dispatch_workflow(self.fake_gh(),set(),self.q,"phase22-daily-release.yml","one","test",limit=1)
+        self.assertEqual(again["action"],"SKIP_RECOVERY_CAP_REACHED")
+        self.assertEqual(self.dispatches,[])
+
+    def test_no_progress_preserves_next_attempt(self):
+        from unittest.mock import patch
+        now=dt.datetime(2026,12,14,11,0,tzinfo=dt.timezone.utc)
+        with patch.object(agent,"wait_for_workflow_completion",return_value={"active":set(),"latest":{},"failures":[]}):
+            rep=agent.diagnose_and_recover(self.q,self.fake_gh(),now=now,follow=True)
+        self.assertEqual(len(self.dispatches),1)
+        self.assertIn("NO_VERIFIED_PROGRESS",[b["code"] for b in rep["blockers"]])
+        self.assertEqual([r["outcome"] for r in self.q("SELECT outcome FROM execution_logs ORDER BY log_id")],
+                         ["CLAIMED","DISPATCHED"])
+
     def test_missing_tomorrow_dispatches_phase14_and_respects_daily_cap(self):
         self.q("INSERT INTO posts VALUES('P1','2026-12-14','iman-04','PUBLISHED','m1','2026-12-14T02:30:00Z','h1')")
         now = dt.datetime(2026, 12, 14, 11, 0, tzinfo=dt.timezone.utc)  # 16:30 IST

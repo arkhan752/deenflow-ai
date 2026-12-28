@@ -50,10 +50,13 @@ def automatic_approval(query,date):
     need(render["draft_sha256"]==digest and len(render["slides"])==6,"RENDER_BINDING")
     return {"date":date,"review_mode":"AUTOMATED","scope":"AUTOMATIC_EXACT_RELEASE","draft_sha256":digest,"archive_sha256":render["archive_sha256"],"artifact_run_id":render["artifact_run_id"],"slides":[{"position":s["position"],"sha256":s["sha256"]} for s in render["slides"]],"caption_sha256":render["caption_sha256"],"canonical_id":seed["canonical_id"],"display_reference":seed["collection_reference"],"relationship_kind":seed.get("relationship_kind","THEMATIC"),"relationship_brief":seed["brief"],"relationship_evidence_links":seed["evidence_links"]}
 
-def validate_release_budget(query,date,draft,roles):
+def validate_release_budget(query,date,draft,roles,render=None):
     replaced=draft.get("replaces_sha256")
     primary=roles.get("critic",0)
-    need(roles.get("image")==1 and 0<=roles.get("writer",0)<=1
+    # Local fallback is identified inside the encrypted review manifest,
+    # which verify_package matches exactly before staging any public file.
+    local=(render or {}).get("background_mode")=="LOCAL_GRADIENT_V1"
+    need(roles.get("image",0) in ((0,1) if local else (1,)) and 0<=roles.get("writer",0)<=1
          and 0<=roles.get("embedding",0)<=(LIMITS["embedding"] if replaced else 2),
          "BUDGET_LEDGER")
     need(roles.get("backup_critic",0)==int(bool(replaced)) and primary in (0,1),
@@ -68,7 +71,8 @@ def validate_release_budget(query,date,draft,roles):
     need(len(held)==1,"BUDGET_PRIMARY_HOLD_REQUIRED")
     evidence=json.loads(held[0]["detail"])
     need(evidence.get("draft_sha256")==replaced and evidence.get("reason") in (
-        "Budget admission denied or ticket already consumed","Unknown or insufficient budget"),
+        "Budget admission denied or ticket already consumed","Budget admission denied: UTC quota",
+        "Unknown or insufficient budget"),
         "BUDGET_PRIMARY_HOLD_MISMATCH")
 
 def context(query,date,a):
@@ -110,7 +114,7 @@ def context(query,date,a):
     from phase28_memory import recheck
     recheck(query,d,sem,hist,v)
     roles={r["role"]:r["n"] for r in query("SELECT json_extract(detail,'$.role') AS role,COUNT(*) AS n FROM execution_logs WHERE stage='PHASE9_AI_ADMISSION' AND json_extract(detail,'$.post_date')=? GROUP BY role",[date])}
-    validate_release_budget(query,date,d,roles)
+    validate_release_budget(query,date,d,roles,render)
     post="SUPERVISED-"+date+"-"+d["topic_id"].upper()
     m={"kind":"VERIFIED_SOURCE","status":"READY","verification_status":"PASS","publishable":True,"release_scope":"DAILY_SUPERVISED_REVIEWED","post_id":post,"post_date":date,"draft_sha256":digest,"caption_sha256":a["caption_sha256"],"source_ids":IDS,"caption":caption,"slides":[{"position":s["position"],"url":BASE+"media/"+date+"/slide-"+str(s["position"])+".jpg","sha256":s["sha256"],"dimensions":s["dimensions"]} for s in render["slides"]]}
     return d,render,q,h,sem,alias,m
